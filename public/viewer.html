@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+      html,
+      body,
+      #model {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+      }
+      canvas {
+        max-width: 100%;
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="model"></div>
+    <script type="module">
+      let viewer,
+        initialView,
+        initialized = false;
+      const notify = (type, data = {}) =>
+        parent.postMessage(
+          { channel: 'forever-viewer', type, ...data },
+          location.origin,
+        );
+      function script(src) {
+        return new Promise((resolve, reject) => {
+          const el = document.createElement('script');
+          el.src = src;
+          el.onload = resolve;
+          el.onerror = () => reject(new Error('Model service unavailable'));
+          document.head.append(el);
+        });
+      }
+
+      // The appearance endpoint reports customization choice IDs, not display
+      // order indices. Build the viewer options by matching those IDs against
+      // the viewer's own choice table so eyes, beard and hair match the game.
+      const appearanceKeys = {
+        'Skin Color': 'skin',
+        Face: 'face',
+        'Hair Style': 'hairStyle',
+        'Hair Color': 'hairColor',
+        'Facial Hair': 'facialStyle',
+        Beard: 'facialStyle',
+        'Eye Color': 'eyeColor',
+        Mustache: 'mustache',
+        Eyebrows: 'eyebrows',
+      };
+      async function customizationOptions(character, raceGender) {
+        const response = await fetch(
+          `${window.CONTENT_PATH}meta/charactercustomization/${raceGender}.json`,
+        );
+        if (!response.ok) throw new Error('Customization data unavailable');
+        const payload = await response.json();
+        const root = payload.data ?? payload;
+        const selected = character.appearance ?? {};
+        const seen = new Set();
+        const options = [];
+        for (const [name, key] of Object.entries(appearanceKeys)) {
+          const part = root.Options?.find((entry) => entry.Name === name);
+          if (!part || seen.has(part.Id)) continue;
+          seen.add(part.Id);
+          const choice =
+            part.Choices.find((entry) => entry.Id === selected[key]) ??
+            part.Choices[0];
+          if (choice) options.push({ optionId: part.Id, choiceId: choice.Id });
+        }
+        return options;
+      }
+
+      window.addEventListener('message', async (event) => {
+        if (
+          event.source !== parent ||
+          event.origin !== location.origin ||
+          event.data?.channel !== 'forever-viewer'
+        )
+          return;
+        const { type, character } = event.data;
+        if (type === 'rotate' && viewer) {
+          viewer.setAzimuth(viewer.getAzimuth() + event.data.delta);
+          return;
+        }
+        if (type === 'pause' && viewer) {
+          viewer.setAnimPaused(event.data.paused);
+          return;
+        }
+        if (type === 'reset' && viewer && initialView) {
+          viewer.setAzimuth(initialView.azimuth);
+          viewer.setZenith(initialView.zenith);
+          viewer.setDistance(initialView.distance);
+          return;
+        }
+        if (type !== 'init' || initialized) return;
+        initialized = true;
+        try {
+          window.CONTENT_PATH = '/api/viewer-assets/';
+          await script('https://code.jquery.com/jquery-3.7.1.min.js');
+          await script('/api/viewer-assets/viewer/viewer.min.js');
+          const { WowModelViewer } = await import(
+            'https://cdn.jsdelivr.net/npm/wow-model-viewer@1.5.3/wow_model_viewer.js'
+          );
+          window.WOTLK_TO_RETAIL_DISPLAY_ID_API = undefined;
+
+          const slots = {
+            HEAD: 1,
+            SHOULDER: 3,
+            SHIRT: 4,
+            CHEST: 5,
+            WAIST: 6,
+            LEGS: 7,
+            FEET: 8,
+            WRIST: 9,
+            HANDS: 10,
+            BACK: 16,
+            MAIN_HAND: 21,
+            OFF_HAND: 22,
+            TABARD: 19,
+          };
+          const gender = character.gender === 'MALE' ? 0 : 1;
+          const raceGender = character.raceId * 2 - 1 + gender;
+          const items = character.equipment
+            .map((item) => {
+              // Items the viewer catalog cannot draw are skipped instead of
+              // requesting metadata that always 404s. The card discloses them.
+              if (item.modelMissing) return undefined;
+              // The server picks the viewer slot when the item's inventory
+              // type differs from its equipment slot (robes use slot 20).
+              const slot = item.modelSlot ?? slots[item.slot];
+              return item.displayId && slot
+                ? [slot, item.displayId]
+                : undefined;
+            })
+            .filter(Boolean);
+          let options = [];
+          try {
+            options = await customizationOptions(character, raceGender);
+          } catch {
+            /* A missing customization table must not block the model. */
+          }
+          viewer = new WowModelViewer({
+            type: 2,
+            contentPath: window.CONTENT_PATH,
+            container: window.jQuery('#model'),
+            aspect: innerWidth / innerHeight,
+            hd: true,
+            items,
+            models: { id: raceGender, type: 16 },
+            charCustomization: { options },
+          });
+          const wait = setInterval(() => {
+            try {
+              if (
+                viewer.renderer?.actors?.[0]?.isLoaded?.() &&
+                document.querySelector('canvas')
+              ) {
+                clearInterval(wait);
+                // The renderer fits the camera on its first frames and
+                // overwrites any distance set before that fit lands. Wait for
+                // the fit to settle, then add the margin that keeps long robes
+                // and boots clear of the controls.
+                let last = 0;
+                let stable = 0;
+                let checks = 0;
+                const settle = setInterval(() => {
+                  try {
+                    const fitted = viewer.renderer.distance;
+                    if (!fitted) return;
+                    checks++;
+                    stable =
+                      Math.abs(fitted - last) < 1e-6 ? stable + 1 : 0;
+                    last = fitted;
+                    if (stable < 2 && checks < 10) return;
+                    clearInterval(settle);
+                    initialView = {
+                      azimuth: viewer.getAzimuth(),
+                      zenith: viewer.getZenith(),
+                      distance: fitted * 1.2,
+                    };
+                    // Do not let a later bounds refresh undo the margin.
+                    viewer.renderer.doUpdateBounds = false;
+                    viewer.setDistance(initialView.distance);
+                    viewer.setAnimPaused(Boolean(event.data.paused));
+                    notify('ready');
+                  } catch {}
+                }, 120);
+              }
+            } catch {}
+          }, 250);
+        } catch (error) {
+          notify('error', { message: error.message });
+        }
+      });
+      notify('mounted');
+    </script>
+  </body>
+</html>

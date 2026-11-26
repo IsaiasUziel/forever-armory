@@ -1,0 +1,964 @@
+import { z } from 'zod';
+import type {
+  Character,
+  EquipmentItem,
+  Profession,
+  Region,
+  Specialization,
+  SpellCatalogResponse,
+} from '../shared/types';
+import { spellCatalogBuild, spellCatalogFor } from '../shared/spell-catalog';
+import { AppError } from './errors';
+
+const label = z.object({
+  name: z.string().optional(),
+  id: z.number().optional(),
+  type: z.string().optional(),
+});
+const profileSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  surname: z.string().optional(),
+  level: z.number(),
+  race: label,
+  character_class: label,
+  gender: label.optional(),
+  faction: label.optional(),
+  ruleset: label.optional(),
+  guild: label.optional(),
+  average_item_level: z.number().optional(),
+  equipped_item_level: z.number().optional(),
+});
+const equippedSchema = z.object({
+  item: z.object({ id: z.number().int().positive() }),
+  name: z.string().optional(),
+  slot: z.object({ type: z.string(), name: z.string().optional() }),
+  inventory_type: z
+    .object({ type: z.string(), name: z.string().optional() })
+    .optional(),
+  quality: label.optional(),
+  level: z.object({ value: z.number() }).optional(),
+  stats: z
+    .array(
+      z.object({
+        display: z.object({ display_string: z.string().optional() }).optional(),
+        type: label.optional(),
+        value: z.number().optional(),
+      }),
+    )
+    .optional(),
+  armor: z
+    .object({
+      display: z.object({ display_string: z.string().optional() }).optional(),
+    })
+    .optional(),
+  media: z.object({ id: z.number().int().positive().optional() }).optional(),
+  weapon: z
+    .object({
+      damage: z.object({ display_string: z.string() }).optional(),
+      attack_speed: z.object({ display_string: z.string() }).optional(),
+      dps: z.object({ display_string: z.string() }).optional(),
+    })
+    .optional(),
+});
+const equipmentSchema = z.object({
+  equipped_items: z.array(equippedSchema).default([]),
+});
+const assetsSchema = z.object({
+  assets: z.array(z.object({ key: z.string(), value: z.string() })).default([]),
+});
+const itemAppearancesSchema = z.object({
+  appearances: z
+    .array(z.object({ id: z.number().int().positive() }))
+    .optional(),
+});
+const appearanceSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        slot: z.object({ type: z.string() }),
+        item_appearance_id: z.number().int().positive().optional(),
+        display_id: z.number().int().positive().optional(),
+      }),
+    )
+    .optional(),
+  customizations: z
+    .array(
+      z.object({
+        option: z.object({ name: z.string().optional() }),
+        choice: z.object({
+          id: z.number().int().positive(),
+          display_order: z.number().int().min(0).optional(),
+        }),
+      }),
+    )
+    .optional(),
+});
+const qualitySchema = z.enum([
+  'POOR',
+  'COMMON',
+  'UNCOMMON',
+  'RARE',
+  'EPIC',
+  'LEGENDARY',
+]);
+const recipeRefSchema = z.object({
+  name: z.string().optional(),
+  id: z.number().optional(),
+});
+const professionsSchema = z.object({
+  primaries: z
+    .array(
+      z.object({
+        profession: label,
+        tiers: z
+          .array(
+            z.object({
+              skill_points: z.number().optional(),
+              max_skill_points: z.number().optional(),
+              tier: label.optional(),
+              known_recipes: z.array(recipeRefSchema).default([]),
+            }),
+          )
+          .default([]),
+      }),
+    )
+    .default([]),
+});
+const specializationsSchema = z.object({
+  specialization_groups: z
+    .array(
+      z.object({
+        is_active: z.boolean().optional(),
+        specializations: z
+          .array(
+            z.object({
+              specialization: label,
+              spent_points: z.number().optional(),
+              talents: z
+                .array(
+                  z.object({
+                    talent: label,
+                    talent_rank: z.number().optional(),
+                    spell_tooltip: z
+                      .object({ description: z.string().optional() })
+                      .optional(),
+                  }),
+                )
+                .default([]),
+            }),
+          )
+          .default([]),
+      }),
+    )
+    .default([]),
+});
+const talentSchema = z.object({
+  rank_descriptions: z
+    .array(z.object({ rank: z.number(), description: z.string() }))
+    .default([]),
+});
+const questLogSchema = z.object({
+  in_progress: z
+    .array(
+      z.object({
+        id: z.number().optional(),
+        name: z.string().optional(),
+        quest: label.nullable().optional(),
+      }),
+    )
+    .default([]),
+});
+type Fetcher = typeof fetch;
+type Config = { clientId?: string; clientSecret?: string };
+
+export function characterSlug(name: string, surname: string) {
+  return `${name.trim().normalize('NFC')}-${surname.trim().normalize('NFC')}`.toLowerCase();
+}
+
+export function trustedAsset(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' &&
+      (url.hostname === 'render.worldofwarcraft.com' ||
+        url.hostname.endsWith('.blizzard.com') ||
+        url.hostname.endsWith('.blizzardstatic.com') ||
+        url.hostname.endsWith('.blzstatic.com'))
+      ? url.href
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+// The bundled Wowhead model viewer reads armor metadata from
+// meta/armor/{inventorySlot}/ and everything else from meta/item/.
+const VIEWER_ARMOR_SLOTS = new Set([1, 3, 4, 5, 6, 7, 8, 9, 10, 16, 19, 20]);
+const VIEWER_SLOT_BY_EQUIPMENT: Record<string, number> = {
+  HEAD: 1,
+  SHOULDER: 3,
+  SHIRT: 4,
+  CHEST: 5,
+  WAIST: 6,
+  LEGS: 7,
+  FEET: 8,
+  WRIST: 9,
+  HANDS: 10,
+  BACK: 16,
+  TABARD: 19,
+  MAIN_HAND: 21,
+  OFF_HAND: 22,
+};
+
+// Robes are chest items whose model lives in the viewer's robe slot (20).
+export function viewerSlotsFor(
+  slot: string,
+  inventoryType?: string,
+): number[] {
+  const primary = VIEWER_SLOT_BY_EQUIPMENT[slot];
+  if (!primary) return [];
+  if (slot === 'CHEST')
+    return inventoryType === 'ROBE' ? [20, 5] : [5, 20];
+  return [primary];
+}
+
+export class BlizzardClient {
+  private token?: { value: string; expiresAt: number };
+  private tokenPending?: Promise<string>;
+  private cache = new Map<string, { value: unknown; expiresAt: number }>();
+  private catalogCache = new Map<
+    string,
+    { value: boolean | undefined; expiresAt: number }
+  >();
+  constructor(
+    private config: Config,
+    private fetcher: Fetcher = fetch,
+  ) {}
+
+  private async accessToken(): Promise<string> {
+    if (!this.config.clientId || !this.config.clientSecret) {
+      throw new AppError(
+        503,
+        'BLIZZARD_NOT_CONFIGURED',
+        'Add BLIZZARD_CLIENT_ID and BLIZZARD_CLIENT_SECRET to .env, then restart the server.',
+      );
+    }
+    if (this.token && this.token.expiresAt > Date.now())
+      return this.token.value;
+    if (this.tokenPending) return this.tokenPending;
+    this.tokenPending = (async () => {
+      const response = await this.fetcher('https://oauth.battle.net/token', {
+        method: 'POST',
+        redirect: 'error',
+        signal: AbortSignal.timeout(10000),
+        headers: {
+          Authorization: `Basic ${Buffer.from(`${this.config.clientId}:${this.config.clientSecret}`).toString('base64')}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: 'grant_type=client_credentials',
+      });
+      if (!response.ok)
+        throw new AppError(
+          502,
+          'BLIZZARD_AUTH_FAILED',
+          'Blizzard authentication failed. Check the server-side client credentials.',
+        );
+      const data = z
+        .object({
+          access_token: z.string().min(1),
+          expires_in: z.number().positive(),
+        })
+        .parse(await response.json());
+      this.token = {
+        value: data.access_token,
+        expiresAt: Date.now() + Math.max(0, data.expires_in - 60) * 1000,
+      };
+      return data.access_token;
+    })();
+    try {
+      return await this.tokenPending;
+    } finally {
+      this.tokenPending = undefined;
+    }
+  }
+
+  private async requestNamespace(
+    region: Region,
+    path: string,
+    namespace: string,
+    ttlMs: number,
+    refresh = false,
+  ): Promise<unknown> {
+    const url = new URL(`https://${region}.api.blizzard.com${path}`);
+    url.searchParams.set('namespace', namespace);
+    url.searchParams.set(
+      'locale',
+      region === 'eu'
+        ? 'en_GB'
+        : region === 'kr'
+          ? 'ko_KR'
+          : region === 'tw'
+            ? 'zh_TW'
+            : 'en_US',
+    );
+    const key = url.href;
+    const cached = this.cache.get(key);
+    if (cached && cached.expiresAt > Date.now()) return cached.value;
+    const token = await this.accessToken();
+    const response = await this.fetcher(url, {
+      redirect: 'error',
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (response.status === 401 && !refresh) {
+      this.token = undefined;
+      return this.requestNamespace(region, path, namespace, ttlMs, true);
+    }
+    if (!response.ok) {
+      if (response.status === 404)
+        throw new AppError(
+          404,
+          'BLIZZARD_NOT_FOUND',
+          'Blizzard has no data for this character or resource yet. Check the region, first name, and surname. Community testing reports profiles from level 10 after logout; media may appear later.',
+        );
+      if (response.status === 429)
+        throw new AppError(
+          429,
+          'BLIZZARD_RATE_LIMIT',
+          'Blizzard is rate limiting requests. Wait a moment and try again.',
+        );
+      throw new AppError(
+        502,
+        'BLIZZARD_UNAVAILABLE',
+        'Blizzard could not complete this request. Please try again later.',
+      );
+    }
+    const value: unknown = await response.json();
+    if (this.cache.size >= 256)
+      this.cache.delete(this.cache.keys().next().value!);
+    this.cache.set(key, { value, expiresAt: Date.now() + ttlMs });
+    return value;
+  }
+
+  async request(
+    region: Region,
+    path: string,
+    namespace: 'profile' | 'static' = 'profile',
+    refresh = false,
+  ): Promise<unknown> {
+    return this.requestNamespace(
+      region,
+      path,
+      `${namespace}-forever-${region}`,
+      namespace === 'static' ? 3600000 : 60000,
+      refresh,
+    );
+  }
+
+  // Retail static data keeps classic item appearances that Forever static data
+  // still hides. Callers must verify the item identity before trusting it.
+  private requestRetailStatic(
+    region: Region,
+    path: string,
+    refresh = false,
+  ): Promise<unknown> {
+    return this.requestNamespace(
+      region,
+      path,
+      `static-${region}`,
+      3600000,
+      refresh,
+    );
+  }
+
+  private async displayInfoForAppearance(
+    region: Region,
+    appearanceId: number,
+    source: 'forever' | 'retail' = 'forever',
+  ): Promise<number | undefined> {
+    try {
+      const data = z
+        .object({ item_display_info_id: z.number().int().positive() })
+        .parse(
+          source === 'retail'
+            ? await this.requestRetailStatic(
+                region,
+                `/data/wow/item-appearance/${appearanceId}`,
+              )
+            : await this.request(
+                region,
+                `/data/wow/item-appearance/${appearanceId}`,
+                'static',
+              ),
+        );
+      return data.item_display_info_id;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private async retailAppearanceIds(
+    region: Region,
+    itemId: number,
+    icon: string | undefined,
+  ): Promise<number[]> {
+    const iconFile = icon?.split('/').pop();
+    if (!iconFile) return [];
+    const media = assetsSchema.parse(
+      await this.requestRetailStatic(
+        region,
+        `/data/wow/media/item/${itemId}`,
+      ),
+    );
+    const retailIconFile = media.assets
+      .find((asset) => asset.key === 'icon')
+      ?.value.split('/')
+      .pop();
+    if (!retailIconFile || retailIconFile !== iconFile) return [];
+    const item = itemAppearancesSchema.parse(
+      await this.requestRetailStatic(region, `/data/wow/item/${itemId}`),
+    );
+    return item.appearances?.map((appearance) => appearance.id) ?? [];
+  }
+
+  private async retailDisplayId(
+    region: Region,
+    itemId: number,
+    icon: string | undefined,
+  ): Promise<number | undefined> {
+    try {
+      const appearances = await this.retailAppearanceIds(region, itemId, icon);
+      // A single appearance is unambiguous. Variants are only considered when
+      // the equipped appearance has no model, so a different tint is the last
+      // resort instead of the default.
+      if (appearances.length !== 1) return undefined;
+      return this.displayInfoForAppearance(region, appearances[0], 'retail');
+    } catch {
+      return undefined;
+    }
+  }
+
+  // Verifies the display ID against the same metadata the bundled Wowhead
+  // viewer fetches. `undefined` means the catalog could not be read, so the
+  // caller must keep the ID instead of discarding a possibly valid model.
+  private async viewerModelKnown(
+    slot: number,
+    displayId: number,
+  ): Promise<boolean | undefined> {
+    const path = VIEWER_ARMOR_SLOTS.has(slot) ? `armor/${slot}` : 'item';
+    const url = `https://wow.zamimg.com/modelviewer/live/meta/${path}/${displayId}.json`;
+    const cached = this.catalogCache.get(url);
+    if (cached && cached.expiresAt > Date.now()) return cached.value;
+    let value: boolean | undefined;
+    try {
+      const response = await this.fetcher(url, {
+        redirect: 'follow',
+        signal: AbortSignal.timeout(4000),
+      });
+      if (response.status === 404) value = false;
+      else if (response.ok) value = true;
+    } catch {
+      value = undefined;
+    }
+    if (this.catalogCache.size >= 512)
+      this.catalogCache.delete(this.catalogCache.keys().next().value!);
+    this.catalogCache.set(url, {
+      value,
+      expiresAt: Date.now() + (value === undefined ? 60000 : 21600000),
+    });
+    return value;
+  }
+
+  private async verifyModel(
+    slots: number[],
+    displayId: number,
+  ): Promise<{ slot?: number; status: 'known' | 'unknown' | 'unavailable' }> {
+    let unknown = false;
+    let unavailable = false;
+    for (const slot of slots) {
+      const known = await this.viewerModelKnown(slot, displayId);
+      if (known === true) return { slot, status: 'known' };
+      if (known === false) unknown = true;
+      else unavailable = true;
+    }
+    return { status: unknown && !unavailable ? 'unknown' : 'unavailable' };
+  }
+
+  // Last resort for a display ID the viewer does not know: walk every
+  // appearance of the same item (Forever and icon-verified retail data) and
+  // keep the first model the viewer can actually render.
+  private async alternativeModel(
+    region: Region,
+    itemId: number,
+    icon: string | undefined,
+    slots: number[],
+    appearanceId: number | undefined,
+    exclude: number | undefined,
+  ): Promise<{ displayId: number; modelSlot: number } | undefined> {
+    if (!slots.length) return undefined;
+    const appearanceIds = new Set<number>();
+    if (appearanceId) appearanceIds.add(appearanceId);
+    try {
+      const item = itemAppearancesSchema.parse(
+        await this.request(region, `/data/wow/item/${itemId}`, 'static'),
+      );
+      for (const appearance of item.appearances ?? [])
+        appearanceIds.add(appearance.id);
+    } catch {
+      /* Forever static item coverage is incomplete. */
+    }
+    try {
+      const retail = await this.retailAppearanceIds(region, itemId, icon);
+      for (const id of retail) appearanceIds.add(id);
+    } catch {
+      /* Retail static data may reject Forever-only items. */
+    }
+    let checked = 0;
+    for (const id of appearanceIds) {
+      if (checked++ >= 10) break;
+      for (const source of ['forever', 'retail'] as const) {
+        const displayId = await this.displayInfoForAppearance(
+          region,
+          id,
+          source,
+        );
+        if (!displayId || displayId === exclude) continue;
+        const verified = await this.verifyModel(slots, displayId);
+        if (verified.status === 'known' && verified.slot !== undefined)
+          return { displayId, modelSlot: verified.slot };
+      }
+    }
+    return undefined;
+  }
+
+  private async resolveItemModel(
+    region: Region,
+    entry: z.infer<typeof equippedSchema>,
+    icon: string | undefined,
+    slotAppearance:
+      | { display_id?: number; item_appearance_id?: number }
+      | undefined,
+  ): Promise<{
+    displayId?: number;
+    modelSlot?: number;
+    modelMissing?: boolean;
+  }> {
+    const slots = viewerSlotsFor(
+      entry.slot.type,
+      entry.inventory_type?.type,
+    );
+    let displayId = slotAppearance?.display_id;
+    const appearanceId = slotAppearance?.item_appearance_id;
+    if (!displayId && !appearanceId) {
+      try {
+        const itemData = itemAppearancesSchema.parse(
+          await this.request(region, `/data/wow/item/${entry.item.id}`, 'static'),
+        );
+        // A single appearance is unambiguous. Multiple variants need a
+        // verified modifier mapping.
+        if (itemData.appearances?.length === 1)
+          displayId = await this.displayInfoForAppearance(
+            region,
+            itemData.appearances[0].id,
+          );
+      } catch {
+        /* Static Forever item coverage is incomplete. */
+      }
+    }
+    if (!displayId && appearanceId)
+      displayId = await this.displayInfoForAppearance(region, appearanceId);
+    if (!displayId)
+      displayId = await this.retailDisplayId(region, entry.item.id, icon);
+
+    if (!displayId) {
+      const alternative = await this.alternativeModel(
+        region,
+        entry.item.id,
+        icon,
+        slots,
+        appearanceId,
+        undefined,
+      );
+      return alternative ?? {};
+    }
+    if (!slots.length) return { displayId };
+
+    const verified = await this.verifyModel(slots, displayId);
+    if (verified.status === 'known' && verified.slot !== undefined)
+      return { displayId, modelSlot: verified.slot };
+    if (verified.status === 'unavailable')
+      return { displayId, modelSlot: slots[0] };
+
+    const alternative = await this.alternativeModel(
+      region,
+      entry.item.id,
+      icon,
+      slots,
+      appearanceId,
+      displayId,
+    );
+    if (alternative) return alternative;
+    return { displayId, modelSlot: slots[0], modelMissing: true };
+  }
+
+  async spellCatalog(
+    _region: Region,
+    characterClass: string,
+    race?: string,
+  ): Promise<SpellCatalogResponse> {
+    const catalog = spellCatalogFor(characterClass, race);
+    if (!catalog)
+      return {
+        available: false,
+        characterClass,
+        note: `No Forever spell catalog exists for ${characterClass} yet. Describe your spells in the question field instead.`,
+        tabs: [],
+        spells: [],
+      };
+    const spells = catalog.spells.map((spell) => ({
+      ...spell,
+      icon:
+        spell.icon ??
+        (spell.iconId
+          ? `https://render.worldofwarcraft.com/us/icons/56/${spell.iconId}.jpg`
+          : undefined),
+      ranks: spell.ranks.map((rank) => ({ ...rank })),
+    }));
+    return {
+      available: true,
+      build: spellCatalogBuild,
+      characterClass: catalog.name,
+      note: catalog.note,
+      tabs: catalog.tabs,
+      spells,
+    };
+  }
+
+  async character(
+    region: Region,
+    name: string,
+    surname: string,
+  ): Promise<Character> {
+    const slug = characterSlug(name, surname);
+    const base = `/profile/wow/character/${encodeURIComponent(slug)}`;
+    const profile = profileSchema.parse(await this.request(region, base));
+    const [
+      equipmentResult,
+      statsResult,
+      mediaResult,
+      appearanceResult,
+      professionsResult,
+      specializationsResult,
+      questsResult,
+    ] = await Promise.allSettled([
+      this.request(region, `${base}/equipment`).then((value) =>
+        equipmentSchema.parse(value),
+      ),
+      this.request(region, `${base}/statistics`).then((value) =>
+        z.record(z.string(), z.unknown()).parse(value),
+      ),
+      this.request(region, `${base}/character-media`).then((value) =>
+        assetsSchema.parse(value),
+      ),
+      this.request(region, `${base}/appearance`).then((value) =>
+        appearanceSchema.parse(value),
+      ),
+      this.request(region, `${base}/professions`).then((value) =>
+        professionsSchema.parse(value),
+      ),
+      this.request(region, `${base}/specializations`).then((value) =>
+        specializationsSchema.parse(value),
+      ),
+      this.request(region, `${base}/quests`).then((value) =>
+        questLogSchema.parse(value),
+      ),
+    ]);
+    const warnings: string[] = [];
+    if (equipmentResult.status === 'rejected')
+      warnings.push(
+        'Equipment is unavailable. No equipment has been inferred.',
+      );
+    if (statsResult.status === 'rejected')
+      warnings.push('Character statistics are unavailable.');
+    if (mediaResult.status === 'rejected')
+      warnings.push(
+        'The character render is not available yet. Media can appear later than the profile.',
+      );
+    if (professionsResult.status === 'rejected')
+      warnings.push('Professions are unavailable for this character.');
+    if (specializationsResult.status === 'rejected')
+      warnings.push('Talent information is unavailable for this character.');
+    if (questsResult.status === 'rejected')
+      warnings.push('The quest log is unavailable for this character.');
+    warnings.push(
+      'Learned spells and spell ranks are not exposed by the Blizzard API.',
+    );
+    warnings.push(
+      'Secondary professions (cooking, fishing, first aid) are not returned by the professions endpoint.',
+    );
+
+    const appearanceItems =
+      appearanceResult.status === 'fulfilled'
+        ? (appearanceResult.value.items ?? [])
+        : [];
+    const appearance: Character['appearance'] = {};
+    const customizationKeys: Record<string, keyof Character['appearance']> = {
+      'Skin Color': 'skin',
+      Face: 'face',
+      'Hair Style': 'hairStyle',
+      'Hair Color': 'hairColor',
+      'Facial Hair': 'facialStyle',
+      Beard: 'facialStyle',
+      'Eye Color': 'eyeColor',
+      Mustache: 'mustache',
+      Eyebrows: 'eyebrows',
+    };
+    if (appearanceResult.status === 'fulfilled') {
+      for (const customization of appearanceResult.value.customizations ?? []) {
+        const key = customizationKeys[customization.option.name ?? ''];
+        if (key) appearance[key] = customization.choice.id;
+      }
+    }
+    const equipment: EquipmentItem[] = await Promise.all(
+      (equipmentResult.status === 'fulfilled'
+        ? equipmentResult.value.equipped_items
+        : []
+      ).map(async (entry) => {
+        let icon: string | undefined;
+        try {
+          const itemMedia = assetsSchema.parse(
+            await this.request(
+              region,
+              `/data/wow/media/item/${entry.media?.id ?? entry.item.id}`,
+              'static',
+            ),
+          );
+          icon = trustedAsset(
+            itemMedia.assets.find((a) => a.key === 'icon')?.value,
+          );
+        } catch {
+          /* An absent icon must not prevent the armory from loading. */
+        }
+        const slotAppearance = appearanceItems.find(
+          (item) => item.slot.type === entry.slot.type,
+        );
+        const model = await this.resolveItemModel(
+          region,
+          entry,
+          icon,
+          slotAppearance,
+        );
+        return {
+          id: entry.item.id,
+          slot: entry.slot.type,
+          slotName: entry.slot.name ?? entry.slot.type,
+          name: entry.name ?? `Item ${entry.item.id}`,
+          quality: qualitySchema.catch('COMMON').parse(entry.quality?.type),
+          itemLevel: entry.level?.value ?? null,
+          icon,
+          displayId: model.displayId,
+          ...(model.modelSlot === undefined
+            ? {}
+            : { modelSlot: model.modelSlot }),
+          ...(model.modelMissing ? { modelMissing: true } : {}),
+          stats: [
+            ...(entry.stats ?? [])
+              .map(
+                (s) =>
+                  s.display?.display_string ??
+                  (s.type?.name && s.value !== undefined
+                    ? `${s.type.name}: ${s.value}`
+                    : ''),
+              )
+              .filter(Boolean),
+            ...(entry.armor?.display?.display_string
+              ? [entry.armor.display.display_string]
+              : []),
+            ...[
+              entry.weapon?.damage?.display_string,
+              entry.weapon?.attack_speed?.display_string,
+              entry.weapon?.dps?.display_string,
+            ].filter((value): value is string => Boolean(value)),
+          ],
+        };
+      }),
+    );
+    const rawStats =
+      statsResult.status === 'fulfilled' ? statsResult.value : {};
+    const stats: Character['stats'] = [];
+    for (const [key, title] of Object.entries({
+      health: 'Health',
+      power: 'Mana',
+      strength: 'Strength',
+      stamina: 'Stamina',
+      intellect: 'Intellect',
+      spirit: 'Spirit',
+      armor: 'Armor',
+      agility: 'Agility',
+      attack_power: 'Attack power',
+      spell_power: 'Spell power',
+      melee_crit: 'Melee crit',
+      spell_crit: 'Spell crit',
+    })) {
+      const value = rawStats[key];
+      const numeric =
+        typeof value === 'number'
+          ? value
+          : value && typeof value === 'object'
+            ? ((value as Record<string, unknown>).effective ??
+              (value as Record<string, unknown>).value)
+            : undefined;
+      if (typeof numeric === 'number' && Number.isFinite(numeric)) {
+        const powerName = label.safeParse(rawStats.power_type);
+        stats.push({
+          label: key === 'power' ? (powerName.data?.name ?? 'Power') : title,
+          value: numeric,
+          unit: key.endsWith('_crit') ? '%' : undefined,
+        });
+      }
+    }
+    const professions: Profession[] = [];
+    if (professionsResult.status === 'fulfilled') {
+      for (const entry of professionsResult.value.primaries) {
+        professions.push({
+          id: entry.profession.id ?? null,
+          name: entry.profession.name ?? 'Profession',
+          tiers: entry.tiers.map((tier) => ({
+            name: tier.tier?.name ?? entry.profession.name ?? 'Tier',
+            level: tier.skill_points ?? 0,
+            max: tier.max_skill_points ?? 0,
+            recipes: tier.known_recipes.map((recipe) => ({
+              id: recipe.id ?? null,
+              name: recipe.name ?? 'Recipe',
+            })),
+          })),
+        });
+      }
+    }
+
+    let specialization: Specialization | null = null;
+    if (specializationsResult.status === 'fulfilled') {
+      const groups = specializationsResult.value.specialization_groups;
+      const group = groups.find((entry) => entry.is_active === true);
+      if (group) {
+        const branches = await Promise.all(
+          group.specializations.map(async (current) => {
+            const talents = await Promise.all(
+              current.talents.map(async (entry) => {
+                const rank = entry.talent_rank ?? 0;
+                let maxRank = rank;
+                let description = entry.spell_tooltip?.description;
+                if (entry.talent.id) {
+                  try {
+                    const detail = talentSchema.parse(
+                      await this.request(
+                        region,
+                        `/data/wow/talent/${entry.talent.id}`,
+                        'static',
+                      ),
+                    );
+                    maxRank = Math.max(detail.rank_descriptions.length, rank, 1);
+                    description =
+                      detail.rank_descriptions.find((r) => r.rank === rank)
+                        ?.description ?? description;
+                  } catch {
+                    /* The profile rank is authoritative when static data is missing. */
+                  }
+                }
+                return {
+                  id: entry.talent.id ?? null,
+                  name: entry.talent.name ?? 'Talent',
+                  rank,
+                  maxRank: Math.max(maxRank, 1),
+                  description,
+                };
+              }),
+            );
+            return {
+              name: current.specialization.name ?? 'Specialization',
+              spentPoints:
+                current.spent_points ??
+                talents.reduce((total, talent) => total + talent.rank, 0),
+              talents,
+            };
+          }),
+        );
+        const spentPoints = branches.reduce(
+          (total, branch) => total + branch.spentPoints, 0,
+        );
+        const totalPoints = Math.max(0, profile.level - 9);
+        const dominant = branches.reduce<(typeof branches)[number] | null>(
+          (best, branch) =>
+            !best || branch.spentPoints > best.spentPoints ? branch : best,
+          null,
+        );
+        specialization = {
+          name: spentPoints && dominant ? dominant.name : 'No talents spent',
+          spentPoints,
+          totalPoints,
+          unspentPoints:
+            spentPoints <= totalPoints ? totalPoints - spentPoints : null,
+          branches,
+          talents: branches.flatMap((branch) => branch.talents),
+        };
+        if (spentPoints > totalPoints)
+          warnings.push(
+            'Spent points exceed the level-based talent budget. Unspent points are unknown; check for bonus points or a delayed profile update.',
+          );
+      } else {
+        warnings.push(
+          'No active talent group was returned. The active build and unspent points are unknown.',
+        );
+      }
+    }
+
+    const questsInProgress =
+      questsResult.status === 'fulfilled'
+        ? questsResult.value.in_progress
+            .map((entry) => ({
+              id: entry.id ?? entry.quest?.id ?? 0,
+              name:
+                entry.name ?? entry.quest?.name ?? 'Unknown quest',
+            }))
+            .filter((entry) => entry.id > 0)
+        : [];
+
+    const assets =
+      mediaResult.status === 'fulfilled' ? mediaResult.value.assets : [];
+    return {
+      id: profile.id,
+      slug,
+      name: profile.name,
+      surname: profile.surname ?? surname,
+      region,
+      level: profile.level,
+      race: profile.race.name ?? 'Unknown',
+      raceId: profile.race.id ?? 0,
+      class: profile.character_class.name ?? 'Unknown',
+      classId: profile.character_class.id ?? 0,
+      gender: profile.gender?.type === 'FEMALE' ? 'FEMALE' : 'MALE',
+      faction: profile.faction?.name ?? 'Unknown',
+      ruleset: profile.ruleset?.name ?? 'Unknown',
+      guild: profile.guild?.name,
+      averageItemLevel:
+        profile.equipped_item_level ?? profile.average_item_level ?? null,
+      equipment,
+      stats,
+      professions,
+      specialization,
+      questsInProgress,
+      media: {
+        render: trustedAsset(
+          assets.find((a) => a.key === 'main-raw')?.value ??
+            assets.find((a) => a.key === 'main')?.value,
+        ),
+        avatar: trustedAsset(assets.find((a) => a.key === 'avatar')?.value),
+      },
+      appearance,
+      source: 'blizzard',
+      fetchedAt: new Date().toISOString(),
+      warnings,
+    };
+  }
+}

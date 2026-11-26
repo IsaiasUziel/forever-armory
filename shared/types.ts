@@ -1,0 +1,198 @@
+export type Region = 'us' | 'eu' | 'kr' | 'tw';
+export type Goal = 'leveling' | 'dungeons' | 'pvp';
+
+export interface EquipmentItem {
+  id: number;
+  slot: string;
+  slotName: string;
+  name: string;
+  quality: 'POOR' | 'COMMON' | 'UNCOMMON' | 'RARE' | 'EPIC' | 'LEGENDARY';
+  itemLevel: number | null;
+  icon?: string;
+  displayId?: number;
+  // Inventory slot the model viewer must use for this item. Robes live under
+  // slot 20 in the viewer catalog, not the chest slot 5.
+  modelSlot?: number;
+  // True when the viewer's model catalog has no entry for this item's display
+  // ID in every candidate slot. The item is still worn; it just cannot render.
+  modelMissing?: boolean;
+  stats: string[];
+}
+
+export interface ProfessionRecipe {
+  id: number | null;
+  name: string;
+}
+
+export interface ProfessionTier {
+  name: string;
+  level: number;
+  max: number;
+  recipes: ProfessionRecipe[];
+}
+
+export interface Profession {
+  id: number | null;
+  name: string;
+  tiers: ProfessionTier[];
+}
+
+export interface Talent {
+  id: number | null;
+  name: string;
+  rank: number;
+  maxRank: number;
+  description?: string;
+}
+
+export interface TalentBranch {
+  name: string;
+  spentPoints: number;
+  talents: Talent[];
+}
+
+export interface Specialization extends TalentBranch {
+  branches: TalentBranch[];
+  // Inferred from one point per level starting at level 10, not an API balance.
+  totalPoints: number;
+  // Null when the profile exceeds the level-based budget.
+  unspentPoints: number | null;
+}
+
+export interface QuestSummary {
+  id: number;
+  name: string;
+}
+
+export interface Character {
+  id: number;
+  slug: string;
+  name: string;
+  surname: string;
+  region: Region;
+  level: number;
+  race: string;
+  raceId: number;
+  class: string;
+  classId: number;
+  gender: 'MALE' | 'FEMALE';
+  faction: string;
+  ruleset: string;
+  guild?: string;
+  averageItemLevel: number | null;
+  equipment: EquipmentItem[];
+  stats: { label: string; value: number; unit?: string }[];
+  professions: Profession[];
+  specialization: Specialization | null;
+  questsInProgress: QuestSummary[];
+  media: { render?: string; avatar?: string };
+  // Customization choice IDs from the appearance endpoint. The model viewer
+  // matches them against its own choice table, so they must never be treated
+  // as display order indices.
+  appearance: {
+    skin?: number;
+    face?: number;
+    hairStyle?: number;
+    hairColor?: number;
+    facialStyle?: number;
+    eyeColor?: number;
+    mustache?: number;
+    eyebrows?: number;
+  };
+  source: 'blizzard';
+  fetchedAt: string;
+  warnings: string[];
+}
+
+export interface GuideAction {
+  title: string;
+  category: 'training' | 'talents' | 'gear' | 'route';
+  priority: 'high' | 'medium' | 'low';
+  reason: string;
+  nextStep: string;
+  trainer: string | null;
+  location: string | null;
+  evidence: 'classic-reference' | 'character-data' | 'needs-verification';
+  sourceIds: string[];
+}
+
+export interface Guide {
+  summary: string;
+  actions: GuideAction[];
+  missingInformation: string[];
+  source: 'openrouter';
+  model?: string;
+  generatedAt: string;
+  sources: { id: string; title: string; url: string; note: string }[];
+}
+
+export interface SpellTab {
+  id: string;
+  label: string;
+}
+
+export interface CatalogSpellRank {
+  rank: number;
+  level: number;
+  spellId: number;
+  description?: string;
+  cost?: string;
+  range?: string;
+  castTime?: string;
+  cooldown?: string;
+}
+
+export interface SpellTrainingPriority {
+  key: string;
+  priority: 'core' | 'situational' | 'defer';
+  reason: string;
+  suggestedRank: number | null;
+}
+
+export interface SpellTrainingPlan {
+  available: boolean;
+  build: string | null;
+  goal: Goal;
+  note: string;
+  spells: SpellTrainingPriority[];
+}
+
+export interface CatalogSpell {
+  key: string;
+  name: string;
+  category: string;
+  iconId?: number;
+  icon?: string;
+  ranks: CatalogSpellRank[];
+}
+
+export interface SpellCatalogResponse {
+  available: boolean;
+  build?: string;
+  characterClass: string;
+  note: string;
+  tabs: SpellTab[];
+  spells: CatalogSpell[];
+}
+
+export interface SelectedSpell {
+  key: string;
+  name: string;
+  rank: number;
+  source: 'player-reported' | 'level-suggestion';
+}
+
+export interface GuideRequest {
+  character: { region: Region; name: string; surname: string };
+  goal: Goal;
+  spellRanks: SelectedSpell[];
+  location: string;
+  budgetGold: number | null;
+  question: string;
+}
+
+export interface AppStatus {
+  blizzardConfigured: boolean;
+  aiConfigured: boolean;
+  model: string;
+}
