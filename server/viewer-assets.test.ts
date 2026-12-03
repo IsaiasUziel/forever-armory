@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { viewerAssetPath } from './viewer-assets';
+import express from 'express';
+import { createViewerAssetHandler, viewerAssetPath } from './viewer-assets';
 
 test('viewer relay only accepts bounded static paths on its fixed upstream', () => {
   assert.equal(
@@ -22,5 +23,29 @@ test('viewer relay only accepts bounded static paths on its fixed upstream', () 
     'meta/a#evil',
   ]) {
     assert.throws(() => viewerAssetPath(path));
+  }
+});
+
+test('viewer relay streams assets above the 4.5 MB buffered limit and lets the CDN cache them', async () => {
+  const big = new Uint8Array(6 * 1024 * 1024).fill(7);
+  const app = express();
+  app.get(
+    '/{*assetPath}',
+    createViewerAssetHandler((async (input: unknown) =>
+      String(input).endsWith('missing.json')
+        ? new Response(null, { status: 404 })
+        : new Response(big)) as unknown as typeof fetch),
+  );
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve) => server.on('listening', resolve));
+  const address = server.address();
+  assert.ok(address && typeof address === 'object');
+  try {
+    const response = await fetch(`http://127.0.0.1:${address.port}/textures/1.webp`);
+    assert.equal(response.headers.get('content-type'), 'image/webp');
+    assert.match(response.headers.get('cache-control') ?? '', /s-maxage=86400/);
+    assert.equal((await response.arrayBuffer()).byteLength, big.byteLength);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });

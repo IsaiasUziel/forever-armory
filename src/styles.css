@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=DM+Sans:wght@400;450;500;550;600;650;700&display=swap');
 :root {
   font-family: 'DM Sans', sans-serif;
   color: #e6e1d9;
@@ -379,9 +378,18 @@ main {
   margin-top: 7px;
   line-height: 1.5;
 }
-.paladin-text {
-  color: #ceacb5;
+.class-text {
+  color: var(--muted);
 }
+.class-text[data-class='warrior'] { color: #c9ac86; }
+.class-text[data-class='paladin'] { color: #ceacb5; }
+.class-text[data-class='hunter'] { color: #a9c283; }
+.class-text[data-class='rogue'] { color: #d9cf82; }
+.class-text[data-class='priest'] { color: #dcdcd6; }
+.class-text[data-class='shaman'] { color: #7fa3d6; }
+.class-text[data-class='mage'] { color: #86bccf; }
+.class-text[data-class='warlock'] { color: #a79bcb; }
+.class-text[data-class='druid'] { color: #d8a06a; }
 .separator {
   margin: 0 7px;
   color: #61665b;

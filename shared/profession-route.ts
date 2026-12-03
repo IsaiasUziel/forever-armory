@@ -36,6 +36,8 @@ export interface ProfessionGate {
   costCopper: number;
   trainer: string | null;
   location: string | null;
+  /** Faction that can reach the trainer. */
+  faction: 'Alliance' | 'Horde' | null;
 }
 
 export interface SkinningBand {
@@ -264,6 +266,7 @@ export const LEATHERWORKING_GATES: ProfessionGate[] = [
     costCopper: 0,
     trainer: 'Gretta Finespindle',
     location: 'Ironforge 39.2, 33.4',
+    faction: 'Alliance',
   },
   {
     tier: 'Journeyman',
@@ -273,6 +276,7 @@ export const LEATHERWORKING_GATES: ProfessionGate[] = [
     costCopper: 500,
     trainer: 'Gretta Finespindle',
     location: 'Ironforge 39.2, 33.4',
+    faction: 'Alliance',
   },
   {
     tier: 'Expert',
@@ -282,6 +286,7 @@ export const LEATHERWORKING_GATES: ProfessionGate[] = [
     costCopper: 5000,
     trainer: 'Fimble Finespindle',
     location: 'Ironforge 39.8, 33.5',
+    faction: 'Alliance',
   },
   {
     tier: 'Artisan',
@@ -291,6 +296,7 @@ export const LEATHERWORKING_GATES: ProfessionGate[] = [
     costCopper: 50000,
     trainer: null,
     location: null,
+    faction: null,
   },
 ];
 

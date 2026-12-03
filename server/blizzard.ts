@@ -170,6 +170,9 @@ const questLogSchema = z.object({
     .default([]),
 });
 type Fetcher = typeof fetch;
+const MAX_CACHE_ENTRIES = 1024;
+const MAX_CONCURRENT_CALLS = 24;
+const NOT_FOUND_TTL_MS = 900_000;
 type Config = { clientId?: string; clientSecret?: string };
 
 export function characterSlug(name: string, surname: string) {
@@ -226,7 +229,13 @@ export function viewerSlotsFor(
 export class BlizzardClient {
   private token?: { value: string; expiresAt: number };
   private tokenPending?: Promise<string>;
-  private cache = new Map<string, { value: unknown; expiresAt: number }>();
+  private cache = new Map<
+    string,
+    { value?: unknown; error?: AppError; expiresAt: number }
+  >();
+  private pending = new Map<string, Promise<unknown>>();
+  private active = 0;
+  private waiting: (() => void)[] = [];
   private catalogCache = new Map<
     string,
     { value: boolean | undefined; expiresAt: number }
@@ -241,7 +250,7 @@ export class BlizzardClient {
       throw new AppError(
         503,
         'BLIZZARD_NOT_CONFIGURED',
-        'Add BLIZZARD_CLIENT_ID and BLIZZARD_CLIENT_SECRET to .env, then restart the server.',
+        'Character lookup is not configured on this server.',
       );
     }
     if (this.token && this.token.expiresAt > Date.now())
@@ -288,40 +297,86 @@ export class BlizzardClient {
     path: string,
     namespace: string,
     ttlMs: number,
-    refresh = false,
   ): Promise<unknown> {
     const url = new URL(`https://${region}.api.blizzard.com${path}`);
     url.searchParams.set('namespace', namespace);
-    url.searchParams.set(
-      'locale',
-      region === 'eu'
-        ? 'en_GB'
-        : region === 'kr'
-          ? 'ko_KR'
-          : region === 'tw'
-            ? 'zh_TW'
-            : 'en_US',
-    );
+    // The UI, spell catalog, talent policy, and customization table all match
+    // on English names; a localized profile would silently disable them.
+    url.searchParams.set('locale', 'en_US');
     const key = url.href;
     const cached = this.cache.get(key);
-    if (cached && cached.expiresAt > Date.now()) return cached.value;
+    if (cached && cached.expiresAt > Date.now()) {
+      if (cached.error) throw cached.error;
+      return cached.value;
+    }
+    const pending = this.pending.get(key);
+    if (pending) return pending;
+    const work = this.fetchJson(url, ttlMs);
+    this.pending.set(key, work);
+    try {
+      return await work;
+    } finally {
+      this.pending.delete(key);
+    }
+  }
+
+  private remember(
+    key: string,
+    entry: { value?: unknown; error?: AppError; expiresAt: number },
+  ) {
+    this.cache.delete(key);
+    if (this.cache.size >= MAX_CACHE_ENTRIES)
+      this.cache.delete(this.cache.keys().next().value!);
+    this.cache.set(key, entry);
+  }
+
+  // One lookup fans out to dozens of calls; Blizzard allows 100 per second.
+  private async withSlot<T>(task: () => Promise<T>): Promise<T> {
+    if (this.active >= MAX_CONCURRENT_CALLS)
+      await new Promise<void>((resolve) => this.waiting.push(resolve));
+    else this.active++;
+    try {
+      return await task();
+    } finally {
+      const next = this.waiting.shift();
+      if (next) next();
+      else this.active--;
+    }
+  }
+
+  private async fetchJson(
+    url: URL,
+    ttlMs: number,
+    refresh = false,
+  ): Promise<unknown> {
+    const key = url.href;
     const token = await this.accessToken();
-    const response = await this.fetcher(url, {
-      redirect: 'error',
-      headers: { Authorization: `Bearer ${token}` },
-      signal: AbortSignal.timeout(15000),
-    });
+    const response = await this.withSlot(() =>
+      this.fetcher(url, {
+        redirect: 'error',
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(15000),
+      }),
+    );
     if (response.status === 401 && !refresh) {
-      this.token = undefined;
-      return this.requestNamespace(region, path, namespace, ttlMs, true);
+      // A parallel call may already have replaced the rejected token.
+      if (this.token?.value === token) this.token = undefined;
+      return this.fetchJson(url, ttlMs, true);
     }
     if (!response.ok) {
-      if (response.status === 404)
-        throw new AppError(
+      if (response.status === 404) {
+        const error = new AppError(
           404,
           'BLIZZARD_NOT_FOUND',
           'Blizzard has no data for this character or resource yet. Check the region, first name, and surname. Community testing reports profiles from level 10 after logout; media may appear later.',
         );
+        // Forever static data has many permanent gaps: do not ask again.
+        this.remember(key, {
+          error,
+          expiresAt: Date.now() + Math.min(ttlMs, NOT_FOUND_TTL_MS),
+        });
+        throw error;
+      }
       if (response.status === 429)
         throw new AppError(
           429,
@@ -335,9 +390,7 @@ export class BlizzardClient {
       );
     }
     const value: unknown = await response.json();
-    if (this.cache.size >= 256)
-      this.cache.delete(this.cache.keys().next().value!);
-    this.cache.set(key, { value, expiresAt: Date.now() + ttlMs });
+    this.remember(key, { value, expiresAt: Date.now() + ttlMs });
     return value;
   }
 
@@ -345,14 +398,12 @@ export class BlizzardClient {
     region: Region,
     path: string,
     namespace: 'profile' | 'static' = 'profile',
-    refresh = false,
   ): Promise<unknown> {
     return this.requestNamespace(
       region,
       path,
       `${namespace}-forever-${region}`,
       namespace === 'static' ? 3600000 : 60000,
-      refresh,
     );
   }
 
@@ -361,15 +412,8 @@ export class BlizzardClient {
   private requestRetailStatic(
     region: Region,
     path: string,
-    refresh = false,
   ): Promise<unknown> {
-    return this.requestNamespace(
-      region,
-      path,
-      `static-${region}`,
-      3600000,
-      refresh,
-    );
+    return this.requestNamespace(region, path, `static-${region}`, 3600000);
   }
 
   private async displayInfoForAppearance(

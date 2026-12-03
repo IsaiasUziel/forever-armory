@@ -50,14 +50,18 @@ function readStore(): StoredSelections {
   }
 }
 
-function readSelection(slug: string): SelectedSpell[] {
-  return readStore()[slug] ?? [];
+const storeKey = (character: Character) => `${character.region}|${character.slug}`;
+
+function readSelection(character: Character): SelectedSpell[] {
+  const store = readStore();
+  // Selections saved before regions were part of the key.
+  return store[storeKey(character)] ?? store[character.slug] ?? [];
 }
 
-function writeSelection(slug: string, spells: SelectedSpell[]) {
+function writeSelection(character: Character, spells: SelectedSpell[]) {
   try {
     const store = readStore();
-    store[slug] = spells;
+    store[storeKey(character)] = spells;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
   } catch {
     /* Storage can be unavailable in private windows. */
@@ -77,11 +81,11 @@ export function SpellPicker({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selection, setSelection] = useState<SelectedSpell[]>(() =>
-    readSelection(character.slug),
+    readSelection(character),
   );
 
   useEffect(() => {
-    const stored = readSelection(character.slug);
+    const stored = readSelection(character);
     setSelection(stored);
     onChange([]);
     let active = true;
@@ -96,9 +100,9 @@ export function SpellPicker({
       })}`,
     )
       .then(async (response) => {
-        const data = await response.json();
-        if (!response.ok)
-          throw new Error(data.error || 'The spell reference is unavailable.');
+        const data = await response.json().catch(() => null);
+        if (!response.ok || !data)
+          throw new Error(data?.error || 'The spell reference is unavailable.');
         if (active) {
           const catalog = data as SpellCatalogResponse;
           setCatalog(catalog);
@@ -108,7 +112,7 @@ export function SpellPicker({
             normalizeSpellSelections(stored, catalog.spells, character.level), priorities,
           );
           setSelection(next);
-          writeSelection(character.slug, next);
+          writeSelection(character, next);
           onChange(next);
         }
       })
@@ -139,7 +143,7 @@ export function SpellPicker({
 
   function update(next: SelectedSpell[]) {
     setSelection(next);
-    writeSelection(character.slug, next);
+    writeSelection(character, next);
     onChange(next);
   }
 
@@ -166,8 +170,8 @@ export function SpellPicker({
       <div className="spell-picker-body">
         <p className="spell-picker-intro">
           {training.available
-            ? `Priorities for ${training.build} · ${goal}. Suggest core ranks, then confirm only what ${character.name} has actually learned.`
-            : 'Choose the ranks you have actually learned. Level eligibility alone is not a training recommendation.'}
+            ? `Priorities for ${training.build} ${character.class} · ${goal}. Suggest core ranks, then confirm only what ${character.name} has actually learned.`
+            : 'Choose the ranks you have actually learned.'}
           {' '}Hover, focus or tap an icon for its selected rank (or highest level-eligible reference); each rank shows its own effects and mana cost.
         </p>
         {loading ? (
@@ -191,7 +195,7 @@ export function SpellPicker({
                 className="text-button"
                 onClick={() => update(suggestSpellSelections(selection, catalog.spells, character.level, coreTrainingTargets(training)))}
               >
-                Suggest core ranks for {training.build}
+                Suggest core ranks for {training.build} {character.class}
               </button>}
               {selection.length > 0 && (
                 <button
@@ -265,7 +269,9 @@ export function SpellPicker({
                 );
               })}
             </div>
-            <p className="spell-picker-note">{training.note}</p>
+            {training.available && (
+              <p className="spell-picker-note">{training.note}</p>
+            )}
             <p className="spell-picker-note">{catalog.note}</p>
           </>
         ) : null}

@@ -2,12 +2,39 @@ import express from 'express';
 import type { ErrorRequestHandler } from 'express';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { ZodError } from 'zod';
+import type { ZodType } from 'zod';
 import { BlizzardClient } from './blizzard';
 import { AppError } from './errors';
-import { generateGuide } from './guide';
+import { GuideService } from './guide';
+import { RateLimiter, rateLimit, type LimitRule } from './rate-limit';
+import { runtimeStore } from './shared-store';
 import { lookupSchema, guideRequestSchema, spellQuerySchema } from './schemas';
 import { createViewerAssetHandler } from './viewer-assets';
+
+const perClient = (
+  name: string,
+  limit: number,
+  windowSeconds: number,
+  extra: Partial<LimitRule> = {},
+): LimitRule => ({ name, limit, windowSeconds, ...extra });
+
+/** Rejects bad client input as a 400; upstream schema failures stay 502. */
+function parseInput<T>(schema: ZodType<T>, value: unknown): T {
+  const result = schema.safeParse(value);
+  if (result.success) return result.data;
+  throw new AppError(
+    400,
+    'INVALID_INPUT',
+    result.error.issues
+      .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
+      .join('; '),
+  );
+}
+
+function positiveInt(value: string | undefined, fallback: number): number {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
 
 export function createApp(
   env: NodeJS.ProcessEnv = process.env,
@@ -15,66 +42,155 @@ export function createApp(
     clientId: env.BLIZZARD_CLIENT_ID,
     clientSecret: env.BLIZZARD_CLIENT_SECRET,
   }),
+  store = runtimeStore(env),
 ) {
   const app = express();
   const model = env.OPENROUTER_MODEL || 'openai/gpt-4.1-mini';
+  const limiter = new RateLimiter(store);
+  const guides = new GuideService(store);
+  const limit = (...rules: LimitRule[]) => rateLimit(limiter, env, ...rules);
+  const guideDailyLimit: LimitRule = {
+    name: 'guide-global-day',
+    limit: positiveInt(env.GUIDE_DAILY_LIMIT, 150),
+    windowSeconds: 86400,
+    global: true,
+    shared: true,
+    message: "Today's shared budget for AI plans is used up.",
+  };
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '24kb' }));
   app.use('/api', (_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     next();
   });
-  app.get('/api/status', (_req, res) =>
+  app.get('/api/status', limit(perClient('status', 60, 60)), (_req, res) => {
+    if (env.BLIZZARD_CLIENT_ID && env.OPENROUTER_API_KEY)
+      res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300');
     res.json({
       blizzardConfigured: Boolean(
         env.BLIZZARD_CLIENT_ID && env.BLIZZARD_CLIENT_SECRET,
       ),
       aiConfigured: Boolean(env.OPENROUTER_API_KEY),
       model,
-    }),
-  );
-  app.get('/api/viewer-assets/{*assetPath}', createViewerAssetHandler());
-  app.get('/api/character', async (req, res) => {
-    const query = lookupSchema.parse(req.query);
-    res.json(await client.character(query.region, query.name, query.surname));
+    });
   });
-  app.get('/api/spells', async (req, res) => {
-    const query = spellQuerySchema.parse(req.query);
-    res.json(await client.spellCatalog(query.region, query.class, query.race));
+  app.get(
+    '/api/viewer-assets/{*assetPath}',
+    limit(perClient('viewer-assets', 600, 60)),
+    createViewerAssetHandler(),
+  );
+  app.get(
+    '/api/character',
+    limit(
+      perClient('character-min', 20, 60, {
+        message: 'Too many character lookups.',
+      }),
+      perClient('character-hour', 200, 3600, {
+        shared: true,
+        message: 'Too many character lookups.',
+      }),
+      // Blizzard allows 36,000 calls per hour for the whole application.
+      {
+        name: 'character-global-hour',
+        limit: 1200,
+        windowSeconds: 3600,
+        global: true,
+        shared: true,
+        message: 'The armory is very busy right now.',
+      },
+    ),
+    async (req, res) => {
+      const query = parseInput(lookupSchema, req.query);
+      const character = await client.character(
+        query.region,
+        query.name,
+        query.surname,
+      );
+      // Profiles only change on logout. Repeats are answered by the CDN
+      // without reaching this function, its limits, or Blizzard.
+      res.setHeader(
+        'Cache-Control',
+        'public, max-age=0, s-maxage=60, stale-while-revalidate=60',
+      );
+      res.json(character);
+    },
+  );
+  app.get('/api/spells', limit(perClient('spells', 60, 60)), async (req, res) => {
+    const query = parseInput(spellQuerySchema, req.query);
+    const catalog = await client.spellCatalog(
+      query.region,
+      query.class,
+      query.race,
+    );
+    // Static per deployment, and deployments purge the CDN cache.
+    res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400');
+    res.json(catalog);
   });
   let activeGuides = 0;
-  app.post('/api/guide', async (req, res) => {
-    const input = guideRequestSchema.parse(req.body);
-    if (activeGuides >= 2)
-      throw new AppError(
-        429,
-        'AI_BUSY',
-        'Two guides are already being generated. Try again shortly.',
-      );
-    if (!env.OPENROUTER_API_KEY)
-      throw new AppError(
-        503,
-        'AI_NOT_CONFIGURED',
-        'Add OPENROUTER_API_KEY to .env and restart the server to generate a guide.',
-      );
-    activeGuides++;
-    try {
-      const character = await client.character(
-        input.character.region,
-        input.character.name,
-        input.character.surname,
-      );
-      res.json(
-        await generateGuide(input, character, env.OPENROUTER_API_KEY, model),
-      );
-    } finally {
-      activeGuides--;
-    }
-  });
+  const guideLimits = limit(
+    perClient('guide-window', 4, 600, {
+      shared: true,
+      message: 'You can build up to 4 plans every 10 minutes.',
+    }),
+    perClient('guide-day', 15, 86400, {
+      shared: true,
+      message: 'You have reached the daily plan limit.',
+    }),
+  );
+  const guideBody = express.json({ limit: '24kb' });
+  app.post(
+    '/api/guide',
+    // Bounds junk traffic before its body is even read.
+    limit(perClient('guide-attempts', 30, 60)),
+    guideBody,
+    async (req, res) => {
+      const site = req.headers['sec-fetch-site'];
+      if (site && site !== 'same-origin' && site !== 'none')
+        throw new AppError(
+          403,
+          'CROSS_SITE',
+          'Plans can only be requested from the armory itself.',
+        );
+      const input = parseInput(guideRequestSchema, req.body);
+      if (activeGuides >= 2)
+        throw new AppError(
+          429,
+          'AI_BUSY',
+          'Two guides are already being generated. Try again shortly.',
+        );
+      if (!env.OPENROUTER_API_KEY)
+        throw new AppError(
+          503,
+          'AI_NOT_CONFIGURED',
+          'AI plans are not configured on this server.',
+        );
+      activeGuides++;
+      try {
+        await guideLimits(req, res, () => undefined);
+        const character = await client.character(
+          input.character.region,
+          input.character.name,
+          input.character.surname,
+        );
+        res.json(
+          await guides.generate(
+            input,
+            character,
+            env.OPENROUTER_API_KEY,
+            model,
+            // Only real model calls spend the shared budget, not cached plans.
+            () => limiter.consume(guideDailyLimit, 'all'),
+          ),
+        );
+      } finally {
+        activeGuides--;
+      }
+    },
+  );
   app.use('/api', (_req, res) =>
     res.status(404).json({ code: 'NOT_FOUND', error: 'API route not found.' }),
   );
+  // On Vercel the CDN serves dist/.
   const dist = resolve(import.meta.dirname, '../dist');
   if (existsSync(resolve(dist, 'index.html'))) {
     app.use(express.static(dist));
@@ -82,19 +198,15 @@ export function createApp(
       res.sendFile(resolve(dist, 'index.html')),
     );
   }
-  const errors: ErrorRequestHandler = (err: unknown, _req, res, _next) => {
-    if (err instanceof ZodError) {
-      res
-        .status(400)
-        .json({
-          code: 'INVALID_INPUT',
-          error: err.issues
-            .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
-            .join('; '),
-        });
+  const errors: ErrorRequestHandler = (err: unknown, req, res, _next) => {
+    // A failed stream cannot be turned into a JSON error any more.
+    if (res.headersSent) {
+      res.destroy();
       return;
     }
     if (err instanceof AppError) {
+      if (err.retryAfterSeconds)
+        res.setHeader('Retry-After', String(err.retryAfterSeconds));
       res.status(err.status).json({ code: err.code, error: err.message });
       return;
     }
@@ -115,6 +227,19 @@ export function createApp(
         .json({ code: 'BODY_TOO_LARGE', error: 'Request body is too large.' });
       return;
     }
+    if (err instanceof URIError) {
+      res
+        .status(400)
+        .json({ code: 'INVALID_INPUT', error: 'Malformed URL.' });
+      return;
+    }
+    // Name and message only: request headers and bodies never reach the logs.
+    console.error(
+      'request failed',
+      req.method,
+      req.path,
+      err instanceof Error ? `${err.name}: ${err.message.slice(0, 300)}` : 'unknown',
+    );
     res
       .status(502)
       .json({

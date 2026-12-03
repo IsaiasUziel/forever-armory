@@ -1,0 +1,10 @@
+odd
+scripts
+*.test.ts
+*.test.tsx
+.env
+.env.*
+.atl
+artifacts
+dist
+node_modules

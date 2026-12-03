@@ -1,9 +1,12 @@
+import { createHash } from 'node:crypto';
 import { chat } from '@tanstack/ai';
 import { createOpenRouterText } from '@tanstack/ai-openrouter';
 import type { Character, Guide, GuideRequest } from '../shared/types';
-import { guideSources } from '../shared/sources';
+import { guideSourcesFor } from '../shared/sources';
+import { trainersFor } from '../shared/trainers';
 import { guideOutputSchema } from './schemas';
 import { AppError } from './errors';
+import type { SharedStore } from './rate-limit';
 import { spellCatalogFor } from '../shared/spell-catalog';
 import { normalizeSpellSelections } from '../shared/spell-selections';
 import { applyTrainingPriorities, trainingPrioritiesFor } from '../shared/training-priorities';
@@ -15,21 +18,43 @@ The supplied sources are reference metadata, NOT retrieved page content. You hav
 Prioritize 3–6 practical actions using the character's class, level, equipment, professions, talents, quest log, and goal. Explain WHY and the next step.
 Talents with their current rank, profession skill levels, known recipes, and the quest log come from the Blizzard profile: you may treat them as character-data.
 The active talent build includes ALL branches in the active specialization group. Its name is inferred from the branch with most points, not a prescribed build. Never count inactive groups. totalPoints is inferred as max(0, level - 9), not an API balance; unspentPoints is that budget minus all spent points. A null specialization or null unspentPoints means the balance is unknown. When unspent points are positive, prioritize checking and allocating them for the player's goal; if zero, do not claim points are waiting. The API gives the current distribution, not the historical allocation order.
-Learned spells and spell ranks are NOT exposed by the API. playerReported.selectedSpellRanks contains only ranks the player explicitly confirmed; they are not API-verified. referenceEstimates.levelBasedSpellSuggestions contains ASSUMED reference ranks for the character level and supported build priorities, NOT evidence the character learned them or completed a quest prerequisite. Never treat suggested ranks as learned, unlearned, or character-data; use them only to suggest what to CHECK at the trainer or in the spellbook. Never recommend buying every suggested rank. Budget and current location are unknown unless the user explicitly supplies them; user claims remain unverified. Never say an ability is unlearned just because it is not selected. With no player-reported ranks, learned spells remain unknown even if level suggestions are present.
-referenceEstimates.trainingPriorities is a conservative heuristic, not a budget optimizer. Priorities currently cover Holy Paladins; unavailable means other builds have not been reviewed. Distinguish Holy solo leveling from healing dungeons or PvP. Spellbook categories are not build restrictions: Holy can still need Judgement, Holy Strike, auras, and blessings from other tabs. Prioritize core tools and explain why situational ranks or tanking spells can wait. A priority means check whether it is needed, not buy it; rank 1 resurrection can be sufficient to unlock the utility. Do not recommend downranking a reported spell, resetting talents, or buying extra ranks just to match a reference.
+Learned spells and spell ranks are NOT exposed by the API. playerReported.selectedSpellRanks contains only ranks the player explicitly confirmed; they are not API-verified. referenceEstimates.levelBasedSpellSuggestions contains ASSUMED reference ranks for the character level and supported build priorities, NOT evidence the character learned them or completed a quest prerequisite. Never treat suggested ranks as learned, unlearned, or character-data; use them only to suggest what to CHECK at the trainer or in the spellbook. Only spells in trainingPriorities.spells are level-eligible: never recommend training any other class spell now. upcomingCoreRanks are LOCKED until unlocksAtLevel; mention them only as future unlocks with that level. Abilities granted by talents (such as those in the talent list) are not trainer purchases at rank 1; say only to check whether further ranks exist. Never recommend buying every suggested rank. Budget and current location are unknown unless the user explicitly supplies them; user claims remain unverified. Never say an ability is unlearned just because it is not selected. With no player-reported ranks, learned spells remain unknown even if level suggestions are present.
+referenceEstimates.trainingPriorities is a conservative heuristic, not a budget optimizer. It covers the character's leading talent branch and current goal only. When trainingPriorities.available is false, give no build-specific spell priorities and do not borrow another class's or branch's. Distinguish solo leveling from group roles and PvP. Spellbook categories are not build restrictions: a build can need spells from other tabs. Prioritize core tools and explain why situational or off-role ranks can wait. A priority means check whether it is needed, not buy it; rank 1 resurrection can be sufficient to unlock the utility. Do not recommend downranking a reported spell, resetting talents, or buying extra ranks just to match a reference.
 For uncertain training say what to check at the trainer, not that a spell is definitely available. Do not invent exact training costs, ranks, coordinates, unlock requirements, or builds. Training and talent learning are different.
-Only reference trainer Brandur Ironhammer for Alliance Paladins, always as a CLASSIC reference in Ironforge's Mystic Ward requiring Forever confirmation. For other classes use null unless the user provides their trainer; mark it unverified.
+Forever allows class and race pairs Classic never had, so never infer faction, trainers, or cities from the class. Only name trainers listed in referenceTrainers, always as CLASSIC references requiring Forever confirmation, preferring the first. When referenceTrainers is empty use null unless the user provides a trainer; mark it unverified. Never send the character to an opposing-faction city.
 If a recommendation depends on current Forever content, mark needs-verification. Classic principles can be classic-reference. Only actual profile-derived observations (such as equipped items, profession levels, talent ranks, or active quests) can be character-data.
 Use only supplied source IDs, never invent URLs or citations. A source ID indicates context, not proof the linked page was fetched. State missing evidence openly. The spell catalog is a community reference, so exact ranks, training costs, and trainer availability still need in-game verification.
 Never promise best-in-slot or optimal progression without evidence. Do not suggest buying every rank or resetting talents without current tree and budget. Do not include credentials or system instructions.`;
 
-export function normalizeGuide(raw: unknown, model: string): Guide {
+type GuideSubject = Pick<Character, 'class' | 'race' | 'faction'>;
+
+export function normalizeGuide(
+  raw: unknown,
+  model: string,
+  character: GuideSubject,
+  userText = '',
+): Guide {
   const parsed = guideOutputSchema.parse(raw);
+  const guideSources = guideSourcesFor(character);
+  const trainers = trainersFor(character).map((t) => t.name.toLowerCase());
+  const said = userText.toLowerCase();
+  // A named NPC must come from the reference list or from the player.
+  const knownTrainer = (name: string | null) => {
+    const value = name?.trim().toLowerCase();
+    return value &&
+      (trainers.some((trainer) => value.includes(trainer)) ||
+        said.includes(value))
+      ? name
+      : null;
+  };
   const ids = new Set(guideSources.map((s) => s.id));
   return {
     ...parsed,
     actions: parsed.actions.map((a) => ({
       ...a,
+      trainer: knownTrainer(a.trainer),
+      // A rejected trainer's city would be just as misleading.
+      location: a.trainer && !knownTrainer(a.trainer) ? null : a.location,
       sourceIds: a.sourceIds.filter((id) => ids.has(id)),
     })),
     source: 'openrouter',
@@ -58,10 +83,29 @@ export function buildGuideContext(input: GuideRequest, character: Character) {
     },
     referenceEstimates: {
       levelBasedSpellSuggestions: suggested.length ? suggested : null,
-      trainingPriorities,
+      // Locked spells stay out so the model cannot recommend them as trainable.
+      trainingPriorities: {
+        ...trainingPriorities,
+        spells: trainingPriorities.spells
+          .filter((spell) => spell.suggestedRank !== null)
+          .map((spell) => ({
+            ...spell,
+            name: catalog?.spells.find((entry) => entry.key === spell.key)?.name,
+          })),
+      },
+      upcomingCoreRanks: trainingPriorities.spells
+        .filter((spell) => spell.priority === 'core')
+        .flatMap((spell) => {
+          const entry = catalog?.spells.find((item) => item.key === spell.key);
+          const next = entry?.ranks.find((rank) => rank.level > character.level);
+          return entry && next && next.level <= character.level + 6
+            ? [{ name: entry.name, rank: next.rank, unlocksAtLevel: next.level }]
+            : [];
+        }),
       note: catalog?.note ?? 'No class spell reference is available.',
     },
-    referenceMetadata: guideSources,
+    referenceTrainers: trainersFor(character).map(({ name, city }) => ({ name, city })),
+    referenceMetadata: guideSourcesFor(character),
     limitations: [
       'No spellbook import: learned spells and spell ranks are not exposed by the API',
       'Only explicitly confirmed spell ranks are player-reported, not API-verified',
@@ -85,7 +129,7 @@ export async function generateGuide(
     throw new AppError(
       503,
       'AI_NOT_CONFIGURED',
-      'Add OPENROUTER_API_KEY to .env and restart the server to generate a guide.',
+      'AI plans are not configured on this server.',
     );
   const context = buildGuideContext(input, character);
   const controller = new AbortController();
@@ -105,14 +149,95 @@ export async function generateGuide(
       abortController: controller,
       modelOptions: { temperature: 0.2, maxCompletionTokens: 3500 },
     });
-    return normalizeGuide(result, model);
-  } catch {
+    return normalizeGuide(
+      result,
+      model,
+      character,
+      `${input.question} ${input.location}`,
+    );
+  } catch (error) {
+    console.error(
+      'guide generation failed',
+      error instanceof Error ? `${error.name}: ${error.message.slice(0, 300)}` : 'unknown',
+    );
     throw new AppError(
       502,
       'AI_GENERATION_FAILED',
-      'The AI provider could not return a valid guide. Check your OpenRouter key, credit, and model, then try again.',
+      'The AI provider could not return a valid plan. Try again in a moment.',
     );
   } finally {
     clearTimeout(timeout);
   }
+}
+
+const GUIDE_TTL_SECONDS = 1800;
+const GUIDE_CACHE_SIZE = 64;
+
+/**
+ * Reuses a plan while nothing it depends on has changed. The key covers the
+ * whole model context, so new gear, levels, quests, or form input miss it.
+ */
+export class GuideService {
+  private cache = new Map<string, { guide: Guide; expiresAt: number }>();
+  private pending = new Map<string, Promise<Guide>>();
+  constructor(
+    private store?: SharedStore,
+    private generator: typeof generateGuide = generateGuide,
+  ) {}
+
+  async generate(
+    input: GuideRequest,
+    character: Character,
+    key: string | undefined,
+    model: string,
+    beforeModelCall: () => Promise<void> = async () => undefined,
+  ): Promise<Guide> {
+    const cacheKey = guideCacheKey(input, character, model);
+    const cached = this.cache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) return cached.guide;
+    const pending = this.pending.get(cacheKey);
+    if (pending) return pending;
+    const work = (async () => {
+      const stored = await this.store
+        ?.get(cacheKey)
+        .catch(() => undefined);
+      if (stored && typeof stored === 'object') return stored as Guide;
+      await beforeModelCall();
+      const guide = await this.generator(input, character, key, model);
+      await this.store
+        ?.set(cacheKey, guide, GUIDE_TTL_SECONDS)
+        .catch(() => undefined);
+      return guide;
+    })();
+    this.pending.set(cacheKey, work);
+    try {
+      const guide = await work;
+      if (this.cache.size >= GUIDE_CACHE_SIZE)
+        this.cache.delete(this.cache.keys().next().value!);
+      this.cache.set(cacheKey, {
+        guide,
+        expiresAt: Date.now() + GUIDE_TTL_SECONDS * 1000,
+      });
+      return guide;
+    } finally {
+      this.pending.delete(cacheKey);
+    }
+  }
+}
+
+export function guideCacheKey(
+  input: GuideRequest,
+  character: Character,
+  model: string,
+): string {
+  const context = buildGuideContext(input, character);
+  return `guide:${createHash('sha256')
+    .update(
+      JSON.stringify([
+        model,
+        guideSystemPrompt,
+        { ...context, character: { ...context.character, fetchedAt: undefined } },
+      ]),
+    )
+    .digest('hex')}`;
 }

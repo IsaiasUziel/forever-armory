@@ -33,10 +33,14 @@ export function ProfessionPlanner({
   leatherworkingSkill,
   leatherworkingCap,
   characterLevel,
+  faction,
+  hasSkinning,
 }: {
   leatherworkingSkill: number;
   leatherworkingCap?: number | null;
   characterLevel: number;
+  faction: string;
+  hasSkinning: boolean;
 }) {
   const [skill, setSkill] = useState(() =>
     clampSkill(leatherworkingSkill),
@@ -130,7 +134,7 @@ export function ProfessionPlanner({
             </div>
           ) : (
             <p className="muted">
-              This character is already at {LEATHERWORKING_MAX_SKILL}
+              This character is already at {LEATHERWORKING_MAX_SKILL}{' '}
               Leatherworking.
             </p>
           )}
@@ -216,10 +220,12 @@ export function ProfessionPlanner({
                         ? formatCopper(gate.costCopper)
                         : 'Free'}
                     </p>
-                    <p className="planner-gate-where">
-                      {gate.trainer ?? 'Trainer not modelled'}
-                      {gate.location ? ` · ${gate.location}` : ''}
-                    </p>
+                    {gate.trainer && gate.faction === faction && (
+                      <p className="planner-gate-where">
+                        {gate.trainer}
+                        {gate.location ? ` · ${gate.location}` : ''}
+                      </p>
+                    )}
                   </li>
                 );
               })}
@@ -229,7 +235,7 @@ export function ProfessionPlanner({
           )}
         </section>
 
-        <section className="planner-section" aria-label="Skinning reference">
+        {hasSkinning && <section className="planner-section" aria-label="Skinning reference">
           <h5 className="planner-subhead">Skinning bands</h5>
           <div className="planner-table-wrap">
             <table
@@ -260,12 +266,14 @@ export function ProfessionPlanner({
             Above skill {SKINNING_SKILL_RULE.fromSkill}, the highest skinnable
             beast level is skill / {SKINNING_SKILL_RULE.divisor}.
           </p>
-        </section>
+        </section>}
 
         <section className="planner-section" aria-label="Notable crafts">
           <h5 className="planner-subhead">Notable crafts</h5>
           <ul className="planner-chips">
-            {NOTABLE_CRAFTS.map((craft) => (
+            {NOTABLE_CRAFTS.filter(
+              (craft) => hasSkinning || craft.profession !== 'skinning',
+            ).map((craft) => (
               <li className="planner-chip" key={craft.name}>
                 <strong>{craft.name}</strong>
                 <span>

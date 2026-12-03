@@ -1,6 +1,6 @@
 # Forever Armory
 
-A local WoW: Forever character companion: look up a public character, inspect equipment and attributes, load an experimental interactive model, and request a progression plan through TanStack AI and OpenRouter.
+A WoW: Forever character companion, live at **https://forever-armory.vercel.app**: look up a public character, inspect equipment and attributes, load an experimental interactive model, and request a progression plan through TanStack AI and OpenRouter.
 
 ## Run locally
 
@@ -18,7 +18,7 @@ For live lookup, set `BLIZZARD_CLIENT_ID` and `BLIZZARD_CLIENT_SECRET` in `.env`
 
 1. Enter its region, first name, and surname — or pick a recent search.
 2. Inspect gear, attributes, professions, every branch of the active talent build, unspent point estimates, and the active quest log. The **Load 3D model** control starts the external viewer only when requested.
-3. Choose a progression goal. For Holy Paladins, **Suggest core ranks for Holy** fills only the core reference targets for that goal. Check the Core, Situational, and Can wait notes, then click a rank to confirm what you actually learned. Hover, focus, or tap an icon or rank to inspect its effects and mana cost. Add current zone, gold, and a question as needed.
+3. Choose a progression goal. **Suggest core ranks** fills only the core reference targets for your leading talent branch and that goal; without a single leading branch, no build guidance is shown. Check the Core, Situational, and Can wait notes, then click a rank to confirm what you actually learned. Hover, focus, or tap an icon or rank to inspect its effects and mana cost. Add current zone, gold, and a question as needed.
 4. Choose **Build my plan** for prioritized next steps, reasoning, trainer/location references, and missing evidence.
 
 Credentials stay on the Bun server. Bun loads `.env` automatically. Live guides send the fetched character data and the context you enter to the configured OpenRouter model. This MVP stores no account, character, or conversation database; recent searches live only in the browser's `localStorage`. It supports public character lookup; Battle.net account sign-in and listing your account's characters are not implemented.
@@ -30,22 +30,22 @@ Credentials stay on the Bun server. Bun loads `.env` automatically. Live guides 
 | Character lookup | Server uses OAuth client credentials and realmless `/profile/wow/character/{name}-{surname}` with `profile-forever-{region}`. Live operation requires your Blizzard credentials. |
 | Equipment and attributes | Read from Blizzard. Partial endpoint failures are disclosed; missing live data is never filled with invented values. |
 | Professions | Read from `/professions`: primary professions with skill level, cap, and known recipes. Secondary professions are not returned by the endpoint. |
-| Profession planner | When the character has Leatherworking, the Professions block expands into a Leatherworking skill-up plan: the remaining route from the character's current skill, Farm/Vendor/Market material totals, tier gates, skinning bands and notable crafts. Characters without Leatherworking do not see the panel. Route, craft counts, trainer locations and prices are static reference data, not a live auction house or trainer feed. |
+| Profession planner | When the character has Leatherworking, the Professions block expands into a Leatherworking skill-up plan: the remaining route from the character's current skill, Farm/Vendor/Market material totals, tier gates, skinning bands and notable crafts. Characters without Leatherworking do not see the panel, Skinning bands need Skinning, and trainers appear only for their faction (currently Alliance). Route, craft counts, trainer locations and prices are static reference data, not a live auction house or trainer feed. |
 | Talents | Includes all branches of the explicitly active `/specializations` group; inactive layouts are excluded. The primary branch is inferred from the most spent points. Available points are estimated as `max(0, level - 9)`, with unspent points derived by subtracting all active branches. A missing active group or spending above that budget leaves the balance unknown. Bonus points and profile delays may affect the estimate. Each talent rank is completed with `/data/wow/talent/{id}` when available. The API does not provide the historical allocation order. |
 | Quest log | Active quests from `/quests`. Completed quests are fetched by endpoint but not rendered. |
 | Official appearance | `character-media` supplies a static image, not an interactive 3D model. The image is scaled and cropped in the UI so the character fills the panel instead of shrinking to fit. Missing media preserves the rest of the profile. |
 | Interactive 3D | Experimental `wow-model-viewer` loaded only on request. Customization is mapped by appearance **choice ID** against the viewer's own race/gender table, so eye color, beard, mustache, eyebrows and hair match the game. Equipment uses display IDs validated against the viewer's model catalog, and the camera framing reserves margin so long robes and boots stay clear of the controls. Forever fidelity is still an approximation. |
 | Model identifiers | The equipped appearance supplies the display ID. The server checks the viewer's model catalog for that ID in the item's viewer slot (robes render from slot 20, not the chest slot). When the ID is absent, it walks the item's other Forever appearances and icon-verified retail appearances and keeps the first display ID the viewer can render. No item ID or lookalike model is substituted. Items with no renderable model are left out of the 3D scene and named in the panel disclaimer (for example the Forever-only Flamescarred Spellbook). Forever-only items may still be missing, and the viewer catalog can lag the game. |
 | Recent searches | Stored in `localStorage` (`forever-armory.recent.v1`), eight entries, deduplicated by region plus name. The most recent one loads automatically. |
-| Spell ranks | A static WCLBox Forever spellbook covers all nine classes, levels 1–60, filtered by race. The reviewed Holy Paladin policy distinguishes solo leveling, dungeon healing, and PvP: core tools get suggested ranks, situational abilities stay manual, and tanking spells can wait. Rank 1 resurrection is suggested for group utility rather than automatically selecting its maximum rank. Other or ambiguous builds keep manual selection until a policy is reviewed. Suggestions are **Assumed**; clicking a rank marks it **Player-reported**, and a second click clears it. Manual ranks are preserved, including lower ranks and choices in other branches. Changing goals removes irrelevant assumptions without deleting reported spells. Choices and provenance persist in `localStorage` (`forever-armory.spells.v1`). The server validates the same policy before sending assumptions separately from reported knowledge. |
+| Spell ranks | A static WCLBox Forever spellbook covers all nine classes, levels 1–60, filtered by race. Training policies cover all 27 talent branches and distinguish solo leveling, dungeons, and PvP: core tools get suggested ranks, situational abilities stay manual, and off-role spells can wait. Racial spells apply only to races that have them. Rank 1 resurrection is suggested for group utility rather than its maximum rank. Characters with no points or tied branches get no build guidance. The policies are heuristics from Classic roles and the Forever spell list; only Holy Paladin was reviewed with a player. Suggestions are **Assumed**; clicking a rank marks it **Player-reported**, and a second click clears it. Manual ranks are preserved, including lower ranks and choices in other branches. Changing goals removes irrelevant assumptions without deleting reported spells. Choices and provenance persist in `localStorage` (`forever-armory.spells.v1`). The server validates the same policy before sending assumptions separately from reported knowledge. |
 | Spell tooltips | Each rank carries its own reference description, mana/resource cost, range, cast time, and cooldown when supplied by WCLBox. Hovering or focusing a rank shows that rank; the icon shows the selected rank or highest level-eligible reference. Tapping also opens the details. Escape dismisses them, and above-level ranks remain inspectable without being selectable. Tooltips use plain React text, never external HTML. Missing descriptions are disclosed. These are community reference values, not calculated with the character's gear and talents; mana cost is not the price to train. Regenerate with `bun run catalog:spells`; viewing tooltips makes no external requests. |
 | AI plan | Real server-side `chat()` from `@tanstack/ai` with `createOpenRouterText()` and validated Zod structured output. There is no live web retrieval or simulation. |
-| Training advice | The API exposes no spellbook. Only explicitly confirmed ranks are player-reported; suggestions do not prove a spell is learned, unlearned, trainable, or quest-unlocked. The guide receives the full active build, current goal, and training priorities as reference heuristics. Priorities are not a price-aware optimizer: trainer prices, prerequisites, and learned ranks still need confirmation. Spellbook tabs do not restrict which abilities a Holy Paladin should learn. |
+| Training advice | The API exposes no spellbook. Only explicitly confirmed ranks are player-reported; suggestions do not prove a spell is learned, unlearned, trainable, or quest-unlocked. The guide receives the full active build, current goal, and training priorities as reference heuristics. Priorities are not a price-aware optimizer: trainer prices, prerequisites, and learned ranks still need confirmation. Spellbook tabs do not restrict which abilities a build should learn. Trainers come from a Classic list filtered by class and faction; pairs Classic never had, such as Dwarf Shaman or Undead Paladin, get none. NPC names outside that list are removed from plans unless the player supplied them. |
 | Evidence | Classic advice is labeled as a reference requiring Forever confirmation. Links are contextual reference metadata, not claims of retrieved proof. Unknown model-generated source IDs are removed. |
 
 The [linked community investigation](https://us.forums.blizzard.com/en/blizzard/t/wow-forever-api-what-works-so-far-plus-a-ts-client/60334) and [its TypeScript client](https://github.com/Pinta365/blizzard_api) describe this still-undocumented API. Community testing reports profiles from level 10 after logout and delayed media generation. Treat these as observations, not Blizzard guarantees.
 
-The viewer loads third-party jQuery and a pinned `wow-model-viewer@1.5.3` module. A fixed-host relay under `/api/viewer-assets/` supplies public model assets because the CDN does not accept local browser origins. The server also queries Wowhead's public model metadata (`wow.zamimg.com/modelviewer/live/`) to verify display IDs; those answers are cached with a bounded cache. The relay rejects arbitrary URLs and traversal, forwards no credentials, limits asset sizes, and bounds its in-memory cache. External availability and asset compatibility remain dependencies. Assets belong to their respective owners; review provider terms before wider distribution. The package declares an old Node engine range; its renderer executes in the browser.
+The viewer loads third-party jQuery and a pinned `wow-model-viewer@1.5.3` module, under a Content-Security-Policy with an integrity hash on jQuery. A fixed-host relay under `/api/viewer-assets/` supplies public model assets because the CDN does not accept local browser origins. The server also queries Wowhead's public model metadata (`wow.zamimg.com/modelviewer/live/`) to verify display IDs; those answers are cached with a bounded cache. The relay rejects arbitrary URLs and traversal, forwards no credentials, limits asset sizes, and streams files so large textures fit Vercel's response limits. External availability and asset compatibility remain dependencies. Assets belong to their respective owners; review provider terms before wider distribution. The package declares an old Node engine range; its renderer executes in the browser.
 
 For dependable advice about exactly **what to train, where, and at what price**, trainer locations, training costs, and a spellbook export remain missing. The spell reference is a community catalog: it lists class abilities and ranks per class, not the character's learned ranks, and it excludes talent abilities. Some class abilities are quest-granted rather than trained, so confirm how each spell is learned in game. Talents and profession recipes are already covered by the profile API. This is separate from rendering the armory.
 
@@ -62,7 +62,26 @@ bun run start
 
 `bun run catalog:spells` regenerates `shared/spell-catalog.json` from the current WCLBox Forever spellbook (all nine classes, levels 1–60). The generated file is committed so the app and tests work offline. WCLBox's English spell names are machine-translated for a few entries; the generator corrects those against Wowhead Classic tooltips and Blizzard's Forever static spell data.
 
-The production server serves `dist/` and the API at **http://127.0.0.1:3001**. Both servers bind to loopback. No deployment is configured. If changing `PORT`, also update the development proxy target in `vite.config.ts`.
+The production server serves `dist/` and the API at **http://127.0.0.1:3001**. Both servers bind to loopback. If changing `PORT`, also update the development proxy target in `vite.config.ts`.
+
+## Deployment
+
+Vercel serves `dist/` from its CDN and runs `api/index.ts` (the same Express app) as one Bun function. Settings live in `vercel.json`; `BLIZZARD_CLIENT_ID`, `BLIZZARD_CLIENT_SECRET`, and `OPENROUTER_API_KEY` are sensitive production variables. Deploy with `vercel deploy --prod`. `includeFiles` ships `@openrouter/sdk` explicitly because Vercel's file tracing misses its subpath imports.
+
+Traffic limits, from the outside in:
+
+| Layer | Limit |
+| --- | --- |
+| Vercel WAF, all `/api/*` | 300 requests per minute per IP. Configured in the project firewall, not in this repo. |
+| CDN cache | Characters 60 s, spells and viewer assets 1 day, status 5 min. Hits never reach the function. |
+| Character lookup | 20 per minute and 200 per hour per client; 1,200 per hour for everyone |
+| AI plans | 4 per 10 minutes and 15 per day per client; 150 new plans per day for everyone (`GUIDE_DAILY_LIMIT`); 2 at a time per instance |
+| Spells, status | 60 per minute per client |
+| Viewer assets | 600 per minute per client |
+
+Identical plan requests are reused for 30 minutes and do not spend the daily budget. Function-level counters combine an exact in-process count with Vercel Runtime Cache, which has no atomic increment and can evict entries: treat them as strong best effort, and keep a credit limit on the OpenRouter key as the hard spending cap. Client addresses are stored only as salted hashes, with IPv6 grouped by /64.
+
+## Tests
 
 Tests cover Forever paths/namespaces, OAuth refresh/cache, partial endpoint failures, appearance conversion, profession and talent normalization, input validation, credential-free failure behavior, output validation, and relay path restrictions. Mocked API responses do not prove live Blizzard/OpenRouter compatibility; validate those with your credentials.
 
@@ -72,5 +91,8 @@ Tests cover Forever paths/namespaces, OAuth refresh/cache, partial endpoint fail
 - `public/viewer.html`: external 3D renderer isolated in a removable iframe.
 - `server/blizzard.ts`: OAuth, cached API reads, character and spell-catalog normalization.
 - `server/guide.ts`: grounded prompt, TanStack AI/OpenRouter, output validation.
-- `server/app.ts`: local API routes, request limits, errors, production files.
+- `server/app.ts`: API routes, request limits, errors, production files.
+- `server/rate-limit.ts`, `server/shared-store.ts`: rate limiter and its Vercel Runtime Cache store.
+- `api/index.ts`, `vercel.json`: Vercel entrypoint, routing, and security headers.
 - `shared/`: client/server contracts, displayed reference sources, and the generated spell catalog.
+- `shared/training-policies.ts`, `shared/trainers.ts`: per-branch priorities and trainer references, as data.

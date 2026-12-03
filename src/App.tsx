@@ -49,10 +49,14 @@ async function request<T>(
     : timeout;
   try {
     const response = await fetch(path, { ...options, signal });
-    const data = await response.json();
-    if (!response.ok)
+    // The edge firewall and platform errors answer with plain text, not JSON.
+    const data = await response.json().catch(() => null);
+    if (!response.ok || data === null)
       throw new Error(
-        data.error || 'The request could not be completed. Please try again.',
+        (typeof data?.error === 'string' && data.error) ||
+          (response.status === 429
+            ? 'Too many requests. Wait a minute and try again.'
+            : 'The request could not be completed. Please try again.'),
       );
     return data as T;
   } catch (error) {
@@ -145,6 +149,18 @@ const slotLabels: Record<string, string> = {
   MAIN_HAND: 'Main hand',
   OFF_HAND: 'Off hand',
 };
+// Ranged weapons, wands, and relics only exist for some classes.
+function weaponSlots(character: Character): string[] {
+  const known = new Set([...leftSlots, ...rightSlots, 'MAIN_HAND', 'OFF_HAND']);
+  return [
+    'MAIN_HAND',
+    'OFF_HAND',
+    ...character.equipment
+      .map((item) => item.slot)
+      .filter((slot) => !known.has(slot)),
+  ];
+}
+
 function GearSlot({
   slot,
   character,
@@ -161,7 +177,7 @@ function GearSlot({
       className={`gear-slot ${equipped ? `quality-${item.quality.toLowerCase()}` : 'empty-slot'}`}
       onClick={() => item && select(item)}
       disabled={!item}
-      aria-label={`${slotLabels[slot]}: ${item?.name || 'No equipment data'}`}
+      aria-label={`${slotLabels[slot] ?? item?.slotName ?? slot}: ${item?.name || 'No equipment data'}`}
     >
       <span className="item-icon">
         {item?.icon ? (
@@ -182,7 +198,7 @@ function GearSlot({
         )}
       </span>
       <span className="item-copy">
-        <small>{slotLabels[slot]}</small>
+        <small>{slotLabels[slot] ?? item?.slotName ?? slot}</small>
         <span className="item-name">
           {equipped
             ? item.name
@@ -306,10 +322,15 @@ function Panorama({ character }: { character: Character }) {
       </div>
       {leatherworkingSkill !== null && (
         <ProfessionPlanner
-          key={character.slug}
+          key={`${character.region}-${character.slug}`}
           leatherworkingSkill={leatherworkingSkill}
           leatherworkingCap={leatherworkingCap}
           characterLevel={character.level}
+          faction={character.faction}
+          hasSkinning={character.professions.some(
+            (profession) =>
+              profession.id === 393 || profession.name === 'Skinning',
+          )}
         />
       )}
       <div className="panorama-block quest-block">
@@ -532,7 +553,7 @@ export default function App() {
           </a>
         </nav>
         <span className="build-badge">
-          LOCAL PREVIEW <span />
+          {import.meta.env.DEV ? 'LOCAL PREVIEW' : 'BETA'} <span />
         </span>
       </header>
       <main id="armory">
@@ -639,7 +660,7 @@ export default function App() {
           )}
           {status && !status.blizzardConfigured && (
             <p className="configuration-note">
-              <Info size={14} /> Lookup needs Blizzard credentials on the local
+              <Info size={14} /> Lookup needs Blizzard credentials on the
               server.
             </p>
           )}
@@ -666,7 +687,10 @@ export default function App() {
                       <span className="source-tag live-tag">LIVE PROFILE</span>
                     </div>
                     <p>
-                      <span className="paladin-text">
+                      <span
+                        className="class-text"
+                        data-class={character.class.toLowerCase()}
+                      >
                         Level {character.level} {character.race}{' '}
                         {character.class}
                       </span>
@@ -721,7 +745,7 @@ export default function App() {
                   </div>
                 </div>
                 <div className="weapon-row">
-                  {['MAIN_HAND', 'OFF_HAND'].map((slot) => (
+                  {weaponSlots(character).map((slot) => (
                     <GearSlot
                       key={slot}
                       slot={slot}

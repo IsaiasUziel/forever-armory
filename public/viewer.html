@@ -30,10 +30,14 @@
           { channel: 'forever-viewer', type, ...data },
           location.origin,
         );
-      function script(src) {
+      function script(src, integrity) {
         return new Promise((resolve, reject) => {
           const el = document.createElement('script');
           el.src = src;
+          if (integrity) {
+            el.integrity = integrity;
+            el.crossOrigin = 'anonymous';
+          }
           el.onload = resolve;
           el.onerror = () => reject(new Error('Model service unavailable'));
           document.head.append(el);
@@ -102,7 +106,10 @@
         initialized = true;
         try {
           window.CONTENT_PATH = '/api/viewer-assets/';
-          await script('https://code.jquery.com/jquery-3.7.1.min.js');
+          await script(
+            'https://code.jquery.com/jquery-3.7.1.min.js',
+            'sha384-1H217gwSVyLSIfaLxHbE7dRb3v4mYCKbpQvzx0cegeju1MVsGrX5xXxAvs/HgeFs',
+          );
           await script('/api/viewer-assets/viewer/viewer.min.js');
           const { WowModelViewer } = await import(
             'https://cdn.jsdelivr.net/npm/wow-model-viewer@1.5.3/wow_model_viewer.js'

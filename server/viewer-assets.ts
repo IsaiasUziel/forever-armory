@@ -1,8 +1,11 @@
+import { once } from 'node:events';
 import type { RequestHandler } from 'express';
 import { AppError } from './errors';
 
 const MAX_ASSET_BYTES = 32 * 1024 * 1024;
-const MAX_CACHE_BYTES = 64 * 1024 * 1024;
+// The CDN keeps assets for a day, so the same file reaches this relay rarely.
+const ASSET_CACHE = 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400';
+const MISSING_CACHE = 'public, max-age=3600, s-maxage=3600';
 
 export function viewerAssetPath(raw: string): string {
   if (
@@ -21,20 +24,11 @@ export function viewerAssetPath(raw: string): string {
 export function createViewerAssetHandler(
   fetcher: typeof fetch = fetch,
 ): RequestHandler {
-  const cache = new Map<string, { bytes: Uint8Array; type: string }>();
-  let cacheBytes = 0;
   return async (req, res) => {
     const param = req.params.assetPath;
     const path = viewerAssetPath(
       Array.isArray(param) ? param.join('/') : String(param ?? ''),
     );
-    const cached = cache.get(path);
-    if (cached) {
-      res.setHeader('Content-Type', cached.type);
-      res.setHeader('Cache-Control', 'public, max-age=3600');
-      res.send(Buffer.from(cached.bytes));
-      return;
-    }
     const upstream = await fetcher(
       `https://wow.zamimg.com/modelviewer/live/${path}`,
       {
@@ -42,12 +36,15 @@ export function createViewerAssetHandler(
         signal: AbortSignal.timeout(20000),
       },
     );
-    if (!upstream.ok)
+    if (!upstream.ok) {
+      await upstream.body?.cancel();
+      if (upstream.status === 404) res.setHeader('Cache-Control', MISSING_CACHE);
       throw new AppError(
         upstream.status === 404 ? 404 : 502,
         'VIEWER_ASSET_UNAVAILABLE',
         'The external model asset is unavailable. Use the official character render or try again later.',
       );
+    }
     if (Number(upstream.headers.get('content-length') ?? 0) > MAX_ASSET_BYTES) {
       await upstream.body?.cancel();
       throw new AppError(
@@ -63,7 +60,21 @@ export function createViewerAssetHandler(
         'VIEWER_ASSET_EMPTY',
         'The model asset is empty.',
       );
-    const parts: Uint8Array[] = [];
+    const type = path.endsWith('.js')
+      ? 'text/javascript'
+      : path.endsWith('.json')
+        ? 'application/json'
+        : path.endsWith('.png')
+          ? 'image/png'
+          : path.endsWith('.webp')
+            ? 'image/webp'
+            : path.endsWith('.jpg')
+              ? 'image/jpeg'
+              : 'application/octet-stream';
+    res.setHeader('Content-Type', type);
+    res.setHeader('Cache-Control', ASSET_CACHE);
+    // Streamed: Vercel caps buffered function responses at 4.5 MB and some
+    // textures are larger.
     let size = 0;
     try {
       for (;;) {
@@ -76,32 +87,13 @@ export function createViewerAssetHandler(
             'VIEWER_ASSET_TOO_LARGE',
             'The model asset exceeds the viewer size limit.',
           );
-        parts.push(value);
+        if (res.destroyed) return;
+        if (!res.write(value))
+          await Promise.race([once(res, 'drain'), once(res, 'close')]);
       }
+      res.end();
     } finally {
-      await reader.cancel();
+      await reader.cancel().catch(() => undefined);
     }
-    const bytes = Buffer.concat(parts);
-    const type = path.endsWith('.js')
-      ? 'text/javascript'
-      : path.endsWith('.json')
-        ? 'application/json'
-        : path.endsWith('.png')
-          ? 'image/png'
-          : path.endsWith('.webp')
-            ? 'image/webp'
-            : path.endsWith('.jpg')
-              ? 'image/jpeg'
-              : 'application/octet-stream';
-    while (cacheBytes + size > MAX_CACHE_BYTES && cache.size) {
-      const oldest = cache.keys().next().value!;
-      cacheBytes -= cache.get(oldest)!.bytes.byteLength;
-      cache.delete(oldest);
-    }
-    cache.set(path, { bytes, type });
-    cacheBytes += size;
-    res.setHeader('Content-Type', type);
-    res.setHeader('Cache-Control', 'public, max-age=3600');
-    res.send(bytes);
   };
 }
