@@ -1,6 +1,6 @@
 import { highestEligibleRank } from './spell-selections';
 import { TRAINING_POLICIES, type Tools } from './training-policies';
-import type { CatalogSpell, Character, Goal, SelectedSpell, SpellTrainingPlan, SpellTrainingPriority } from './types';
+import type { CatalogSpell, Character, Goal, SelectedSpell, SpellTrainingPlan, SpellTrainingPriority, UpcomingRank } from './types';
 
 /** The single branch with the most points; null without points or on a tie. */
 export function dominantBranch(character: Character): string | null {
@@ -56,6 +56,25 @@ export function trainingPrioritiesFor(
     note: `${branch} ${character.class} priorities are reference heuristics from Classic roles and the Forever spell list, not a shopping list. Learned ranks, trainer prices, quest prerequisites, and exact savings are unknown. Spellbook tabs do not restrict what you should learn.`,
     spells: priorities,
   };
+}
+
+/** Core ranks that unlock within the next few levels, soonest first. */
+export function upcomingCoreRanks(
+  plan: SpellTrainingPlan,
+  spells: CatalogSpell[],
+  level: number,
+  within = 6,
+): UpcomingRank[] {
+  return plan.spells
+    .filter((spell) => spell.priority === 'core')
+    .flatMap((spell) => {
+      const entry = spells.find((item) => item.key === spell.key);
+      const next = entry?.ranks.find((rank) => rank.level > level);
+      return entry && next && next.level <= level + within
+        ? [{ key: entry.key, name: entry.name, rank: next.rank, unlocksAtLevel: next.level }]
+        : [];
+    })
+    .sort((a, b) => a.unlocksAtLevel - b.unlocksAtLevel || a.name.localeCompare(b.name));
 }
 
 export function coreTrainingTargets(plan: SpellTrainingPlan): Map<string, number> {

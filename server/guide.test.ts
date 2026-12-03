@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildGuideContext } from './guide';
+import { buildGuideContext, guideCacheKey, guidePromptFor, normalizeGuide } from './guide';
 import { spellCatalogFor } from '../shared/spell-catalog';
 import { suggestSpellSelections } from '../shared/spell-selections';
 import type { Character, GuideRequest } from '../shared/types';
@@ -18,7 +18,7 @@ const character: Character = {
 };
 const request: GuideRequest = {
   character: { region: 'us', name: 'Uzgar', surname: 'Ashhammer' },
-  goal: 'leveling', spellRanks: [], location: '', budgetGold: null, question: '',
+  goal: 'leveling', spellRanks: [], location: '', budgetGold: null, question: '', language: 'en',
 };
 
 test('assumed spell ranks never enter player-reported knowledge in the AI context', () => {
@@ -64,4 +64,26 @@ test('guide context uses the active Holy build and current goal without recommen
   assert.ok(!context.referenceEstimates.levelBasedSpellSuggestions?.some((spell) => spell.key === 'paladin-righteous-fury'));
   assert.equal(context.playerReported.selectedSpellRanks, null);
   assert.equal(context.referenceEstimates.levelBasedSpellSuggestions?.find((spell) => spell.key === 'paladin-redemption')?.rank, 1);
+});
+
+test('the plan language changes the prompt, the sources, and the cache key', () => {
+  assert.match(guidePromptFor('es'), /Latin American Spanish/);
+  assert.match(guidePromptFor('en'), /clear English/);
+  assert.notEqual(
+    guideCacheKey(request, character, 'm'),
+    guideCacheKey({ ...request, language: 'es' }, character, 'm'),
+  );
+  const raw = {
+    summary: 's', missingInformation: [],
+    actions: [{ title: 't', category: 'route', priority: 'low', reason: 'r', nextStep: 'n', trainer: null, location: null, evidence: 'character-data', sourceIds: [] }],
+  };
+  assert.match(normalizeGuide(raw, 'm', character, '', 'es').sources[0].note, /comunidad/);
+});
+
+test('quest prose stays out of the model context but zones do not', () => {
+  const context = buildGuideContext(request, {
+    ...character,
+    questsInProgress: [{ id: 1, name: 'Q', area: 'Duskwood', description: 'Long prose', experience: 5 }],
+  });
+  assert.deepEqual(context.character.questsInProgress, [{ id: 1, name: 'Q', area: 'Duskwood', experience: 5 }]);
 });

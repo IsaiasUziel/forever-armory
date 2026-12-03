@@ -159,6 +159,7 @@ test('Blizzard calls use server authorization, Forever namespaces, and realmless
             slot: { type: 'MAIN_HAND' },
             quality: { type: 'UNCOMMON' },
             level: { value: 23 },
+            inventory_type: { type: 'TWOHWEAPON' },
           },
         ],
       });
@@ -220,6 +221,7 @@ test('Blizzard calls use server authorization, Forever namespaces, and realmless
                   {
                     talent: { id: 135237, name: 'Deflection' },
                     spell_tooltip: {
+                      spell: { id: 20060 },
                       description: 'Increases your Parry chance by 4%.',
                     },
                     talent_rank: 4,
@@ -234,6 +236,16 @@ test('Blizzard calls use server authorization, Forever namespaces, and realmless
       return json({
         in_progress: [{ id: 96044, name: 'Camping 101: Blacksmithing' }],
         completed: {},
+      });
+    if (url.pathname === '/data/wow/quest/96044')
+      return json({
+        area: { id: 1, name: 'Dun Morogh' },
+        description: 'Light a fire.',
+        rewards: { experience: 700, money: { value: 2200 } },
+      });
+    if (url.pathname === '/data/wow/media/spell/20060')
+      return json({
+        assets: [{ key: 'icon', value: 'https://render.worldofwarcraft.com/icons/parry.jpg' }],
       });
     if (url.pathname === '/data/wow/talent/135237')
       return json({
@@ -278,7 +290,19 @@ test('Blizzard calls use server authorization, Forever namespaces, and realmless
   assert.equal(character.specialization?.name, 'Retribution');
   assert.equal(character.specialization?.talents[0].rank, 4);
   assert.equal(character.specialization?.talents[0].maxRank, 5);
-  assert.equal(character.questsInProgress[0].name, 'Camping 101: Blacksmithing');
+  assert.deepEqual(character.questsInProgress[0], {
+    id: 96044,
+    name: 'Camping 101: Blacksmithing',
+    area: 'Dun Morogh',
+    description: 'Light a fire.',
+    experience: 700,
+    moneyCopper: 2200,
+  });
+  assert.equal(character.equipment[0].twoHanded, true);
+  assert.equal(
+    character.specialization?.talents[0].icon,
+    'https://render.worldofwarcraft.com/icons/parry.jpg',
+  );
   assert.equal(
     character.media.render,
     'https://render.worldofwarcraft.com/forever-us/test.png',

@@ -16,12 +16,14 @@ Open **http://127.0.0.1:5173**. The app starts empty: it needs a character looku
 
 For live lookup, set `BLIZZARD_CLIENT_ID` and `BLIZZARD_CLIENT_SECRET` in `.env`. Create an application at the [Battle.net developer portal](https://develop.battle.net/access/clients). For live plans, also set `OPENROUTER_API_KEY`; optionally change `OPENROUTER_MODEL`. Restart the app after editing `.env`.
 
-1. Enter its region, first name, and surname — or pick a recent search.
-2. Inspect gear, attributes, professions, every branch of the active talent build, unspent point estimates, and the active quest log. The **Load 3D model** control starts the external viewer only when requested.
-3. Choose a progression goal. **Suggest core ranks** fills only the core reference targets for your leading talent branch and that goal; without a single leading branch, no build guidance is shown. Check the Core, Situational, and Can wait notes, then click a rank to confirm what you actually learned. Hover, focus, or tap an icon or rank to inspect its effects and mana cost. Add current zone, gold, and a question as needed.
-4. Choose **Build my plan** for prioritized next steps, reasoning, trainer/location references, and missing evidence.
+1. Enter its region, first name, and surname, or pick a recent search. Every character and tab has its own address, such as `/us/name-surname/guide`.
+2. **Character**: gear, attributes, talents (hover or tap for the text), and an optional 3D view that loads only on request.
+3. **Guide**: choose a goal and **Build my plan**. **Refine my plan** is optional: a question, current zone, gold, and the spell ranks you have learned, grouped as Core, Situational, and Can wait. Without a single leading talent branch no build guidance is shown. Plans are saved in the browser with their ticked steps. **Coming up** lists core ranks that unlock in the next six levels.
+4. **Professions** and **Quests**: skills, recipes, the Leatherworking route, and the active log grouped by zone.
 
-Credentials stay on the Bun server. Bun loads `.env` automatically. Live guides send the fetched character data and the context you enter to the configured OpenRouter model. This MVP stores no account, character, or conversation database; recent searches live only in the browser's `localStorage`. It supports public character lookup; Battle.net account sign-in and listing your account's characters are not implemented.
+The interface and the plans are available in English and Spanish. In-game names stay in English because Blizzard data, the spell catalog, and the policies all match on it.
+
+Credentials stay on the Bun server. Bun loads `.env` automatically. Live guides send the fetched character data and the context you enter to the configured OpenRouter model. This MVP stores no account, character, or conversation database; recent searches, spell selections, saved plans, and the language live only in the browser's `localStorage`. It supports public character lookup; Battle.net account sign-in and listing your account's characters are not implemented.
 
 ## What is real, and what needs validation
 
@@ -30,9 +32,10 @@ Credentials stay on the Bun server. Bun loads `.env` automatically. Live guides 
 | Character lookup | Server uses OAuth client credentials and realmless `/profile/wow/character/{name}-{surname}` with `profile-forever-{region}`. Live operation requires your Blizzard credentials. |
 | Equipment and attributes | Read from Blizzard. Partial endpoint failures are disclosed; missing live data is never filled with invented values. |
 | Professions | Read from `/professions`: primary professions with skill level, cap, and known recipes. Secondary professions are not returned by the endpoint. |
-| Profession planner | When the character has Leatherworking, the Professions block expands into a Leatherworking skill-up plan: the remaining route from the character's current skill, Farm/Vendor/Market material totals, tier gates, skinning bands and notable crafts. Characters without Leatherworking do not see the panel, Skinning bands need Skinning, and trainers appear only for their faction (currently Alliance). Route, craft counts, trainer locations and prices are static reference data, not a live auction house or trainer feed. |
+| Profession planner | When the character has Leatherworking, the Professions tab adds a Leatherworking skill-up plan: the remaining route from the character's current skill, Farm/Vendor/Market material totals, tier gates, skinning bands and notable crafts. Characters without Leatherworking do not see the panel, Skinning bands need Skinning, and trainers appear only for their faction (currently Alliance). Route, craft counts, trainer locations and prices are static reference data, not a live auction house or trainer feed. |
 | Talents | Includes all branches of the explicitly active `/specializations` group; inactive layouts are excluded. The primary branch is inferred from the most spent points. Available points are estimated as `max(0, level - 9)`, with unspent points derived by subtracting all active branches. A missing active group or spending above that budget leaves the balance unknown. Bonus points and profile delays may affect the estimate. Each talent rank is completed with `/data/wow/talent/{id}` when available. The API does not provide the historical allocation order. |
-| Quest log | Active quests from `/quests`. Completed quests are fetched by endpoint but not rendered. |
+| Quest log | Active quests from `/quests`, with zone, text, and rewards from `/data/wow/quest/{id}` when available. Quests with a Classic-era ID link to Wowhead Classic as a reference. Completed quests are not fetched. |
+| Link previews | Crawlers such as Discord get a head-only page with the character's name, level, and avatar from two profile calls. The user-agent list lives in `vercel.json` and `server/link-preview.ts`. |
 | Official appearance | `character-media` supplies a static image, not an interactive 3D model. The image is scaled and cropped in the UI so the character fills the panel instead of shrinking to fit. Missing media preserves the rest of the profile. |
 | Interactive 3D | Experimental `wow-model-viewer` loaded only on request. Customization is mapped by appearance **choice ID** against the viewer's own race/gender table, so eye color, beard, mustache, eyebrows and hair match the game. Equipment uses display IDs validated against the viewer's model catalog, and the camera framing reserves margin so long robes and boots stay clear of the controls. Forever fidelity is still an approximation. |
 | Model identifiers | The equipped appearance supplies the display ID. The server checks the viewer's model catalog for that ID in the item's viewer slot (robes render from slot 20, not the chest slot). When the ID is absent, it walks the item's other Forever appearances and icon-verified retail appearances and keeps the first display ID the viewer can render. No item ID or lookalike model is substituted. Items with no renderable model are left out of the 3D scene and named in the panel disclaimer (for example the Forever-only Flamescarred Spellbook). Forever-only items may still be missing, and the viewer catalog can lag the game. |
@@ -74,10 +77,11 @@ Traffic limits, from the outside in:
 | --- | --- |
 | Vercel WAF, all `/api/*` | 300 requests per minute per IP. Configured in the project firewall, not in this repo. |
 | CDN cache | Characters 60 s, spells and viewer assets 1 day, status 5 min. Hits never reach the function. |
-| Character lookup | 20 per minute and 200 per hour per client; 1,200 per hour for everyone |
+| Character lookup | 20 per minute and 200 per hour per client; 600 per hour for everyone |
 | AI plans | 4 per 10 minutes and 15 per day per client; 150 new plans per day for everyone (`GUIDE_DAILY_LIMIT`); 2 at a time per instance |
 | Spells, status | 60 per minute per client |
 | Viewer assets | 600 per minute per client |
+| Link previews | 30 per minute per client |
 
 Identical plan requests are reused for 30 minutes and do not spend the daily budget. Function-level counters combine an exact in-process count with Vercel Runtime Cache, which has no atomic increment and can evict entries: treat them as strong best effort, and keep a credit limit on the OpenRouter key as the hard spending cap. Client addresses are stored only as salted hashes, with IPv6 grouped by /64.
 
@@ -87,7 +91,9 @@ Tests cover Forever paths/namespaces, OAuth refresh/cache, partial endpoint fail
 
 ## Source layout
 
-- `src/`: armory, equipment details, guide form/results, spell picker, isolated viewer lifecycle.
+- `src/App.tsx`, `src/components/`: routing, lookup, and one component per tab.
+- `src/lib/`: API requests, browser storage, hooks.
+- `src/locales/`, `src/i18n.tsx`: English and Spanish text. `shared/training-policies.es.ts` translates the policy reasons.
 - `public/viewer.html`: external 3D renderer isolated in a removable iframe.
 - `server/blizzard.ts`: OAuth, cached API reads, character and spell-catalog normalization.
 - `server/guide.ts`: grounded prompt, TanStack AI/OpenRouter, output validation.

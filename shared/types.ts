@@ -1,5 +1,6 @@
 export type Region = 'us' | 'eu' | 'kr' | 'tw';
 export type Goal = 'leveling' | 'dungeons' | 'pvp';
+export type Language = 'en' | 'es';
 
 export interface EquipmentItem {
   id: number;
@@ -16,6 +17,8 @@ export interface EquipmentItem {
   // True when the viewer's model catalog has no entry for this item's display
   // ID in every candidate slot. The item is still worn; it just cannot render.
   modelMissing?: boolean;
+  // Occupies the off hand too, so an empty off hand is expected.
+  twoHanded?: boolean;
   stats: string[];
 }
 
@@ -43,6 +46,7 @@ export interface Talent {
   rank: number;
   maxRank: number;
   description?: string;
+  icon?: string;
 }
 
 export interface TalentBranch {
@@ -62,6 +66,10 @@ export interface Specialization extends TalentBranch {
 export interface QuestSummary {
   id: number;
   name: string;
+  area?: string;
+  description?: string;
+  experience?: number;
+  moneyCopper?: number;
 }
 
 export interface Character {
@@ -189,6 +197,25 @@ export interface GuideRequest {
   location: string;
   budgetGold: number | null;
   question: string;
+  language: Language;
+}
+
+export interface UpcomingRank {
+  key: string;
+  name: string;
+  rank: number;
+  unlocksAtLevel: number;
+}
+
+/** Link-preview data: the two cheapest profile calls, nothing else. */
+export interface CharacterSummary {
+  name: string;
+  surname: string;
+  level: number;
+  race: string;
+  class: string;
+  faction: string;
+  avatar?: string;
 }
 
 export interface AppStatus {

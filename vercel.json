@@ -11,7 +11,21 @@
       "includeFiles": "node_modules/@openrouter/sdk/{package.json,esm/**/*.js}"
     }
   },
-  "rewrites": [{ "source": "/api/(.*)", "destination": "/api/index" }],
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index" },
+    {
+      "source": "/(us|eu|kr|tw)/(.*)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*([Dd]iscordbot|[Tt]witterbot|[Ss]lackbot|facebookexternalhit|[Ww]hats[Aa]pp|[Tt]elegram[Bb]ot|[Ll]inked[Ii]n[Bb]ot|redditbot).*"
+        }
+      ],
+      "destination": "/api/index"
+    },
+    { "source": "/(us|eu|kr|tw)/(.*)", "destination": "/index.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

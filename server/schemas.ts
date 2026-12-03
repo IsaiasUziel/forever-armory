@@ -29,6 +29,7 @@ export const guideRequestSchema = z.object({
   location: z.string().trim().max(200),
   budgetGold: z.number().finite().min(0).max(1000000).nullable(),
   question: z.string().trim().max(2000),
+  language: z.enum(['en', 'es']).default('en'),
 });
 export const guideOutputSchema = z.object({
   summary: z.string().min(1).max(1500),

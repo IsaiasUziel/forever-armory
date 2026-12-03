@@ -6,7 +6,7 @@ import { createApp } from './app';
 import { BlizzardClient } from './blizzard';
 import { AppError } from './errors';
 import { GuideService } from './guide';
-import { clientKey, ipBlock, RateLimiter, type SharedStore } from './rate-limit';
+import { clientKey, consumeAll, ipBlock, RateLimiter, type SharedStore } from './rate-limit';
 
 const rule = { name: 'test', limit: 2, windowSeconds: 60 };
 const isLimited = (error: unknown) =>
@@ -157,12 +157,12 @@ test('an unchanged plan is reused and changed input is not', async () => {
   };
   const charge = async () => void charged++;
   const character = {
-    class: 'Paladin', race: 'Dwarf', level: 17, specialization: null,
+    class: 'Paladin', race: 'Dwarf', level: 17, specialization: null, questsInProgress: [],
     fetchedAt: '2026-01-01',
   } as unknown as Character;
   const input: GuideRequest = {
     character: { region: 'us', name: 'A', surname: 'B' },
-    goal: 'leveling', spellRanks: [], location: '', budgetGold: null, question: '',
+    goal: 'leveling', spellRanks: [], location: '', budgetGold: null, question: '', language: 'en',
   };
   const store = memoryStore();
   const service = new GuideService(store, generator);
@@ -176,4 +176,16 @@ test('an unchanged plan is reused and changed input is not', async () => {
   assert.equal(charged, 1);
   await service.generate(input, { ...character, level: 18 }, 'k', 'm', charge);
   assert.equal(generated, 2);
+});
+
+test('a limit reports what is left and says which limit was hit', async () => {
+  const limiter = new RateLimiter(undefined, () => 0);
+  const rule = { name: 'guide-window', limit: 2, windowSeconds: 600 };
+  assert.deepEqual(await limiter.consume(rule, 'a'), { remaining: 1, resetSeconds: 600 });
+  const day = { name: 'guide-day', limit: 15, windowSeconds: 86400 };
+  assert.deepEqual(await consumeAll(limiter, 'a', [rule, day]), { remaining: 0, resetSeconds: 600 });
+  await assert.rejects(
+    () => limiter.consume(rule, 'a'),
+    (error: AppError) => error.limit === 'guide-window' && error.retryAfterSeconds === 600,
+  );
 });

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, ListChecks } from 'lucide-react';
+import { ListChecks } from 'lucide-react';
 import {
   LEATHERWORKING_MAX_SKILL,
   NOTABLE_CRAFTS,
@@ -8,25 +8,13 @@ import {
   planLeatherworking,
   type ReagentSource,
 } from '../../shared/profession-route';
-
-const SOURCE_LABELS: Record<ReagentSource, string> = {
-  farm: 'Farm',
-  vendor: 'Vendor',
-  market: 'Market',
-};
+import { formatCopper, gameText, useI18n } from '../i18n';
 
 const SOURCE_ORDER: ReagentSource[] = ['farm', 'vendor', 'market'];
 
 function clampSkill(value: number): number {
   if (!Number.isFinite(value)) return 1;
   return Math.min(LEATHERWORKING_MAX_SKILL, Math.max(1, Math.round(value)));
-}
-
-function formatCopper(copper: number): string {
-  const gold = Math.floor(copper / 10000);
-  const silver = Math.floor((copper % 10000) / 100);
-  const bronze = copper % 100;
-  return `${gold}g ${silver}s ${bronze}c`;
 }
 
 export function ProfessionPlanner({
@@ -42,6 +30,7 @@ export function ProfessionPlanner({
   faction: string;
   hasSkinning: boolean;
 }) {
+  const { t } = useI18n();
   const [skill, setSkill] = useState(() =>
     clampSkill(leatherworkingSkill),
   );
@@ -53,30 +42,20 @@ export function ProfessionPlanner({
   const stepsLeft = plan.steps.length;
 
   return (
-    <details className="profession-planner">
-      <summary className="profession-planner-head">
-        <span className="profession-planner-heading">
-          <ListChecks size={13} aria-hidden="true" />
-          Leatherworking skill-up plan
+    <section className="panel padded planner">
+      <header className="section-head">
+        <h2>
+          <ListChecks size={19} aria-hidden="true" /> {t.planner.title}
+        </h2>
+        <span className={`badge ${stepsLeft === 0 ? 'is-complete' : ''}`}>
+          {stepsLeft === 0 ? t.planner.complete : t.planner.stepsLeft(stepsLeft)}
         </span>
-        <span
-          className={`profession-planner-badge ${stepsLeft === 0 ? 'is-complete' : ''}`}
-        >
-          {stepsLeft === 0 ? 'Complete' : `${stepsLeft} steps left`}
-        </span>
-        <ChevronDown size={14} aria-hidden="true" />
-      </summary>
-      <div className="profession-planner-body">
-        <p className="planner-intro">
-          A reference route from your current skill to {LEATHERWORKING_MAX_SKILL}.
-          Craft counts are guide estimates, and every remaining reagent is
-          aggregated below.
-        </p>
+      </header>
+      <div>
+        <p className="muted">{t.planner.intro(LEATHERWORKING_MAX_SKILL)}</p>
         <div className="planner-controls">
           <label className="planner-skill-field">
-            <span className="planner-field-label">
-              Current Leatherworking skill
-            </span>
+            <span className="planner-field-label">{t.planner.current}</span>
             <input
               className="planner-skill-input"
               type="number"
@@ -90,20 +69,20 @@ export function ProfessionPlanner({
           </label>
         </div>
 
-        <section className="planner-section" aria-label="Remaining route">
-          <h5 className="planner-subhead">Remaining route</h5>
+        <section className="planner-section" aria-label={t.planner.route}>
+          <h3 className="planner-subhead">{t.planner.route}</h3>
           {plan.steps.length ? (
             <div className="planner-table-wrap">
               <table
                 className="planner-table"
-                aria-label="Leatherworking skill-up steps"
+                aria-label={t.planner.title}
               >
                 <thead>
                   <tr>
-                    <th scope="col">Skill band</th>
-                    <th scope="col">Recipe</th>
-                    <th scope="col">Crafts left</th>
-                    <th scope="col">Reagents per craft</th>
+                    <th scope="col">{t.planner.band}</th>
+                    <th scope="col">{t.planner.recipe}</th>
+                    <th scope="col">{t.planner.crafts}</th>
+                    <th scope="col">{t.planner.reagents}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -134,19 +113,13 @@ export function ProfessionPlanner({
             </div>
           ) : (
             <p className="muted">
-              This character is already at {LEATHERWORKING_MAX_SKILL}{' '}
-              Leatherworking.
-            </p>
-          )}
-          {plan.steps.length > 0 && (
-            <p className="planner-note">
-              Crafts show the expected count, with the guide range underneath.
+              {t.planner.done(LEATHERWORKING_MAX_SKILL)}
             </p>
           )}
         </section>
 
-        <section className="planner-section" aria-label="Remaining materials">
-          <h5 className="planner-subhead">Remaining materials</h5>
+        <section className="planner-section" aria-label={t.planner.materials}>
+          <h3 className="planner-subhead">{t.planner.materials}</h3>
           {plan.reagents.length ? (
             <div className="planner-materials">
               {SOURCE_ORDER.map((source) => {
@@ -156,9 +129,9 @@ export function ProfessionPlanner({
                 if (!items.length) return null;
                 return (
                   <div className="planner-material-group" key={source}>
-                    <h6 className="planner-material-heading">
-                      {SOURCE_LABELS[source]}
-                    </h6>
+                    <h4 className="planner-material-heading">
+                      {t.planner.sources[source]}
+                    </h4>
                     <ul className="planner-material-list">
                       {items.map((reagent) => (
                         <li key={reagent.name}>
@@ -172,30 +145,26 @@ export function ProfessionPlanner({
               })}
             </div>
           ) : (
-            <p className="muted">No materials remain for this route.</p>
+            <p className="muted">{t.planner.noMaterials}</p>
           )}
           <div className="planner-total">
             <div>
-              <span>Vendor</span>
+              <span>{t.planner.sources.vendor}</span>
               <strong>{formatCopper(plan.vendorCopper)}</strong>
             </div>
             <div>
-              <span>Market estimate</span>
+              <span>{t.planner.market}</span>
               <strong>{formatCopper(plan.marketCopper)}</strong>
             </div>
             <div className="planner-total-sum">
-              <span>Total buy cost</span>
+              <span>{t.planner.total}</span>
               <strong>{formatCopper(plan.totalCopper)}</strong>
             </div>
           </div>
-          <p className="planner-note">
-            Route and price data are a reference, not authoritative. Verify
-            trainer costs and auction prices in game before spending gold.
-          </p>
         </section>
 
-        <section className="planner-section" aria-label="Tier gates">
-          <h5 className="planner-subhead">Tier gates</h5>
+        <section className="planner-section" aria-label={t.planner.gates}>
+          <h3 className="planner-subhead">{t.planner.gates}</h3>
           {plan.gates.length ? (
             <ul className="planner-gates">
               {plan.gates.map((gate) => {
@@ -207,18 +176,21 @@ export function ProfessionPlanner({
                   >
                     <div className="planner-gate-head">
                       <strong>{gate.tier}</strong>
-                      <span>cap {gate.cap}</span>
+                      <span>{t.planner.cap(gate.cap)}</span>
                       {blocked && (
                         <span className="planner-gate-blocked">
-                          needs level {gate.requiredLevel}
+                          {t.planner.needsLevel(gate.requiredLevel)}
                         </span>
                       )}
                     </div>
                     <p>
-                      Skill {gate.requiredSkill} · level {gate.requiredLevel} ·{' '}
-                      {gate.costCopper
-                        ? formatCopper(gate.costCopper)
-                        : 'Free'}
+                      {t.planner.gate(
+                        gate.requiredSkill,
+                        gate.requiredLevel,
+                        gate.costCopper
+                          ? formatCopper(gate.costCopper)
+                          : t.planner.free,
+                      )}
                     </p>
                     {gate.trainer && gate.faction === faction && (
                       <p className="planner-gate-where">
@@ -231,22 +203,22 @@ export function ProfessionPlanner({
               })}
             </ul>
           ) : (
-            <p className="muted">No tier gates are ahead of this skill.</p>
+            <p className="muted">{t.planner.noGates}</p>
           )}
         </section>
 
-        {hasSkinning && <section className="planner-section" aria-label="Skinning reference">
-          <h5 className="planner-subhead">Skinning bands</h5>
+        {hasSkinning && <section className="planner-section" aria-label={t.planner.skinning}>
+          <h3 className="planner-subhead">{t.planner.skinning}</h3>
           <div className="planner-table-wrap">
             <table
               className="planner-table planner-skinning-table"
-              aria-label="Skinning skill bands"
+              aria-label={t.planner.skinning}
             >
               <thead>
                 <tr>
-                  <th scope="col">Skill</th>
-                  <th scope="col">Beasts up to</th>
-                  <th scope="col">Zones</th>
+                  <th scope="col">{t.planner.skill}</th>
+                  <th scope="col">{t.planner.beasts}</th>
+                  <th scope="col">{t.planner.zones}</th>
                 </tr>
               </thead>
               <tbody>
@@ -255,7 +227,7 @@ export function ProfessionPlanner({
                     <td className="planner-band">
                       {band.startSkill}–{band.endSkill}
                     </td>
-                    <td>Level {band.beastLevel}</td>
+                    <td>{t.character.level(band.beastLevel)}</td>
                     <td>{band.zones.join(', ')}</td>
                   </tr>
                 ))}
@@ -263,13 +235,15 @@ export function ProfessionPlanner({
             </table>
           </div>
           <p className="planner-note">
-            Above skill {SKINNING_SKILL_RULE.fromSkill}, the highest skinnable
-            beast level is skill / {SKINNING_SKILL_RULE.divisor}.
+            {t.planner.skinningRule(
+              SKINNING_SKILL_RULE.fromSkill,
+              SKINNING_SKILL_RULE.divisor,
+            )}
           </p>
         </section>}
 
-        <section className="planner-section" aria-label="Notable crafts">
-          <h5 className="planner-subhead">Notable crafts</h5>
+        <section className="planner-section" aria-label={t.planner.notable}>
+          <h3 className="planner-subhead">{t.planner.notable}</h3>
           <ul className="planner-chips">
             {NOTABLE_CRAFTS.filter(
               (craft) => hasSkinning || craft.profession !== 'skinning',
@@ -280,12 +254,12 @@ export function ProfessionPlanner({
                   {craft.profession === 'skinning' ? 'Skinning' : 'Leatherworking'}{' '}
                   {craft.skill}
                 </span>
-                <small>{craft.effect}</small>
+                <small>{gameText(t.planner.effects, craft.effect)}</small>
               </li>
             ))}
           </ul>
         </section>
       </div>
-    </details>
+    </section>
   );
 }

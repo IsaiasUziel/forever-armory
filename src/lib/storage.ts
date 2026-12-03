@@ -1,0 +1,214 @@
+import { REGIONS } from '../../shared/character-path';
+import type {
+  Character,
+  Goal,
+  Guide,
+  Language,
+  Region,
+  SelectedSpell,
+} from '../../shared/types';
+
+function read(key: string): unknown {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function write(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* Storage can be unavailable in private windows. */
+  }
+}
+
+export const characterKey = (character: Pick<Character, 'region' | 'slug'>) =>
+  `${character.region}|${character.slug}`;
+
+/* Recent lookups */
+
+export type RecentEntry = {
+  region: Region;
+  name: string;
+  surname: string;
+  level: number;
+  characterClass: string;
+  lastUsed: number;
+};
+
+const RECENT_KEY = 'forever-armory.recent.v1';
+export const RECENT_LIMIT = 8;
+export const recentKey = (entry: RecentEntry) =>
+  `${entry.region}|${entry.name.toLowerCase()}|${entry.surname.toLowerCase()}`;
+
+export function readRecent(): RecentEntry[] {
+  const parsed = read(RECENT_KEY);
+  if (!Array.isArray(parsed)) return [];
+  return parsed
+    .filter(
+      (entry): entry is RecentEntry =>
+        !!entry &&
+        typeof entry === 'object' &&
+        typeof entry.name === 'string' &&
+        typeof entry.surname === 'string' &&
+        REGIONS.includes(entry.region),
+    )
+    .slice(0, RECENT_LIMIT);
+}
+
+export const writeRecent = (entries: RecentEntry[]) =>
+  write(RECENT_KEY, entries);
+
+/* Spell selections */
+
+const SPELLS_KEY = 'forever-armory.spells.v1';
+type StoredSelections = Record<string, SelectedSpell[]>;
+
+function isSelectedSpell(
+  value: unknown,
+): value is Omit<SelectedSpell, 'source'> & { source?: SelectedSpell['source'] } {
+  if (!value || typeof value !== 'object') return false;
+  const entry = value as Record<string, unknown>;
+  return (
+    typeof entry.key === 'string' &&
+    entry.key.length > 0 &&
+    typeof entry.name === 'string' &&
+    entry.name.length > 0 &&
+    typeof entry.rank === 'number' &&
+    Number.isInteger(entry.rank) &&
+    entry.rank > 0 &&
+    (entry.source === undefined ||
+      entry.source === 'player-reported' ||
+      entry.source === 'level-suggestion')
+  );
+}
+
+function readSpellStore(): StoredSelections {
+  const parsed = read(SPELLS_KEY);
+  if (!parsed || typeof parsed !== 'object') return {};
+  const store: StoredSelections = {};
+  for (const [slug, value] of Object.entries(parsed))
+    if (Array.isArray(value))
+      store[slug] = value
+        .filter(isSelectedSpell)
+        .slice(0, 60)
+        .map((picked) => ({
+          ...picked,
+          source: picked.source ?? 'player-reported',
+        }));
+  return store;
+}
+
+export function readSelection(character: Character): SelectedSpell[] {
+  const store = readSpellStore();
+  // Selections saved before regions were part of the key.
+  return store[characterKey(character)] ?? store[character.slug] ?? [];
+}
+
+export function writeSelection(character: Character, spells: SelectedSpell[]) {
+  write(SPELLS_KEY, { ...readSpellStore(), [characterKey(character)]: spells });
+}
+
+/* Saved plans */
+
+export interface SavedPlan {
+  guide: Guide;
+  goal: Goal;
+  language: Language;
+  level: number;
+  /** Indexes of the actions the player ticked off. */
+  done: number[];
+  savedAt: number;
+}
+
+const PLANS_KEY = 'forever-armory.plans.v1';
+const PLANS_LIMIT = 8;
+
+function isSavedPlan(value: unknown): value is SavedPlan {
+  if (!value || typeof value !== 'object') return false;
+  const plan = value as Partial<SavedPlan>;
+  return (
+    !!plan.guide &&
+    typeof plan.guide.summary === 'string' &&
+    Array.isArray(plan.guide.actions) &&
+    plan.guide.actions.every(
+      (action) =>
+        typeof action?.title === 'string' &&
+        typeof action.reason === 'string' &&
+        typeof action.nextStep === 'string' &&
+        Array.isArray(action.sourceIds),
+    ) &&
+    Array.isArray(plan.guide.sources) &&
+    Array.isArray(plan.guide.missingInformation) &&
+    ['leveling', 'dungeons', 'pvp'].includes(plan.goal ?? '') &&
+    typeof plan.level === 'number' &&
+    typeof plan.savedAt === 'number' &&
+    Array.isArray(plan.done)
+  );
+}
+
+function readPlans(): Record<string, SavedPlan> {
+  const parsed = read(PLANS_KEY);
+  if (!parsed || typeof parsed !== 'object') return {};
+  return Object.fromEntries(
+    Object.entries(parsed).filter((entry): entry is [string, SavedPlan] =>
+      isSavedPlan(entry[1]),
+    ),
+  );
+}
+
+export const readPlan = (
+  character: Pick<Character, 'region' | 'slug'>,
+): SavedPlan | null => readPlans()[characterKey(character)] ?? null;
+
+export function writePlan(
+  character: Pick<Character, 'region' | 'slug'>,
+  plan: SavedPlan,
+) {
+  const plans = { ...readPlans(), [characterKey(character)]: plan };
+  write(
+    PLANS_KEY,
+    Object.fromEntries(
+      Object.entries(plans)
+        .sort(([, a], [, b]) => b.savedAt - a.savedAt)
+        .slice(0, PLANS_LIMIT),
+    ),
+  );
+}
+
+/* Plan quota, as last reported by the server */
+
+export interface Quota {
+  remaining: number;
+  resetAt: number;
+}
+
+const QUOTA_KEY = 'forever-armory.quota.v1';
+
+export function readQuota(): Quota | null {
+  const parsed = read(QUOTA_KEY) as Partial<Quota> | null;
+  return parsed &&
+    typeof parsed.remaining === 'number' &&
+    typeof parsed.resetAt === 'number' &&
+    parsed.resetAt > Date.now()
+    ? { remaining: parsed.remaining, resetAt: parsed.resetAt }
+    : null;
+}
+
+export const writeQuota = (quota: Quota) => write(QUOTA_KEY, quota);
+
+/* Language */
+
+const LANGUAGE_KEY = 'forever-armory.language.v1';
+
+export function readLanguage(): Language {
+  const saved = read(LANGUAGE_KEY);
+  if (saved === 'en' || saved === 'es') return saved;
+  return navigator.language?.toLowerCase().startsWith('es') ? 'es' : 'en';
+}
+
+export const writeLanguage = (language: Language) =>
+  write(LANGUAGE_KEY, language);

@@ -6,7 +6,14 @@ import type { ZodType } from 'zod';
 import { BlizzardClient } from './blizzard';
 import { AppError } from './errors';
 import { GuideService } from './guide';
-import { RateLimiter, rateLimit, type LimitRule } from './rate-limit';
+import { linkPreview, parseCharacterPath, wantsLinkPreview } from './link-preview';
+import {
+  RateLimiter,
+  clientKey,
+  consumeAll,
+  rateLimit,
+  type LimitRule,
+} from './rate-limit';
 import { runtimeStore } from './shared-store';
 import { lookupSchema, guideRequestSchema, spellQuerySchema } from './schemas';
 import { createViewerAssetHandler } from './viewer-assets';
@@ -92,7 +99,8 @@ export function createApp(
       // Blizzard allows 36,000 calls per hour for the whole application.
       {
         name: 'character-global-hour',
-        limit: 1200,
+        // A cold lookup costs about 60 calls; static data is then cached.
+        limit: 600,
         windowSeconds: 3600,
         global: true,
         shared: true,
@@ -127,7 +135,7 @@ export function createApp(
     res.json(catalog);
   });
   let activeGuides = 0;
-  const guideLimits = limit(
+  const guideLimits = [
     perClient('guide-window', 4, 600, {
       shared: true,
       message: 'You can build up to 4 plans every 10 minutes.',
@@ -136,7 +144,7 @@ export function createApp(
       shared: true,
       message: 'You have reached the daily plan limit.',
     }),
-  );
+  ];
   const guideBody = express.json({ limit: '24kb' });
   app.post(
     '/api/guide',
@@ -166,7 +174,15 @@ export function createApp(
         );
       activeGuides++;
       try {
-        await guideLimits(req, res, () => undefined);
+        const quota = await consumeAll(
+          limiter,
+          clientKey(req, env),
+          guideLimits,
+        );
+        if (quota) {
+          res.setHeader('RateLimit-Remaining', String(quota.remaining));
+          res.setHeader('RateLimit-Reset', String(quota.resetSeconds));
+        }
         const character = await client.character(
           input.character.region,
           input.character.name,
@@ -179,7 +195,7 @@ export function createApp(
             env.OPENROUTER_API_KEY,
             model,
             // Only real model calls spend the shared budget, not cached plans.
-            () => limiter.consume(guideDailyLimit, 'all'),
+            async () => void (await limiter.consume(guideDailyLimit, 'all')),
           ),
         );
       } finally {
@@ -190,12 +206,37 @@ export function createApp(
   app.use('/api', (_req, res) =>
     res.status(404).json({ code: 'NOT_FOUND', error: 'API route not found.' }),
   );
+  // On Vercel only link-preview crawlers are rewritten here; people get the
+  // static page from the CDN.
+  app.get(
+    '/:region/:slug{/:tab}',
+    (req, _res, next) => {
+      next(
+        wantsLinkPreview(req.headers['user-agent']) &&
+          parseCharacterPath(req.path)
+          ? undefined
+          : 'route',
+      );
+    },
+    limit(perClient('link-preview', 30, 60)),
+    async (req, res) => {
+      const target = parseCharacterPath(req.path);
+      const summary = target
+        ? await client
+            .summary(target.region, target.name, target.surname)
+            .catch(() => null)
+        : null;
+      // Never cached: the same URL serves the app to everyone else.
+      res.setHeader('Cache-Control', 'no-store');
+      res.type('html').send(linkPreview(summary));
+    },
+  );
   // On Vercel the CDN serves dist/.
   const dist = resolve(import.meta.dirname, '../dist');
   if (existsSync(resolve(dist, 'index.html'))) {
     app.use(express.static(dist));
     app.get('/{*path}', (_req, res) =>
-      res.sendFile(resolve(dist, 'index.html')),
+      res.sendFile('index.html', { root: dist }),
     );
   }
   const errors: ErrorRequestHandler = (err: unknown, req, res, _next) => {
@@ -207,7 +248,14 @@ export function createApp(
     if (err instanceof AppError) {
       if (err.retryAfterSeconds)
         res.setHeader('Retry-After', String(err.retryAfterSeconds));
-      res.status(err.status).json({ code: err.code, error: err.message });
+      res.status(err.status).json({
+        code: err.code,
+        error: err.message,
+        ...(err.retryAfterSeconds
+          ? { retryAfterSeconds: err.retryAfterSeconds }
+          : {}),
+        ...(err.limit ? { limit: err.limit } : {}),
+      });
       return;
     }
     if (err instanceof SyntaxError) {

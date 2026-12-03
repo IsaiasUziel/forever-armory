@@ -20,6 +20,12 @@ export interface LimitRule {
   message?: string;
 }
 
+/** What a caller still has in the current window. */
+export interface LimitStatus {
+  remaining: number;
+  resetSeconds: number;
+}
+
 const MAX_BUCKETS = 10_000;
 
 /**
@@ -35,7 +41,7 @@ export class RateLimiter {
     private now: () => number = Date.now,
   ) {}
 
-  async consume(rule: LimitRule, client: string): Promise<void> {
+  async consume(rule: LimitRule, client: string): Promise<LimitStatus> {
     const windowMs = rule.windowSeconds * 1000;
     const now = this.now();
     const window = Math.floor(now / windowMs);
@@ -49,8 +55,12 @@ export class RateLimiter {
     if (this.buckets.size > MAX_BUCKETS) this.prune(now);
     if (local > rule.limit) throw this.limited(rule, resetAt, now);
 
-    if (!rule.shared || !this.store) return;
     const ttl = Math.max(1, Math.ceil((resetAt - now) / 1000));
+    const status = (count: number): LimitStatus => ({
+      remaining: Math.max(0, rule.limit - count),
+      resetSeconds: ttl,
+    });
+    if (!rule.shared || !this.store) return status(local);
     try {
       const stored = await this.store.get(key);
       const others = typeof stored === 'number' ? stored : 0;
@@ -60,10 +70,12 @@ export class RateLimiter {
         throw this.limited(rule, resetAt, now);
       }
       await this.store.set(key, count, ttl);
+      return status(count);
     } catch (error) {
       if (error instanceof AppError) throw error;
       // The in-process count above still applies when the store is down.
       console.warn('rate-limit store unavailable');
+      return status(local);
     }
   }
 
@@ -80,6 +92,7 @@ export class RateLimiter {
       'RATE_LIMITED',
       `${rule.message ?? 'Too many requests.'} Try again in about ${wait}.`,
       seconds,
+      rule.name,
     );
   }
 
@@ -125,14 +138,28 @@ export function ipBlock(ip: string): string {
     .join(':')}::/64`;
 }
 
+/** Spends every rule and returns the caller's tightest remaining allowance. */
+export async function consumeAll(
+  limiter: RateLimiter,
+  client: string,
+  rules: LimitRule[],
+): Promise<LimitStatus | undefined> {
+  let tightest: LimitStatus | undefined;
+  for (const rule of rules) {
+    const status = await limiter.consume(rule, client);
+    if (!rule.global && (!tightest || status.remaining < tightest.remaining))
+      tightest = status;
+  }
+  return tightest;
+}
+
 export function rateLimit(
   limiter: RateLimiter,
   env: NodeJS.ProcessEnv,
   ...rules: LimitRule[]
 ): RequestHandler {
   return async (req: Request, _res: Response, next) => {
-    const client = clientKey(req, env);
-    for (const rule of rules) await limiter.consume(rule, client);
+    await consumeAll(limiter, clientKey(req, env), rules);
     next();
   };
 }

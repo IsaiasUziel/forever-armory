@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import type {
   Character,
+  CharacterSummary,
   EquipmentItem,
   Profession,
+  QuestSummary,
   Region,
   Specialization,
   SpellCatalogResponse,
@@ -141,7 +143,10 @@ const specializationsSchema = z.object({
                     talent: label,
                     talent_rank: z.number().optional(),
                     spell_tooltip: z
-                      .object({ description: z.string().optional() })
+                      .object({
+                        description: z.string().optional(),
+                        spell: label.optional(),
+                      })
                       .optional(),
                   }),
                 )
@@ -154,6 +159,7 @@ const specializationsSchema = z.object({
     .default([]),
 });
 const talentSchema = z.object({
+  spell: label.optional(),
   rank_descriptions: z
     .array(z.object({ rank: z.number(), description: z.string() }))
     .default([]),
@@ -169,8 +175,20 @@ const questLogSchema = z.object({
     )
     .default([]),
 });
+const questSchema = z.object({
+  area: label.optional(),
+  description: z.string().optional(),
+  rewards: z
+    .object({
+      experience: z.number().optional(),
+      money: z.object({ value: z.number().optional() }).optional(),
+    })
+    .optional(),
+});
 type Fetcher = typeof fetch;
-const MAX_CACHE_ENTRIES = 1024;
+const MAX_CACHE_ENTRIES = 3000;
+// Game data only changes with a patch, and every deployment starts empty.
+const STATIC_TTL_MS = 86_400_000;
 const MAX_CONCURRENT_CALLS = 24;
 const NOT_FOUND_TTL_MS = 900_000;
 type Config = { clientId?: string; clientSecret?: string };
@@ -403,7 +421,7 @@ export class BlizzardClient {
       region,
       path,
       `${namespace}-forever-${region}`,
-      namespace === 'static' ? 3600000 : 60000,
+      namespace === 'static' ? STATIC_TTL_MS : 60000,
     );
   }
 
@@ -413,7 +431,7 @@ export class BlizzardClient {
     region: Region,
     path: string,
   ): Promise<unknown> {
-    return this.requestNamespace(region, path, `static-${region}`, 3600000);
+    return this.requestNamespace(region, path, `static-${region}`, STATIC_TTL_MS);
   }
 
   private async displayInfoForAppearance(
@@ -646,6 +664,65 @@ export class BlizzardClient {
     return { displayId, modelSlot: slots[0], modelMissing: true };
   }
 
+  private async spellIcon(
+    region: Region,
+    spellId: number | undefined,
+  ): Promise<string | undefined> {
+    if (!spellId) return undefined;
+    try {
+      const media = assetsSchema.parse(
+        await this.request(region, `/data/wow/media/spell/${spellId}`, 'static'),
+      );
+      return trustedAsset(
+        media.assets.find((asset) => asset.key === 'icon')?.value,
+      );
+    } catch {
+      return undefined;
+    }
+  }
+
+  private async questSummary(
+    region: Region,
+    quest: { id: number; name: string },
+  ): Promise<QuestSummary> {
+    try {
+      const detail = questSchema.parse(
+        await this.request(region, `/data/wow/quest/${quest.id}`, 'static'),
+      );
+      return {
+        ...quest,
+        area: detail.area?.name,
+        description: detail.description,
+        experience: detail.rewards?.experience,
+        moneyCopper: detail.rewards?.money?.value,
+      };
+    } catch {
+      /* The quest log itself is enough when static data is missing. */
+      return quest;
+    }
+  }
+
+  async summary(
+    region: Region,
+    name: string,
+    surname: string,
+  ): Promise<CharacterSummary> {
+    const base = `/profile/wow/character/${encodeURIComponent(characterSlug(name, surname))}`;
+    const profile = profileSchema.parse(await this.request(region, base));
+    const media = await this.request(region, `${base}/character-media`)
+      .then((value) => assetsSchema.parse(value).assets)
+      .catch(() => []);
+    return {
+      name: profile.name,
+      surname: profile.surname ?? surname,
+      level: profile.level,
+      race: profile.race.name ?? '',
+      class: profile.character_class.name ?? '',
+      faction: profile.faction?.name ?? '',
+      avatar: trustedAsset(media.find((asset) => asset.key === 'avatar')?.value),
+    };
+  }
+
   async spellCatalog(
     _region: Region,
     characterClass: string,
@@ -806,6 +883,9 @@ export class BlizzardClient {
             ? {}
             : { modelSlot: model.modelSlot }),
           ...(model.modelMissing ? { modelMissing: true } : {}),
+          ...(entry.inventory_type?.type === 'TWOHWEAPON'
+            ? { twoHanded: true }
+            : {}),
           stats: [
             ...(entry.stats ?? [])
               .map(
@@ -893,6 +973,7 @@ export class BlizzardClient {
                 const rank = entry.talent_rank ?? 0;
                 let maxRank = rank;
                 let description = entry.spell_tooltip?.description;
+                let spellId = entry.spell_tooltip?.spell?.id;
                 if (entry.talent.id) {
                   try {
                     const detail = talentSchema.parse(
@@ -902,6 +983,7 @@ export class BlizzardClient {
                         'static',
                       ),
                     );
+                    spellId = detail.spell?.id ?? spellId;
                     maxRank = Math.max(detail.rank_descriptions.length, rank, 1);
                     description =
                       detail.rank_descriptions.find((r) => r.rank === rank)
@@ -916,6 +998,7 @@ export class BlizzardClient {
                   rank,
                   maxRank: Math.max(maxRank, 1),
                   description,
+                  icon: await this.spellIcon(region, spellId),
                 };
               }),
             );
@@ -957,16 +1040,18 @@ export class BlizzardClient {
       }
     }
 
-    const questsInProgress =
-      questsResult.status === 'fulfilled'
+    const questsInProgress = await Promise.all(
+      (questsResult.status === 'fulfilled'
         ? questsResult.value.in_progress
-            .map((entry) => ({
-              id: entry.id ?? entry.quest?.id ?? 0,
-              name:
-                entry.name ?? entry.quest?.name ?? 'Unknown quest',
-            }))
-            .filter((entry) => entry.id > 0)
-        : [];
+        : []
+      )
+        .map((entry) => ({
+          id: entry.id ?? entry.quest?.id ?? 0,
+          name: entry.name ?? entry.quest?.name ?? 'Unknown quest',
+        }))
+        .filter((entry) => entry.id > 0)
+        .map((entry) => this.questSummary(region, entry)),
+    );
 
     const assets =
       mediaResult.status === 'fulfilled' ? mediaResult.value.assets : [];

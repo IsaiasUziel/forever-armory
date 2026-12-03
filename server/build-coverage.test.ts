@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { heaviestArmor } from '../shared/armor';
+import { POLICY_ES, policyReasonEs } from '../shared/training-policies.es';
 import catalog from '../shared/spell-catalog.json';
 import { spellCatalogFor } from '../shared/spell-catalog';
 import { guideSourcesFor } from '../shared/sources';
@@ -125,7 +127,7 @@ test('trainers match faction, start at home, and are empty for pairs Classic nev
 test('guide context and sources never leak another class', () => {
   const troll = make('Shaman', 'Troll', 'Horde', 'Enhancement', 30);
   const context = buildGuideContext({
-    character: { region: 'us', name: 'A', surname: 'B' }, goal: 'leveling', spellRanks: [], location: '', budgetGold: null, question: '',
+    character: { region: 'us', name: 'A', surname: 'B' }, goal: 'leveling', spellRanks: [], location: '', budgetGold: null, question: '', language: 'en',
   }, troll);
   assert.ok(!/paladin|brandur|ironforge/i.test(JSON.stringify({ ...context, character: null })));
   assert.equal(context.referenceTrainers[0].city, 'Orgrimmar');
@@ -149,11 +151,27 @@ test('invented or wrong-faction trainers are removed from a plan', () => {
 
 test('the AI only sees level-eligible spells as trainable and locked ranks as future unlocks', () => {
   const context = buildGuideContext({
-    character: { region: 'us', name: 'Uzgar', surname: 'Ashhammer' }, goal: 'dungeons', spellRanks: [], location: '', budgetGold: null, question: '',
+    character: { region: 'us', name: 'Uzgar', surname: 'Ashhammer' }, goal: 'dungeons', spellRanks: [], location: '', budgetGold: null, question: '', language: 'en',
   }, make('Paladin', 'Dwarf', 'Alliance', 'Holy', 32));
   const { trainingPriorities, upcomingCoreRanks } = context.referenceEstimates;
+  assert.equal(context.referenceEstimates.heaviestArmor, 'mail');
+  assert.equal(heaviestArmor('Paladin', 40), 'plate');
+  assert.equal(heaviestArmor('Bard', 40), null);
   assert.ok(!trainingPriorities.spells.some((spell) => spell.name === 'Cleanse'));
   assert.ok(trainingPriorities.spells.some((spell) => spell.name === 'Purify' && spell.priority === 'core'));
   assert.deepEqual(upcomingCoreRanks.find((rank) => rank.name === 'Flash of Light')?.unlocksAtLevel, 34);
   assert.ok(upcomingCoreRanks.every((rank) => rank.unlocksAtLevel > 32 && rank.unlocksAtLevel <= 38));
+});
+
+test('every training reason has a Spanish text', () => {
+  for (const policy of Object.values(TRAINING_POLICIES)) {
+    const tools = [
+      policy.core, policy.situational,
+      ...Object.values(policy.builds).flatMap((build) => [build.core, build.defer, ...Object.values(build.goals)]),
+    ];
+    for (const reason of tools.flatMap((entry) => Object.values(entry ?? {})))
+      assert.ok(POLICY_ES[reason], reason);
+  }
+  assert.match(policyReasonEs('Cleanse covers this role at your level. Check it.'), /^Cleanse ya cubre/);
+  assert.equal(policyReasonEs('New line'), 'New line');
 });

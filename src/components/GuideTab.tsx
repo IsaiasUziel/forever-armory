@@ -1,0 +1,373 @@
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { ChevronDown, Compass, Flame, LoaderCircle, Shield, Sparkles, Swords } from 'lucide-react';
+import { trainingPrioritiesFor, upcomingCoreRanks } from '../../shared/training-priorities';
+import type {
+  Character,
+  Goal,
+  Guide,
+  SelectedSpell,
+  SpellCatalogResponse,
+  SpellTrainingPlan,
+} from '../../shared/types';
+import { errorText, formatWait, useI18n } from '../i18n';
+import { ApiError, request } from '../lib/api';
+import { readQuota, writeQuota, type SavedPlan } from '../lib/storage';
+import { useNow } from '../lib/use-now';
+import { useSpellCatalog } from '../lib/use-spell-catalog';
+import { PlanView } from './PlanView';
+import { SpellDetailsButton } from './SpellDetailsButton';
+import { SpellPicker } from './SpellPicker';
+
+const GOALS: [Goal, typeof Flame][] = [
+  ['leveling', Flame],
+  ['dungeons', Shield],
+  ['pvp', Swords],
+];
+
+/** Renders nothing when the build has no reference priorities. */
+function NextUnlocks({
+  character,
+  catalog,
+  training,
+}: {
+  character: Character;
+  catalog: SpellCatalogResponse | null;
+  training: SpellTrainingPlan;
+}) {
+  const { t } = useI18n();
+  const unlocks = upcomingCoreRanks(
+    training,
+    catalog?.spells ?? [],
+    character.level,
+  );
+  if (!unlocks.length) return null;
+  const levels = [...new Set(unlocks.map((unlock) => unlock.unlocksAtLevel))];
+  return (
+    <section className="panel padded">
+      <header className="section-head">
+        <h2>{t.unlocks.title}</h2>
+      </header>
+      <p className="muted">
+        {t.unlocks.intro(`${training.build} ${character.class}`)}
+      </p>
+      <ol className="unlock-list">
+        {levels.map((level) => (
+          <li key={level}>
+            <h3>{t.unlocks.atLevel(level)}</h3>
+            <ul>
+              {unlocks
+                .filter((unlock) => unlock.unlocksAtLevel === level)
+                .map((unlock) => {
+                  const spell = catalog?.spells.find(
+                    (entry) => entry.key === unlock.key,
+                  );
+                  const rank = spell?.ranks.find(
+                    (entry) => entry.rank === unlock.rank,
+                  );
+                  return (
+                    <li key={unlock.key}>
+                      {spell && rank && (
+                        <SpellDetailsButton
+                          spell={spell}
+                          rank={rank}
+                          build={catalog?.build}
+                          icon
+                        />
+                      )}
+                      <span>
+                        {unlock.name}
+                        <small>{t.unlocks.rank(unlock.rank)}</small>
+                      </span>
+                    </li>
+                  );
+                })}
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+export function GuideTab({
+  character,
+  plan,
+  aiConfigured,
+  onPlan,
+}: {
+  character: Character;
+  plan: SavedPlan | null;
+  aiConfigured: boolean;
+  onPlan: (plan: SavedPlan) => void;
+}) {
+  const { t, lang } = useI18n();
+  const spells = useSpellCatalog(character);
+  const [goal, setGoal] = useState<Goal>(plan?.goal ?? 'leveling');
+  const [spellRanks, setSpellRanks] = useState<SelectedSpell[]>([]);
+  const [refining, setRefining] = useState(false);
+  const [location, setLocation] = useState('');
+  const [budget, setBudget] = useState('');
+  const [question, setQuestion] = useState('');
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [quota, setQuota] = useState(readQuota);
+  const [blockedUntil, setBlockedUntil] = useState(() =>
+    quota?.remaining === 0 ? quota.resetAt : 0,
+  );
+  const [justBuilt, setJustBuilt] = useState(0);
+  const abort = useRef<AbortController | null>(null);
+  const result = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  const planning = startedAt !== null;
+  const [tickUntil, setTickUntil] = useState(() => quota?.resetAt ?? 0);
+  const now = useNow(planning || Date.now() < Math.max(blockedUntil, tickUntil));
+  const blocked = blockedUntil > now;
+  const liveQuota = quota && quota.resetAt > now ? quota : null;
+
+  const training = useMemo(
+    () =>
+      trainingPrioritiesFor(character, goal, spells.catalog?.spells ?? []),
+    [character, goal, spells.catalog],
+  );
+
+  useEffect(() => () => abort.current?.abort(), []);
+  useEffect(() => {
+    if (planning)
+      result.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [planning]);
+  useEffect(() => {
+    // Keyboard and screen-reader users land on the plan they asked for.
+    if (justBuilt) heading.current?.focus({ preventScroll: true });
+  }, [justBuilt]);
+
+  async function build(event: FormEvent) {
+    event.preventDefault();
+    if (planning || blocked) return;
+    const controller = new AbortController();
+    abort.current = controller;
+    setStartedAt(Date.now());
+    setError(null);
+    try {
+      const { data, headers } = await request<Guide>(
+        '/api/guide',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            character: {
+              region: character.region,
+              name: character.name,
+              surname: character.surname,
+            },
+            goal,
+            spellRanks,
+            location,
+            budgetGold: budget === '' ? null : Number(budget),
+            question,
+            language: lang,
+          }),
+        },
+        60000,
+      );
+      onPlan({
+        guide: data,
+        goal,
+        language: lang,
+        level: character.level,
+        // The server reuses a plan while nothing changed; keep its ticks too.
+        done:
+          plan?.guide.generatedAt === data.generatedAt ? plan.done : [],
+        savedAt: Date.now(),
+      });
+      setJustBuilt(Date.now());
+      const remaining = Number(headers.get('ratelimit-remaining') ?? NaN);
+      const reset = Number(headers.get('ratelimit-reset') ?? NaN);
+      if (Number.isFinite(remaining) && reset > 0) {
+        const next = { remaining, resetAt: Date.now() + reset * 1000 };
+        setQuota(next);
+        writeQuota(next);
+        setTickUntil(next.resetAt);
+        if (remaining === 0) setBlockedUntil(next.resetAt);
+      }
+    } catch (cause) {
+      if (controller.signal.aborted) return;
+      setError(cause);
+      if (cause instanceof ApiError && cause.retryAfterSeconds)
+        setBlockedUntil(Date.now() + cause.retryAfterSeconds * 1000);
+    } finally {
+      if (!controller.signal.aborted) setStartedAt(null);
+    }
+  }
+
+  const wait = formatWait((blockedUntil - now) / 1000);
+  const limited = error instanceof ApiError && error.code === 'RATE_LIMITED';
+  const buildButton = (
+    <button
+      className="button primary plan-button"
+      disabled={planning || blocked || !aiConfigured}
+    >
+      {planning ? (
+        <LoaderCircle className="spin" size={18} />
+      ) : (
+        <Sparkles size={18} />
+      )}
+      {planning
+        ? t.guide.building
+        : blocked
+          ? t.guide.waitButton(wait)
+          : plan
+            ? t.guide.rebuild
+            : t.guide.build}
+    </button>
+  );
+
+  return (
+    <div className={`guide-layout ${plan || planning ? 'has-result' : ''}`}>
+      <form
+        id="plan-setup"
+        className={`panel padded guide-setup ${refining ? '' : 'is-sticky'}`}
+        onSubmit={(event) => void build(event)}
+      >
+        <h2>{t.guide.setup}</h2>
+        <fieldset className="goal-field">
+          <legend>{t.guide.goalLabel}</legend>
+          <div className="goal-options">
+            {GOALS.map(([value, Icon]) => (
+              <label key={value} className={goal === value ? 'selected' : ''}>
+                <input
+                  type="radio"
+                  name="goal"
+                  value={value}
+                  checked={goal === value}
+                  onChange={() => setGoal(value)}
+                />
+                <Icon size={17} aria-hidden="true" />
+                {t.guide.goals[value]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {buildButton}
+        <p className="quota">
+          {!aiConfigured
+            ? t.guide.notConfigured
+            : liveQuota
+              ? t.guide.quotaLeft(
+                  liveQuota.remaining,
+                  formatWait((liveQuota.resetAt - now) / 1000),
+                )
+              : t.guide.quotaDefault}
+          {plan && aiConfigured && !blocked && ` ${t.guide.replaceNote}`}
+        </p>
+        {error !== null && (
+          <p className={limited ? 'notice' : 'error-message'} role="alert">
+            {errorText(t, error)}{' '}
+            {blockedUntil > 0 &&
+              limited &&
+              (blocked ? t.retryIn(wait) : t.retryNow)}
+          </p>
+        )}
+        <details
+          className="refine"
+          onToggle={(event) => {
+            if (event.target === event.currentTarget)
+              setRefining(event.currentTarget.open);
+          }}
+        >
+          <summary>
+            <span>
+              {t.guide.refine}
+              <small>{t.guide.refineHint}</small>
+            </span>
+            <ChevronDown size={18} aria-hidden="true" />
+          </summary>
+          <div className="refine-body">
+            <label>
+              {t.guide.question}
+              <textarea
+                value={question}
+                onChange={(event) => setQuestion(event.target.value)}
+                rows={3}
+                placeholder={t.guide.questionPlaceholder}
+                maxLength={2000}
+              />
+            </label>
+            <div className="refine-row">
+              <label>
+                {t.guide.location}
+                <input
+                  value={location}
+                  onChange={(event) => setLocation(event.target.value)}
+                  placeholder={t.guide.locationPlaceholder}
+                  maxLength={200}
+                />
+              </label>
+              <label>
+                {t.guide.gold}
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  max="1000000"
+                  step="0.01"
+                  value={budget}
+                  onChange={(event) => setBudget(event.target.value)}
+                  placeholder="0.00"
+                />
+              </label>
+            </div>
+            <SpellPicker
+              character={character}
+              state={spells}
+              training={training}
+              onChange={setSpellRanks}
+            />
+            {buildButton}
+          </div>
+        </details>
+      </form>
+      <div className="guide-result" ref={result} aria-busy={planning}>
+        <p className="visually-hidden" role="status">
+          {planning ? t.guide.progressTitle : justBuilt ? t.guide.ready : ''}
+        </p>
+        {planning ? (
+          <section className="panel padded plan-loading" aria-hidden="true">
+            <h2>{t.guide.progressTitle}</h2>
+            <p className="muted">
+              {t.guide.progressText(
+                Math.max(0, Math.floor((now - startedAt) / 1000)),
+              )}
+            </p>
+            {[0, 1, 2].map((row) => (
+              <div className="skeleton" key={row}>
+                <span />
+                <span />
+                <span />
+              </div>
+            ))}
+          </section>
+        ) : plan ? (
+          <PlanView
+            plan={plan}
+            character={character}
+            headingRef={heading}
+            onChange={onPlan}
+          />
+        ) : (
+          <section className="plan-empty">
+            <Compass size={32} aria-hidden="true" />
+            <h2>{t.guide.emptyTitle(character.name)}</h2>
+            <p>{t.guide.emptyText}</p>
+          </section>
+        )}
+        <NextUnlocks
+          character={character}
+          catalog={spells.catalog}
+          training={training}
+        />
+      </div>
+    </div>
+  );
+}
