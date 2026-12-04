@@ -13,6 +13,7 @@ import {
   Shield,
   X,
 } from 'lucide-react';
+import { Analytics } from '@vercel/analytics/react';
 import {
   characterPath,
   parseCharacterPath,
@@ -463,6 +464,7 @@ export default function App() {
           )}
         </footer>
       </main>
+      <Analytics />
     </div>
   );
 }
