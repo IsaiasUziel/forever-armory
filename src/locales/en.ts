@@ -8,6 +8,7 @@ export const en = {
     home: 'Forever Armory home',
     language: 'Language',
     beta: 'Beta',
+    source: 'Source code on GitHub (opens in a new tab)',
     local: 'Local preview',
     footer: 'Independent companion. Not affiliated with Blizzard Entertainment.',
     backToTop: 'Back to top',

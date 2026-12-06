@@ -4,6 +4,7 @@ import {
   Check,
   Compass,
   Flame,
+  Github,
   Hammer,
   LoaderCircle,
   RefreshCw,
@@ -26,6 +27,7 @@ import { CharacterTab } from './components/CharacterTab';
 import { GuideTab } from './components/GuideTab';
 import { Link, navigate, NAVIGATE_EVENT } from './components/Link';
 import { LookupForm, type LookupTarget } from './components/LookupForm';
+
 import { ProfessionsTab } from './components/ProfessionsTab';
 import { QuestsTab } from './components/QuestsTab';
 import { TalentsTab } from './components/TalentsTab';
@@ -42,6 +44,8 @@ import {
   type RecentEntry,
   type SavedPlan,
 } from './lib/storage';
+
+const REPOSITORY_URL = 'https://github.com/IsaiasUziel/forever-armory';
 
 const TAB_ICONS = {
   character: Shield,
@@ -306,6 +310,19 @@ export default function App() {
         <span className="build-badge">
           {import.meta.env.DEV ? t.app.local : t.app.beta}
         </span>
+        <a
+          className="repo-link"
+          href={REPOSITORY_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={t.app.source}
+          title={t.app.source}
+        >
+          <Github size={18} aria-hidden="true" />
+          <span className="repo-name" aria-hidden="true">
+            forever-armory
+          </span>
+        </a>
         <LanguageSwitch />
       </header>
       <main id="main">

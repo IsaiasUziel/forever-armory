@@ -6,6 +6,7 @@ export const es: Messages = {
     home: 'Inicio de Forever Armory',
     language: 'Idioma',
     beta: 'Beta',
+    source: 'Código fuente en GitHub (abre en una pestaña nueva)',
     local: 'Vista local',
     footer: 'Proyecto independiente. Sin relación con Blizzard Entertainment.',
     backToTop: 'Volver arriba',
