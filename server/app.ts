@@ -15,8 +15,13 @@ import {
   type LimitRule,
 } from './rate-limit';
 import { runtimeStore } from './shared-store';
-import { lookupSchema, guideRequestSchema, spellQuerySchema } from './schemas';
-import { createViewerAssetHandler } from './viewer-assets';
+import {
+  guideRequestSchema,
+  lookupSchema,
+  spellQuerySchema,
+  talentTreeQuerySchema,
+} from './schemas';
+import { createGameArtHandler, createViewerAssetHandler } from './viewer-assets';
 
 const perClient = (
   name: string,
@@ -87,6 +92,11 @@ export function createApp(
     createViewerAssetHandler(),
   );
   app.get(
+    '/api/game-art/:kind/:file',
+    limit(perClient('game-art', 300, 60)),
+    createGameArtHandler(),
+  );
+  app.get(
     '/api/character',
     limit(
       perClient('character-min', 20, 60, {
@@ -134,6 +144,20 @@ export function createApp(
     res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400');
     res.json(catalog);
   });
+  app.get(
+    '/api/talent-trees',
+    limit(perClient('talent-trees', 30, 60)),
+    async (req, res) => {
+      const query = parseInput(talentTreeQuerySchema, req.query);
+      const trees = await client.talentTrees(query.region, query.class);
+      // Static per game patch. Repeats are answered by the CDN.
+      res.setHeader(
+        'Cache-Control',
+        'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
+      );
+      res.json(trees);
+    },
+  );
   let activeGuides = 0;
   const guideLimits = [
     perClient('guide-window', 4, 600, {

@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import express from 'express';
-import { createViewerAssetHandler, viewerAssetPath } from './viewer-assets';
+import {
+  createGameArtHandler,
+  createViewerAssetHandler,
+  gameArtUrl,
+  viewerAssetPath,
+} from './viewer-assets';
 
 test('viewer relay only accepts bounded static paths on its fixed upstream', () => {
   assert.equal(
@@ -45,6 +50,50 @@ test('viewer relay streams assets above the 4.5 MB buffered limit and lets the C
     assert.equal(response.headers.get('content-type'), 'image/webp');
     assert.match(response.headers.get('cache-control') ?? '', /s-maxage=86400/);
     assert.equal((await response.arrayBuffer()).byteLength, big.byteLength);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test('game art relay serves only known tree backgrounds and slot icons', async () => {
+  assert.equal(
+    gameArtUrl('talents', '382.jpg'),
+    'https://wow.zamimg.com/images/wow/talents/backgrounds/classic/382.jpg',
+  );
+  assert.equal(
+    gameArtUrl('slots', 'head.jpg'),
+    'https://wow.zamimg.com/images/wow/icons/large/inventoryslot_head.jpg',
+  );
+  for (const [kind, file] of [
+    ['talents', '999.jpg'],
+    ['talents', '382.png'],
+    ['talents', '0382.jpg.jpg'],
+    ['slots', 'inventoryslot_head.jpg'],
+    ['slots', '../head.jpg'],
+    ['icons', 'head.jpg'],
+  ])
+    assert.throws(() => gameArtUrl(kind, file));
+  const requested: string[] = [];
+  const app = express();
+  app.get(
+    '/:kind/:file',
+    createGameArtHandler((async (input: unknown) => {
+      requested.push(String(input));
+      return new Response(new Uint8Array([1, 2, 3]));
+    }) as unknown as typeof fetch),
+  );
+  app.use(((error, _req, res, _next) => res.status(error.status ?? 500).end()) as express.ErrorRequestHandler);
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve) => server.on('listening', resolve));
+  const address = server.address();
+  assert.ok(address && typeof address === 'object');
+  try {
+    const ok = await fetch(`http://127.0.0.1:${address.port}/talents/382.jpg`);
+    assert.equal(ok.headers.get('content-type'), 'image/jpeg');
+    assert.match(ok.headers.get('cache-control') ?? '', /s-maxage=2592000/);
+    const bad = await fetch(`http://127.0.0.1:${address.port}/talents/1.jpg`);
+    assert.equal(bad.status, 400);
+    assert.deepEqual(requested, ['https://wow.zamimg.com/images/wow/talents/backgrounds/classic/382.jpg']);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }

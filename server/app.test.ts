@@ -32,6 +32,16 @@ test('API validates inputs and discloses missing credentials', async () => {
     );
     assert.equal(lookup.status, 503);
     assert.equal((await lookup.json()).code, 'BLIZZARD_NOT_CONFIGURED');
+    assert.equal(
+      (await fetch(`${base}/api/talent-trees?region=us&class=..%2Findex`)).status,
+      400,
+    );
+    const trees = await fetch(`${base}/api/talent-trees?region=us&class=Paladin`);
+    assert.equal(trees.status, 503);
+    assert.equal(
+      (await fetch(`${base}/api/game-art/talents/12345.jpg`)).status,
+      400,
+    );
     const spells = await fetch(`${base}/api/spells?region=us&class=Paladin`);
     assert.equal(spells.status, 200);
     const spellData = await spells.json();

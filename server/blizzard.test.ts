@@ -806,3 +806,76 @@ test('assets cannot point to arbitrary protocols or deceptive hosts', () => {
     'https://render.worldofwarcraft.com/x',
   );
 });
+
+test('talent trees keep one class, sit on a four-column grid, and drop parked nodes', async () => {
+  const node = (id: number, talentId: number, name: string, row: number, col: number, extra = {}) => ({
+    id,
+    display_row: row,
+    display_col: col,
+    ranks: [
+      {
+        rank: 2,
+        tooltip: {
+          talent: { id: talentId, name },
+          spell_tooltip: { spell: { id: talentId * 10 }, description: `${name} 2`, power_cost: null },
+        },
+      },
+      {
+        rank: 1,
+        tooltip: {
+          talent: { id: talentId, name },
+          spell_tooltip: { spell: { id: talentId * 10 }, description: `${name} 1`, cast_time: 'Passive' },
+        },
+      },
+    ],
+    ...extra,
+  });
+  const tree = (spec: string, nodes: unknown[]) => ({ name: spec, playable_specialization: { id: 1, name: spec }, spec_talent_nodes: nodes });
+  const paths: string[] = [];
+  const fetcher: typeof fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.hostname === 'oauth.battle.net')
+      return json({ access_token: 'test-token', expires_in: 3600 });
+    paths.push(`${url.pathname}?${url.searchParams.get('namespace')}`);
+    const href = (path: string) => ({ key: { href: `https://us.api.blizzard.com/data/wow/talent-tree/${path}?namespace=static-1.60.1_1-forever-us` } });
+    if (url.pathname === '/data/wow/talent-tree/index')
+      return json({
+        class_talent_trees: [{ ...href('1117'), name: 'Warrior' }, { ...href('1100'), name: 'Paladin' }],
+        spec_talent_trees: [
+          { ...href('1100/playable-specialization/594'), name: 'Holy' },
+          { ...href('1117/playable-specialization/26'), name: 'Arms' },
+          { ...href('1100/playable-specialization/267'), name: 'Protection' },
+        ],
+      });
+    if (url.pathname === '/data/wow/talent-tree/1100/playable-specialization/594')
+      return json(tree('Holy', [node(2, 20, 'Second', 2, 2, { locked_by: [1] }), node(1, 10, 'First', 1, 2)]));
+    if (url.pathname === '/data/wow/talent-tree/1100/playable-specialization/267')
+      return json(
+        tree('Protection', [
+          node(3, 30, 'Left', 1, 7),
+          node(4, 40, 'Right', 2, 10),
+          node(5, 50, 'Parked', 63, 10),
+          node(6, 60, 'Far', 7, 170),
+        ]),
+      );
+    if (url.pathname.startsWith('/data/wow/media/spell/'))
+      return json({ assets: [{ key: 'icon', value: 'https://render.worldofwarcraft.com/forever-us/icons/56/1.jpg' }] });
+    return json({}, 404);
+  };
+  const result = await new BlizzardClient({ clientId: 'id', clientSecret: 'secret' }, fetcher).talentTrees('us', 'paladin');
+  assert.equal(result.className, 'Paladin');
+  assert.deepEqual(result.trees.map((entry) => entry.name), ['Holy', 'Protection']);
+  assert.ok(!paths.some((path) => path.includes('/1117/')), 'other classes are never fetched');
+  assert.ok(paths.every((path) => path.endsWith('?static-forever-us')));
+  const [holy, protection] = result.trees;
+  assert.deepEqual(holy.nodes.map((entry) => [entry.name, entry.row, entry.col]), [['First', 1, 2], ['Second', 2, 2]]);
+  assert.deepEqual(holy.nodes[1].requires, [1]);
+  assert.deepEqual(holy.nodes[0].ranks.map((rank) => rank.description), ['First 1', 'First 2']);
+  assert.equal(holy.nodes[0].ranks[1].powerCost, undefined);
+  assert.equal(holy.nodes[0].icon, 'https://render.worldofwarcraft.com/forever-us/icons/56/1.jpg');
+  assert.deepEqual(protection.nodes.map((entry) => [entry.name, entry.row, entry.col]), [['Left', 1, 1], ['Right', 2, 4]]);
+  await assert.rejects(
+    new BlizzardClient({ clientId: 'id', clientSecret: 'secret' }, fetcher).talentTrees('us', 'Bard'),
+    (error: { code?: string }) => error.code === 'TALENTS_NOT_FOUND',
+  );
+});

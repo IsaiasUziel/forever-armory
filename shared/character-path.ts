@@ -1,7 +1,7 @@
 import type { Region } from './types';
 
 export const REGIONS: Region[] = ['us', 'eu', 'kr', 'tw'];
-export const TABS = ['character', 'guide', 'professions', 'quests'] as const;
+export const TABS = ['character', 'talents', 'guide', 'professions', 'quests'] as const;
 export type Tab = (typeof TABS)[number];
 
 export interface CharacterPath {

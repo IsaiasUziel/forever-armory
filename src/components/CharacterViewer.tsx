@@ -7,8 +7,11 @@ import {
   Pause,
   Play,
   RotateCcw,
+  ScanFace,
   Shield,
   X,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import type { Character } from '../../shared/types';
 import { useI18n } from '../i18n';
@@ -123,6 +126,30 @@ export function CharacterViewer({ character }: { character: Character }) {
               >
                 <ChevronRight size={18} />
               </button>
+              <span className="control-divider" aria-hidden="true" />
+              <button
+                className="icon-button"
+                aria-label={t.viewer.zoomOut}
+                onClick={() => send('zoom', { steps: -3 })}
+              >
+                <ZoomOut size={17} />
+              </button>
+              <button
+                className="icon-button"
+                aria-label={t.viewer.zoomIn}
+                onClick={() => send('zoom', { steps: 3 })}
+              >
+                <ZoomIn size={17} />
+              </button>
+              <button
+                className="icon-button"
+                aria-label={t.viewer.face}
+                title={t.viewer.face}
+                onClick={() => send('face')}
+              >
+                <ScanFace size={17} />
+              </button>
+              <span className="control-divider" aria-hidden="true" />
               <button
                 className="icon-button"
                 aria-label={t.viewer.close}

@@ -10,6 +10,7 @@ test('character paths round-trip and reject anything that is not a character', (
   const uzgar = { region: 'us' as const, name: 'Uzgar', surname: 'Ashhammer' };
   assert.equal(characterPath(uzgar), '/us/uzgar-ashhammer');
   assert.equal(characterPath(uzgar, 'guide'), '/us/uzgar-ashhammer/guide');
+  assert.equal(parseCharacterPath('/us/uzgar-ashhammer/talents')?.tab, 'talents');
   assert.deepEqual(parseCharacterPath('/us/uzgar-ashhammer/guide'), {
     region: 'us', name: 'uzgar', surname: 'ashhammer', tab: 'guide',
   });

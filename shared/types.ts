@@ -55,6 +55,38 @@ export interface TalentBranch {
   talents: Talent[];
 }
 
+export interface TalentRankDetail {
+  description: string;
+  castTime?: string;
+  powerCost?: string;
+  range?: string;
+  cooldown?: string;
+}
+
+/** One talent of a tree, at its in-game row and column (both from 1). */
+export interface TalentNode {
+  id: number;
+  talentId: number;
+  name: string;
+  row: number;
+  col: number;
+  icon?: string;
+  ranks: TalentRankDetail[];
+  /** Node ids that must be maxed first. */
+  requires: number[];
+}
+
+export interface TalentTree {
+  id: number;
+  name: string;
+  nodes: TalentNode[];
+}
+
+export interface ClassTalentTrees {
+  className: string;
+  trees: TalentTree[];
+}
+
 export interface Specialization extends TalentBranch {
   branches: TalentBranch[];
   // Inferred from one point per level starting at level 10, not an API balance.

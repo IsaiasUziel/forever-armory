@@ -12,6 +12,8 @@
         height: 100%;
         overflow: hidden;
         background: transparent;
+        /* Pinch and two-finger drags move the camera, not the page. */
+        touch-action: none;
       }
       canvas {
         max-width: 100%;
@@ -24,7 +26,11 @@
     <script type="module">
       let viewer,
         initialView,
+        modelHeight = 0,
         initialized = false;
+      // Translation the camera eases towards, in world units (x right, y down).
+      const pan = { x: 0, y: 0 };
+      const ZOOM_STEP = 1.1;
       const notify = (type, data = {}) =>
         parent.postMessage(
           { channel: 'forever-viewer', type, ...data },
@@ -80,6 +86,141 @@
         return options;
       }
 
+      // The viewer only zooms towards the model's centre and pans at a fixed,
+      // zoom-independent speed. These helpers zoom towards the pointer and pan
+      // so the model follows the finger or cursor at any zoom.
+      const renderer = () => viewer?.renderer;
+      const clampZoom = (value) => {
+        const range = renderer().zoom.range;
+        return Math.min(-range[0], Math.max(-range[1], value));
+      };
+      const cameraDistance = (zoom) =>
+        renderer().distance * Math.pow(ZOOM_STEP, -zoom);
+      const worldPerPixel = (zoom) => {
+        const r = renderer();
+        return (
+          (2 * cameraDistance(zoom) * Math.tan((r.fov / 2) * (Math.PI / 180))) /
+          r.height
+        );
+      };
+      const clampPan = () => {
+        const limit = Math.max(modelHeight * 0.6, 0.5);
+        pan.x = Math.min(limit, Math.max(-limit, pan.x));
+        pan.y = Math.min(limit, Math.max(-limit, pan.y));
+      };
+      /** Zooms by `steps`, keeping the world point under (x, y) in place. */
+      function zoomAt(steps, x, y) {
+        const r = renderer();
+        if (!r) return;
+        const from = r.zoom.target;
+        const to = clampZoom(from + steps);
+        if (to === from) return;
+        const scale = worldPerPixel(from);
+        const ratio = cameraDistance(to) / cameraDistance(from) - 1;
+        pan.x += (x - r.width / 2) * scale * ratio;
+        pan.y += (y - r.height / 2) * scale * ratio;
+        clampPan();
+        r.zoom.rateCurrent = 0;
+        r.zoom.target = to;
+      }
+      function panBy(dx, dy) {
+        const scale = worldPerPixel(renderer().zoom.current);
+        pan.x += dx * scale;
+        pan.y += dy * scale;
+        clampPan();
+      }
+      // Eases the translation at the viewer's own zoom easing rate.
+      function follow() {
+        const r = renderer();
+        if (r?.translation) {
+          r.translation[0] += (pan.x - r.translation[0]) * 0.3;
+          r.translation[1] += (pan.y - r.translation[1]) * 0.3;
+        }
+        requestAnimationFrame(follow);
+      }
+      function focusFace() {
+        const r = renderer();
+        if (!r || !modelHeight) return;
+        const visible = modelHeight * 0.42;
+        const lens = 2 * Math.tan((r.fov / 2) * (Math.PI / 180));
+        r.zoom.rateCurrent = 0;
+        r.zoom.target = clampZoom(
+          -Math.log(visible / lens / r.distance) / Math.log(ZOOM_STEP),
+        );
+        // Character models stand on their origin: the face sits near the top.
+        pan.x = 0;
+        pan.y = modelHeight * 0.36;
+        clampPan();
+      }
+      function bindControls(root) {
+        root.addEventListener(
+          'wheel',
+          (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            const lines = event.deltaMode === 1 ? 16 : 1;
+            const steps = Math.max(-2, Math.min(2, (-event.deltaY * lines) / 100));
+            zoomAt(steps, event.offsetX, event.offsetY);
+          },
+          { capture: true, passive: false },
+        );
+        // Right button, Ctrl or Shift drags pan; a plain drag keeps rotating.
+        let drag = null;
+        root.addEventListener(
+          'mousedown',
+          (event) => {
+            if (event.button !== 2 && !event.ctrlKey && !event.shiftKey) return;
+            event.preventDefault();
+            event.stopPropagation();
+            drag = { x: event.clientX, y: event.clientY };
+          },
+          true,
+        );
+        addEventListener('mousemove', (event) => {
+          if (!drag) return;
+          panBy(event.clientX - drag.x, event.clientY - drag.y);
+          drag = { x: event.clientX, y: event.clientY };
+        });
+        addEventListener('mouseup', () => (drag = null));
+        root.addEventListener('contextmenu', (event) => event.preventDefault());
+        // Two fingers pinch to zoom and drag to pan; one finger still rotates.
+        let pinch = null;
+        const measure = (touches) => {
+          const box = root.getBoundingClientRect();
+          const [a, b] = touches;
+          return {
+            x: (a.clientX + b.clientX) / 2 - box.left,
+            y: (a.clientY + b.clientY) / 2 - box.top,
+            spread: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+          };
+        };
+        const onTouch = (event) => {
+          if (event.touches.length < 2) {
+            pinch = null;
+            return;
+          }
+          event.preventDefault();
+          event.stopPropagation();
+          const r = renderer();
+          if (r) r.mouseDown = false;
+          const now = measure(event.touches);
+          if (pinch && pinch.spread > 0) {
+            panBy(now.x - pinch.x, now.y - pinch.y);
+            zoomAt(
+              Math.log(now.spread / pinch.spread) / Math.log(ZOOM_STEP),
+              now.x,
+              now.y,
+            );
+          }
+          pinch = now;
+        };
+        for (const type of ['touchstart', 'touchmove'])
+          root.addEventListener(type, onTouch, { capture: true, passive: false });
+        root.addEventListener('touchend', (event) => {
+          if (event.touches.length < 2) pinch = null;
+        });
+      }
+
       window.addEventListener('message', async (event) => {
         if (
           event.source !== parent ||
@@ -100,6 +241,19 @@
           viewer.setAzimuth(initialView.azimuth);
           viewer.setZenith(initialView.zenith);
           viewer.setDistance(initialView.distance);
+          renderer().zoom.rateCurrent = 0;
+          renderer().zoom.target = initialView.zoom;
+          pan.x = 0;
+          pan.y = 0;
+          return;
+        }
+        if (type === 'zoom' && viewer) {
+          const r = renderer();
+          zoomAt(event.data.steps, r.width / 2, r.height / 2);
+          return;
+        }
+        if (type === 'face' && viewer) {
+          focusFace();
           return;
         }
         if (type !== 'init' || initialized) return;
@@ -190,7 +344,18 @@
                       azimuth: viewer.getAzimuth(),
                       zenith: viewer.getZenith(),
                       distance: fitted * 1.2,
+                      zoom: viewer.renderer.zoom.target,
                     };
+                    // Models stand on their origin, so the bounds centre
+                    // sits at half their height.
+                    modelHeight = Math.abs(
+                      viewer.renderer.translationFromModel?.[1] ?? 0,
+                    ) * 2;
+                    // Close enough to read a face.
+                    viewer.renderer.zoom.range[0] =
+                      Math.log(0.15) / Math.log(ZOOM_STEP);
+                    bindControls(document.getElementById('model'));
+                    follow();
                     // Do not let a later bounds refresh undo the margin.
                     viewer.renderer.doUpdateBounds = false;
                     viewer.setDistance(initialView.distance);

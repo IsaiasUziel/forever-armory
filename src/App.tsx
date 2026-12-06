@@ -11,6 +11,7 @@ import {
   Search,
   Share2,
   Shield,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { Analytics } from '@vercel/analytics/react';
@@ -27,6 +28,7 @@ import { Link, navigate, NAVIGATE_EVENT } from './components/Link';
 import { LookupForm, type LookupTarget } from './components/LookupForm';
 import { ProfessionsTab } from './components/ProfessionsTab';
 import { QuestsTab } from './components/QuestsTab';
+import { TalentsTab } from './components/TalentsTab';
 import { errorText, gameText, identityText, useI18n } from './i18n';
 import { request } from './lib/api';
 import {
@@ -43,6 +45,7 @@ import {
 
 const TAB_ICONS = {
   character: Shield,
+  talents: Sparkles,
   guide: Compass,
   professions: Hammer,
   quests: ScrollText,
@@ -423,6 +426,13 @@ export default function App() {
                 survives a look at another tab. */}
             <div hidden={tab !== 'character'}>
               <CharacterTab character={character} plan={plan} />
+            </div>
+            <div hidden={tab !== 'talents'}>
+              <TalentsTab
+                key={characterKey(character)}
+                character={character}
+                active={tab === 'talents'}
+              />
             </div>
             <div hidden={tab !== 'guide'}>
               <GuideTab

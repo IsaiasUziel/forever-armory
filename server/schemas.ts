@@ -16,6 +16,10 @@ export const spellQuerySchema = z.object({
   class: z.string().trim().min(3).max(30),
   race: z.string().trim().min(2).max(40).optional(),
 });
+export const talentTreeQuerySchema = z.object({
+  region: z.enum(['us', 'eu', 'kr', 'tw']),
+  class: z.string().trim().min(3).max(30).regex(/^[A-Za-z ]+$/),
+});
 export const selectedSpellSchema = z.object({
   key: z.string().trim().min(1).max(80),
   name: z.string().trim().min(1).max(80),

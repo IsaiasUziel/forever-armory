@@ -1,12 +1,36 @@
-import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, ChevronDown, Compass, Gem, Info, Shield, Swords, X } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Compass,
+  Crosshair,
+  Dumbbell,
+  Flame,
+  FlaskConical,
+  Gem,
+  Heart,
+  Info,
+  Lightbulb,
+  PawPrint,
+  Shield,
+  ShieldPlus,
+  Sparkle,
+  Swords,
+  Target,
+  WandSparkles,
+  X,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react';
 import { characterPath } from '../../shared/character-path';
+import { emptySlotArt, treeArt } from '../../shared/game-art';
 import type { Character, EquipmentItem } from '../../shared/types';
 import { gameText, useI18n } from '../i18n';
 import type { SavedPlan } from '../lib/storage';
+import { leadBranch } from '../lib/talents';
 import { CharacterViewer } from './CharacterViewer';
 import { Link } from './Link';
-import { Talents } from './Talents';
 
 const leftSlots = ['HEAD', 'NECK', 'SHOULDER', 'BACK', 'CHEST', 'SHIRT', 'TABARD', 'WRIST'];
 const rightSlots = ['HANDS', 'WAIST', 'LEGS', 'FEET', 'FINGER_1', 'FINGER_2', 'TRINKET_1', 'TRINKET_2'];
@@ -49,7 +73,9 @@ function GearSlot({
       aria-label={`${label}: ${item?.name ?? emptyText}`}
     >
       <span className="item-icon">
-        {item?.icon ? (
+        {!item && emptySlotArt(slot) ? (
+          <img src={emptySlotArt(slot)} alt="" loading="lazy" />
+        ) : item?.icon ? (
           <img
             src={item.icon}
             alt=""
@@ -200,6 +226,106 @@ function NextStep({
   );
 }
 
+// Icon and accent per stat, in the spirit of the in-game character sheet.
+const STAT_STYLE: Record<string, { icon: LucideIcon; tone: string }> = {
+  Health: { icon: Heart, tone: 'health' },
+  Mana: { icon: FlaskConical, tone: 'mana' },
+  Rage: { icon: Flame, tone: 'rage' },
+  Energy: { icon: Zap, tone: 'energy' },
+  Focus: { icon: Crosshair, tone: 'energy' },
+  Strength: { icon: Dumbbell, tone: 'strength' },
+  Agility: { icon: PawPrint, tone: 'agility' },
+  Stamina: { icon: ShieldPlus, tone: 'stamina' },
+  Intellect: { icon: Lightbulb, tone: 'intellect' },
+  Spirit: { icon: Sparkle, tone: 'spirit' },
+  Armor: { icon: Shield, tone: 'armor' },
+  'Attack power': { icon: Swords, tone: 'strength' },
+  'Spell power': { icon: WandSparkles, tone: 'intellect' },
+  'Melee crit': { icon: Crosshair, tone: 'crit' },
+  'Spell crit': { icon: Target, tone: 'crit' },
+};
+
+function Stats({ character }: { character: Character }) {
+  const { t, lang } = useI18n();
+  return (
+    <section className="panel stats-panel" aria-labelledby="stats-title">
+      <h2 id="stats-title" className="details-title">
+        {t.character.attributes}
+      </h2>
+      {character.stats.length ? (
+        <dl className="stat-tiles">
+          {character.stats.map((stat) => {
+            const style = STAT_STYLE[stat.label] ?? {
+              icon: Gem,
+              tone: 'armor',
+            };
+            const Icon = style.icon;
+            return (
+              <div className={`stat-tile tone-${style.tone}`} key={stat.label}>
+                <span className="stat-ring" aria-hidden="true">
+                  <Icon size={20} strokeWidth={2.1} />
+                </span>
+                <dd>
+                  {stat.value.toLocaleString(lang, {
+                    maximumFractionDigits: 2,
+                  })}
+                  {stat.unit ?? ''}
+                </dd>
+                <dt>{gameText(t.stats, stat.label)}</dt>
+              </div>
+            );
+          })}
+        </dl>
+      ) : (
+        <p className="muted">{t.character.noAttributes}</p>
+      )}
+    </section>
+  );
+}
+
+function SpecCard({ character }: { character: Character }) {
+  const { t } = useI18n();
+  const build = character.specialization;
+  const branches = build?.branches ?? [];
+  const lead = leadBranch(build);
+  const art = lead && treeArt(character.class, lead.name);
+  return (
+    <section className="panel spec-card" aria-labelledby="spec-title">
+      <h2 id="spec-title" className="details-title">
+        {t.character.specialization}
+      </h2>
+      <div className="spec-main">
+        <span
+          className="spec-crest"
+          aria-hidden="true"
+          style={art ? ({ '--tree-art': `url(${art})` } as CSSProperties) : undefined}
+        />
+        <div>
+          <strong>{lead ? lead.name : t.character.noSpec}</strong>
+          {lead && <span>{t.character.pointsSpent(lead.spentPoints)}</span>}
+        </div>
+      </div>
+      {(branches.filter((branch) => branch.spentPoints > 0).length > 1 ||
+        Boolean(build?.unspentPoints)) && (
+        <p className="spec-split">
+          {branches.filter((branch) => branch.spentPoints > 0).length > 1 &&
+            branches
+              .map((branch) => `${branch.name} ${branch.spentPoints}`)
+              .join(' / ')}
+          {build?.unspentPoints ? (
+            <span className="talent-balance has-points">
+              {t.talents.unspent(build.unspentPoints)}
+            </span>
+          ) : null}
+        </p>
+      )}
+      <Link className="text-link spec-link" href={characterPath(character, 'talents')}>
+        {t.character.viewTalents} <ArrowRight size={15} />
+      </Link>
+    </section>
+  );
+}
+
 export function CharacterTab({
   character,
   plan,
@@ -207,67 +333,47 @@ export function CharacterTab({
   character: Character;
   plan: SavedPlan | null;
 }) {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const [selected, setSelected] = useState<EquipmentItem | null>(null);
   const slot = (name: string) => (
     <GearSlot key={name} slot={name} character={character} select={setSelected} />
   );
+  const lead = leadBranch(character.specialization);
+  const art = lead && treeArt(character.class, lead.name);
   return (
     <>
-      <NextStep character={character} plan={plan} />
-      <div className="character-layout">
-        <section className="panel gear-panel" aria-label={t.character.gear}>
-          <div className="equipment-stage">
-            <div className="gear-column gear-left">{leftSlots.map(slot)}</div>
-            <CharacterViewer
-              key={`${character.slug}-${character.fetchedAt}`}
-              character={character}
-            />
-            <div className="gear-column gear-right">{rightSlots.map(slot)}</div>
-          </div>
-          <div className="weapon-row">{weaponSlots(character).map(slot)}</div>
-          <p className="hint">{t.character.inspect}</p>
-        </section>
-        <div className="panel side-panel">
-          <section className="side-section">
-            <header className="section-head">
-              <h3>{t.character.attributes}</h3>
-            </header>
-            {character.stats.length ? (
-              <dl className="stats-grid">
-                {character.stats.map((stat) => (
-                  <div
-                    className={`stat stat-${stat.label.toLowerCase().replaceAll(' ', '-')}`}
-                    key={stat.label}
-                  >
-                    <dt>{gameText(t.stats, stat.label)}</dt>
-                    <dd>
-                      {stat.value.toLocaleString(lang, {
-                        maximumFractionDigits: 2,
-                      })}
-                      {stat.unit ?? ''}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            ) : (
-              <p className="muted">{t.character.noAttributes}</p>
-            )}
-          </section>
-          <Talents character={character} />
-          <details className="disclosure">
-            <summary>
-              <Info size={15} /> {t.character.limits} <ChevronDown size={15} />
-            </summary>
-            <ul>
-              {character.warnings.map((warning) => (
-                <li key={warning}>{gameText(t.warnings, warning)}</li>
-              ))}
-              <li>{t.character.modelLimit}</li>
-            </ul>
-          </details>
+      <section
+        className="hero"
+        aria-label={t.character.gear}
+        style={art ? ({ '--hero-art': `url(${art})` } as CSSProperties) : undefined}
+      >
+        <div className="hero-stage">
+          <div className="gear-column gear-left">{leftSlots.map(slot)}</div>
+          <CharacterViewer
+            key={`${character.slug}-${character.fetchedAt}`}
+            character={character}
+          />
+          <div className="gear-column gear-right">{rightSlots.map(slot)}</div>
         </div>
+        <div className="weapon-row">{weaponSlots(character).map(slot)}</div>
+        <p className="hint inspect-hint">{t.character.inspect}</p>
+      </section>
+      <NextStep character={character} plan={plan} />
+      <div className="character-details">
+        <Stats character={character} />
+        <SpecCard character={character} />
       </div>
+      <details className="disclosure profile-limits">
+        <summary>
+          <Info size={15} /> {t.character.limits} <ChevronDown size={15} />
+        </summary>
+        <ul>
+          {character.warnings.map((warning) => (
+            <li key={warning}>{gameText(t.warnings, warning)}</li>
+          ))}
+          <li>{t.character.modelLimit}</li>
+        </ul>
+      </details>
       <ItemDialog item={selected} onClose={() => setSelected(null)} />
     </>
   );

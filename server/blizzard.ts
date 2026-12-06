@@ -6,8 +6,10 @@ import type {
   Profession,
   QuestSummary,
   Region,
+  ClassTalentTrees,
   Specialization,
   SpellCatalogResponse,
+  TalentNode,
 } from '../shared/types';
 import { spellCatalogBuild, spellCatalogFor } from '../shared/spell-catalog';
 import { AppError } from './errors';
@@ -164,6 +166,50 @@ const talentSchema = z.object({
     .array(z.object({ rank: z.number(), description: z.string() }))
     .default([]),
 });
+const talentTreeIndexSchema = z.object({
+  class_talent_trees: z
+    .array(z.object({ key: z.object({ href: z.string() }), name: z.string().optional() }))
+    .default([]),
+  spec_talent_trees: z
+    .array(z.object({ key: z.object({ href: z.string() }), name: z.string().optional() }))
+    .default([]),
+});
+const specTalentTreeSchema = z.object({
+  name: z.string().optional(),
+  playable_specialization: label.optional(),
+  spec_talent_nodes: z
+    .array(
+      z.object({
+        id: z.number(),
+        display_row: z.number().int().positive(),
+        display_col: z.number().int().positive(),
+        locked_by: z.array(z.number()).nullish(),
+        ranks: z
+          .array(
+            z.object({
+              rank: z.number(),
+              tooltip: z
+                .object({
+                  talent: label,
+                  spell_tooltip: z
+                    .object({
+                      spell: label.optional(),
+                      description: z.string().nullish(),
+                      cast_time: z.string().nullish(),
+                      power_cost: z.string().nullish(),
+                      range: z.string().nullish(),
+                      cooldown: z.string().nullish(),
+                    })
+                    .optional(),
+                })
+                .optional(),
+            }),
+          )
+          .default([]),
+      }),
+    )
+    .default([]),
+});
 const questLogSchema = z.object({
   in_progress: z
     .array(
@@ -242,6 +288,25 @@ export function viewerSlotsFor(
   if (slot === 'CHEST')
     return inventoryType === 'ROBE' ? [20, 5] : [5, 20];
   return [primary];
+}
+
+// Columns count across the whole class: every class starts its trees at
+// columns 1, 7 and 14. A tree may leave its first column empty, so its start
+// snaps to those. A few retired or duplicate talents are parked far outside
+// the grid, where the game never shows them; they are dropped.
+const TREE_COLUMNS = 4;
+const TREE_ROWS = 9;
+const TREE_STARTS = [1, 7, 14];
+export function placeOnGrid(nodes: TalentNode[]): TalentNode[] {
+  const leftmost = Math.min(...nodes.map((node) => node.col));
+  const firstColumn =
+    TREE_STARTS.filter(
+      (start) => start <= leftmost && leftmost - start < TREE_COLUMNS,
+    ).pop() ?? leftmost;
+  return nodes
+    .map((node) => ({ ...node, col: node.col - firstColumn + 1 }))
+    .filter((node) => node.col <= TREE_COLUMNS && node.row <= TREE_ROWS)
+    .sort((a, b) => a.row - b.row || a.col - b.col);
 }
 
 export class BlizzardClient {
@@ -679,6 +744,70 @@ export class BlizzardClient {
     } catch {
       return undefined;
     }
+  }
+
+  /** Every talent tree of a class, laid out as in game. Static per patch. */
+  async talentTrees(
+    region: Region,
+    characterClass: string,
+  ): Promise<ClassTalentTrees> {
+    const index = talentTreeIndexSchema.parse(
+      await this.request(region, '/data/wow/talent-tree/index', 'static'),
+    );
+    const treeId = (href: string) => /\/talent-tree\/(\d+)/.exec(href)?.[1];
+    const classEntry = index.class_talent_trees.find(
+      (entry) => entry.name?.toLowerCase() === characterClass.toLowerCase(),
+    );
+    const classTree = classEntry && treeId(classEntry.key.href);
+    if (!classEntry || !classTree)
+      throw new AppError(404, 'TALENTS_NOT_FOUND', 'Blizzard has no talent trees for this class.');
+    const specPaths = index.spec_talent_trees
+      .map((entry) =>
+        /\/talent-tree\/(\d+)\/playable-specialization\/(\d+)/.exec(entry.key.href),
+      )
+      .filter((match): match is RegExpExecArray => match?.[1] === classTree)
+      .map((match) => `/data/wow/talent-tree/${match[1]}/playable-specialization/${match[2]}`);
+    const trees = await Promise.all(
+      specPaths.map(async (path) => {
+        const tree = specTalentTreeSchema.parse(
+          await this.request(region, path, 'static'),
+        );
+        const nodes = await Promise.all(
+          tree.spec_talent_nodes.map(async (node): Promise<TalentNode | null> => {
+            const ranks = [...node.ranks].sort((a, b) => a.rank - b.rank);
+            const first = ranks[0]?.tooltip;
+            if (!first?.talent.id) return null;
+            return {
+              id: node.id,
+              talentId: first.talent.id,
+              name: first.talent.name ?? first.spell_tooltip?.spell?.name ?? 'Talent',
+              row: node.display_row,
+              col: node.display_col,
+              icon: await this.spellIcon(region, first.spell_tooltip?.spell?.id),
+              ranks: ranks.map((rank) => {
+                const tip = rank.tooltip?.spell_tooltip;
+                return {
+                  description: tip?.description ?? '',
+                  castTime: tip?.cast_time ?? undefined,
+                  powerCost: tip?.power_cost ?? undefined,
+                  range: tip?.range ?? undefined,
+                  cooldown: tip?.cooldown ?? undefined,
+                };
+              }),
+              requires: node.locked_by ?? [],
+            };
+          }),
+        );
+        return {
+          id: tree.playable_specialization?.id ?? 0,
+          name: tree.name ?? tree.playable_specialization?.name ?? 'Talents',
+          nodes: placeOnGrid(
+            nodes.filter((node): node is TalentNode => node !== null),
+          ),
+        };
+      }),
+    );
+    return { className: classEntry.name ?? characterClass, trees };
   }
 
   private async questSummary(
