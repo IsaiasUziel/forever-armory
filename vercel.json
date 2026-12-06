@@ -8,7 +8,7 @@
   "functions": {
     "api/index.ts": {
       "maxDuration": 60,
-      "includeFiles": "node_modules/@openrouter/sdk/{package.json,esm/**/*.js}"
+      "includeFiles": "{node_modules/@openrouter/sdk/{package.json,esm/**/*.js},node_modules/convex/{package.json,dist/esm/package.json,dist/esm/*.js,dist/esm/{browser,server,values,common,vendor}/**/*.js}}"
     }
   },
   "rewrites": [
