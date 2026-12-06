@@ -2268,20 +2268,104 @@ footer {
 .item-dialog h2 {
   font-size: 25px;
 }
-.item-dialog p {
-  margin-top: 12px;
-}
-.item-dialog ul {
+.item-dialog .item-tip-body {
   margin-top: 16px;
-  padding: 6px 0;
-  border-block: 1px solid var(--line-strong);
+  padding-top: 14px;
+  border-top: 1px solid var(--line-strong);
 }
-.item-dialog li {
+
+/* Item tooltip, worded and coloured as the in-game one. */
+.item-tip {
+  position: fixed;
+  z-index: 60;
+  width: max-content;
+  max-width: min(330px, calc(100vw - 24px));
+  padding: 10px 12px;
+  border: 1px solid #5d6a86;
+  border-radius: 5px;
+  background: #0a0e1b;
+  box-shadow: 0 0 0 1px #00000080, 0 14px 40px #000c;
+  pointer-events: none;
+}
+.item-tip-body {
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #f2f2ee;
+}
+.tip-name {
+  margin-bottom: 2px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.tip-pair {
   display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 5px 0;
-  color: #bfd5a5;
+  justify-content: space-between;
+  gap: 24px;
+}
+.tip-green {
+  color: #3fe23f;
+}
+.tip-gold {
+  color: #ffd25a;
+}
+.tip-dim {
+  color: #9a9a9a;
+}
+.tip-flavor {
+  margin-top: 4px;
+  color: #ffd25a;
+}
+.tip-set {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+}
+.tip-set ul {
+  margin: 0 0 6px 12px;
+  color: #8f8f8f;
+}
+.tip-set li.is-equipped {
+  color: #f6e7a6;
+}
+.tip-price {
+  margin-top: 4px;
+}
+.coins {
+  display: inline-flex;
+  gap: 8px;
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.coin::after {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-left: 3px;
+  border-radius: 50%;
+  vertical-align: 0;
+}
+.coin.is-gold::after { background: radial-gradient(circle at 35% 35%, #fff2a8, #d7a321 60%, #8a5f0a); }
+.coin.is-silver::after { background: radial-gradient(circle at 35% 35%, #ffffff, #b9bcc4 60%, #6c7079); }
+.coin.is-copper::after { background: radial-gradient(circle at 35% 35%, #ffc79a, #c06a2c 60%, #6e3511); }
+.item-enchant {
+  font-size: 12px;
+  line-height: 1.3;
+  color: #6fdc5a;
+  overflow-wrap: anywhere;
+}
+.hint-touch {
+  display: none;
+}
+@media (hover: none), (pointer: coarse) {
+  .hint-hover {
+    display: none;
+  }
+  .hint-touch {
+    display: inline;
+  }
 }
 .quality-text-poor { color: #a0a39b; }
 .quality-text-uncommon { color: var(--green); }

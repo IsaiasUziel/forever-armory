@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import {
   ArrowRight,
-  Check,
   ChevronDown,
   Compass,
   Crosshair,
@@ -30,6 +29,7 @@ import { gameText, useI18n } from '../i18n';
 import type { SavedPlan } from '../lib/storage';
 import { leadBranch } from '../lib/talents';
 import { CharacterViewer } from './CharacterViewer';
+import { FloatingTooltip, ItemTooltipBody, type TooltipSide } from './ItemTooltip';
 import { Link } from './Link';
 
 const leftSlots = ['HEAD', 'NECK', 'SHOULDER', 'BACK', 'CHEST', 'SHIRT', 'TABARD', 'WRIST'];
@@ -47,16 +47,25 @@ function weaponSlots(character: Character): string[] {
   ];
 }
 
+function canHover() {
+  return window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+}
+
 function GearSlot({
   slot,
   character,
+  side,
   select,
 }: {
   slot: string;
   character: Character;
+  side: TooltipSide;
   select: (item: EquipmentItem) => void;
 }) {
   const { t } = useI18n();
+  const tipId = useId();
+  const icon = useRef<HTMLSpanElement>(null);
+  const [hovered, setHovered] = useState(false);
   const item = character.equipment.find((entry) => entry.slot === slot);
   const label = t.slots[slot] ?? item?.slotName ?? slot;
   const usedByTwoHander =
@@ -65,43 +74,75 @@ function GearSlot({
       (entry) => entry.slot === 'MAIN_HAND' && entry.twoHanded,
     );
   const emptyText = usedByTwoHander ? t.character.twoHanded : t.character.empty;
+  const enchantment = item?.enchantments?.[0];
+  const show = () => {
+    if (item && canHover()) setHovered(true);
+  };
+  useEffect(() => {
+    if (!hovered) return;
+    const hide = () => setHovered(false);
+    const escape = (event: KeyboardEvent) => event.key === 'Escape' && hide();
+    window.addEventListener('scroll', hide, true);
+    window.addEventListener('keydown', escape);
+    return () => {
+      window.removeEventListener('scroll', hide, true);
+      window.removeEventListener('keydown', escape);
+    };
+  }, [hovered]);
   return (
-    <button
-      className={`gear-slot ${item ? `quality-${item.quality.toLowerCase()}` : 'empty-slot'}`}
-      onClick={() => item && select(item)}
-      disabled={!item}
-      aria-label={`${label}: ${item?.name ?? emptyText}`}
-    >
-      <span className="item-icon">
-        {!item && emptySlotArt(slot) ? (
-          <img src={emptySlotArt(slot)} alt="" loading="lazy" />
-        ) : item?.icon ? (
-          <img
-            src={item.icon}
-            alt=""
-            loading="lazy"
-            onError={(event) => {
-              event.currentTarget.style.display = 'none';
-            }}
-          />
-        ) : slot.includes('HAND') ? (
-          <Swords size={19} />
-        ) : slot.includes('FINGER') || slot.includes('NECK') ? (
-          <Gem size={18} />
-        ) : (
-          <Shield size={18} />
-        )}
-      </span>
-      <span className="item-copy">
-        <small>{label}</small>
-        <span className="item-name">{item?.name ?? emptyText}</span>
-        {item && item.itemLevel !== null && (
-          <span className="item-level">
-            {t.character.itemLevel} {item.itemLevel}
-          </span>
-        )}
-      </span>
-    </button>
+    <>
+      <button
+        className={`gear-slot ${item ? `quality-${item.quality.toLowerCase()}` : 'empty-slot'}`}
+        // Pointers that hover read the tooltip; touch and keyboard open the
+        // full card instead.
+        onClick={(event) => {
+          if (item && (event.detail === 0 || !canHover())) select(item);
+        }}
+        onMouseEnter={show}
+        onMouseLeave={() => setHovered(false)}
+        onFocus={show}
+        onBlur={() => setHovered(false)}
+        disabled={!item}
+        aria-label={`${label}: ${item?.name ?? emptyText}${enchantment ? `. ${enchantment}` : ''}`}
+        aria-describedby={hovered ? tipId : undefined}
+      >
+        <span className="item-icon" ref={icon}>
+          {!item && emptySlotArt(slot) ? (
+            <img src={emptySlotArt(slot)} alt="" loading="lazy" />
+          ) : item?.icon ? (
+            <img
+              src={item.icon}
+              alt=""
+              loading="lazy"
+              onError={(event) => {
+                event.currentTarget.style.display = 'none';
+              }}
+            />
+          ) : slot.includes('HAND') ? (
+            <Swords size={19} />
+          ) : slot.includes('FINGER') || slot.includes('NECK') ? (
+            <Gem size={18} />
+          ) : (
+            <Shield size={18} />
+          )}
+        </span>
+        <span className="item-copy">
+          <small>{label}</small>
+          <span className="item-name">{item?.name ?? emptyText}</span>
+          {enchantment && <span className="item-enchant">{enchantment}</span>}
+          {item && item.itemLevel !== null && (
+            <span className="item-level">
+              {t.character.itemLevel} {item.itemLevel}
+            </span>
+          )}
+        </span>
+      </button>
+      {hovered && item && (
+        <FloatingTooltip anchor={icon} side={side} id={tipId}>
+          <ItemTooltipBody item={item} />
+        </FloatingTooltip>
+      )}
+    </>
   );
 }
 
@@ -161,26 +202,7 @@ function ItemDialog({
               </h2>
             </div>
           </div>
-          {item.itemLevel !== null && (
-            <p>
-              {t.character.itemLevel} {item.itemLevel}
-            </p>
-          )}
-          {item.stats.length ? (
-            <ul>
-              {item.stats.map((stat) => (
-                <li key={stat}>
-                  <Check size={14} />
-                  {stat}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="muted">{t.character.noItemStats}</p>
-          )}
-          {item.modelMissing && (
-            <p className="muted">{t.character.modelMissing}</p>
-          )}
+          <ItemTooltipBody item={item} heading={false} />
         </>
       )}
     </dialog>
@@ -335,8 +357,14 @@ export function CharacterTab({
 }) {
   const { t } = useI18n();
   const [selected, setSelected] = useState<EquipmentItem | null>(null);
-  const slot = (name: string) => (
-    <GearSlot key={name} slot={name} character={character} select={setSelected} />
+  const slot = (side: TooltipSide) => (name: string) => (
+    <GearSlot
+      key={name}
+      slot={name}
+      side={side}
+      character={character}
+      select={setSelected}
+    />
   );
   const lead = leadBranch(character.specialization);
   const art = lead && treeArt(character.class, lead.name);
@@ -348,15 +376,18 @@ export function CharacterTab({
         style={art ? ({ '--hero-art': `url(${art})` } as CSSProperties) : undefined}
       >
         <div className="hero-stage">
-          <div className="gear-column gear-left">{leftSlots.map(slot)}</div>
+          <div className="gear-column gear-left">{leftSlots.map(slot('right'))}</div>
           <CharacterViewer
             key={`${character.slug}-${character.fetchedAt}`}
             character={character}
           />
-          <div className="gear-column gear-right">{rightSlots.map(slot)}</div>
+          <div className="gear-column gear-right">{rightSlots.map(slot('left'))}</div>
         </div>
-        <div className="weapon-row">{weaponSlots(character).map(slot)}</div>
-        <p className="hint inspect-hint">{t.character.inspect}</p>
+        <div className="weapon-row">{weaponSlots(character).map(slot('top'))}</div>
+        <p className="hint inspect-hint">
+          <span className="hint-hover">{t.character.inspectHover}</span>
+          <span className="hint-touch">{t.character.inspect}</span>
+        </p>
       </section>
       <NextStep character={character} plan={plan} />
       <div className="character-details">

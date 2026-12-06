@@ -93,6 +93,9 @@ export function buildGuideContext(input: GuideRequest, character: Character) {
       ...character,
       media: undefined,
       appearance: undefined,
+      // Stats and enchantments carry the gear's value; the full tooltip
+      // (sell price, durability, set lists) only costs tokens.
+      equipment: character.equipment?.map(({ details: _details, ...item }) => item),
       // Quest prose is long and adds nothing to a plan; zones and rewards do.
       questsInProgress: character.questsInProgress.map(
         ({ description: _description, ...quest }) => quest,

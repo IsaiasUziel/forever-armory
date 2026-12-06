@@ -159,7 +159,39 @@ test('Blizzard calls use server authorization, Forever namespaces, and realmless
             slot: { type: 'MAIN_HAND' },
             quality: { type: 'UNCOMMON' },
             level: { value: 23 },
-            inventory_type: { type: 'TWOHWEAPON' },
+            inventory_type: { type: 'TWOHWEAPON', name: 'Two-Hand' },
+            item_subclass: { name: 'Mace', id: 5 },
+            binding: { type: 'ON_ACQUIRE', name: 'Binds when picked up' },
+            stats: [
+              { type: { name: 'Stamina' }, value: 5, display: { display_string: '+5 Stamina' } },
+              { type: { name: 'Spirit' }, value: 10, is_equip_bonus: true, display: { display_string: '+10 Spirit' } },
+            ],
+            weapon: {
+              damage: { display_string: '65 - 99 Damage' },
+              attack_speed: { display_string: 'Speed 3.20' },
+              dps: { display_string: '(25.6 damage per second)' },
+            },
+            enchantments: [{ display_string: 'Enchanted: Crusader', enchantment_slot: { type: 'PERMANENT' } }],
+            spells: [{ spell: { id: 1 }, description: 'Chance on hit: Holyfire.' }],
+            requirements: {
+              level: { value: 20, display_string: 'Requires Level 20' },
+              playable_classes: { links: [], display_string: 'Classes: Paladin' },
+            },
+            set: {
+              item_set: { name: 'Forge Regalia', id: 9 },
+              items: [
+                { item: { name: 'Hammer', id: 3198 }, is_equipped: true },
+                { item: { name: 'Gloves', id: 3199 } },
+              ],
+              effects: [
+                { display_string: '(1) Set: +1 Strength.', required_count: 1 },
+                { display_string: '(2) Set: +2 Strength.', required_count: 2 },
+              ],
+            },
+            durability: { value: 63, display_string: 'Durability 63 / 100' },
+            sell_price: { value: 7459 },
+            // A field Blizzard reshapes must not cost the item its tooltip.
+            unique_equipped: { unexpected: true },
           },
         ],
       });
@@ -327,6 +359,35 @@ test('Blizzard calls use server authorization, Forever namespaces, and realmless
     moneyCopper: 2200,
   });
   assert.equal(character.equipment[0].twoHanded, true);
+  assert.deepEqual(character.equipment[0].enchantments, ['Enchanted: Crusader']);
+  assert.deepEqual(character.equipment[0].details, {
+    binding: 'Binds when picked up',
+    slotType: 'Two-Hand',
+    subclass: 'Mace',
+    damage: '65 - 99 Damage',
+    speed: 'Speed 3.20',
+    dps: '(25.6 damage per second)',
+    lines: [{ text: '+5 Stamina' }, { text: '+10 Spirit', bonus: true }],
+    spells: ['Chance on hit: Holyfire.'],
+    requirements: ['Requires Level 20', 'Classes: Paladin'],
+    set: {
+      name: 'Forge Regalia',
+      equipped: 1,
+      items: [
+        { name: 'Hammer', equipped: true },
+        { name: 'Gloves', equipped: false },
+      ],
+      effects: [
+        { text: '(1) Set: +1 Strength.', active: true },
+        { text: '(2) Set: +2 Strength.', active: false },
+      ],
+    },
+    durability: 'Durability 63 / 100',
+    sellPrice: 7459,
+    unique: undefined,
+    armor: undefined,
+    description: undefined,
+  });
   assert.equal(
     character.specialization?.talents[0].icon,
     'https://render.worldofwarcraft.com/icons/parry.jpg',

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type {
+  ItemDetails,
   Character,
   CharacterSummary,
   EquipmentItem,
@@ -33,7 +34,49 @@ const profileSchema = z.object({
   average_item_level: z.number().optional(),
   equipped_item_level: z.number().optional(),
 });
+// Tooltip fields are optional extras: a shape Blizzard changes must not cost
+// the character its equipment, so each one falls back to nothing.
+const shown = z.object({ display_string: z.string() });
+const tooltipFields = {
+  binding: label.optional().catch(undefined),
+  unique_equipped: z.string().optional().catch(undefined),
+  item_subclass: label.optional().catch(undefined),
+  is_subclass_hidden: z.boolean().optional().catch(undefined),
+  enchantments: z.array(shown).optional().catch(undefined),
+  spells: z
+    .array(z.object({ description: z.string().optional() }))
+    .optional()
+    .catch(undefined),
+  requirements: z.record(z.string(), z.unknown()).optional().catch(undefined),
+  set: z
+    .object({
+      item_set: label.optional(),
+      items: z
+        .array(
+          z.object({
+            item: label,
+            is_equipped: z.boolean().optional(),
+          }),
+        )
+        .default([]),
+      effects: z
+        .array(
+          z.object({
+            display_string: z.string(),
+            required_count: z.number().optional(),
+            is_active: z.boolean().optional(),
+          }),
+        )
+        .default([]),
+    })
+    .optional()
+    .catch(undefined),
+  durability: shown.optional().catch(undefined),
+  sell_price: z.object({ value: z.number() }).optional().catch(undefined),
+  description: z.string().optional().catch(undefined),
+};
 const equippedSchema = z.object({
+  ...tooltipFields,
   item: z.object({ id: z.number().int().positive() }),
   name: z.string().optional(),
   slot: z.object({ type: z.string(), name: z.string().optional() }),
@@ -48,6 +91,7 @@ const equippedSchema = z.object({
         display: z.object({ display_string: z.string().optional() }).optional(),
         type: label.optional(),
         value: z.number().optional(),
+        is_equip_bonus: z.boolean().optional(),
       }),
     )
     .optional(),
@@ -305,6 +349,63 @@ export function placeOnGrid(nodes: TalentNode[]): TalentNode[] {
     .map((node) => ({ ...node, col: node.col - firstColumn + 1 }))
     .filter((node) => node.col <= TREE_COLUMNS && node.row <= TREE_ROWS)
     .sort((a, b) => a.row - b.row || a.col - b.col);
+}
+
+type EquippedEntry = z.infer<typeof equippedSchema>;
+
+/** The requirement lines Blizzard words for an item, such as its level. */
+function requirementLines(requirements: Record<string, unknown> | undefined) {
+  return Object.values(requirements ?? {}).flatMap((value) => {
+    const parsed = shown.safeParse(value);
+    return parsed.success ? [parsed.data.display_string] : [];
+  });
+}
+
+export function itemDetails(entry: EquippedEntry): ItemDetails {
+  const set = entry.set;
+  const equipped = set?.items.filter((item) => item.is_equipped).length ?? 0;
+  const text = (value: string | undefined) => value || undefined;
+  return {
+    binding: text(entry.binding?.name),
+    unique: text(entry.unique_equipped),
+    slotType: text(entry.inventory_type?.name),
+    subclass: entry.is_subclass_hidden ? undefined : text(entry.item_subclass?.name),
+    armor: text(entry.armor?.display?.display_string),
+    damage: text(entry.weapon?.damage?.display_string),
+    speed: text(entry.weapon?.attack_speed?.display_string),
+    dps: text(entry.weapon?.dps?.display_string),
+    lines: (entry.stats ?? []).flatMap((stat) => {
+      const line =
+        stat.display?.display_string ??
+        (stat.type?.name && stat.value !== undefined
+          ? `+${stat.value} ${stat.type.name}`
+          : '');
+      return line ? [{ text: line, ...(stat.is_equip_bonus ? { bonus: true } : {}) }] : [];
+    }),
+    spells: (entry.spells ?? []).flatMap((spell) =>
+      spell.description ? [spell.description] : [],
+    ),
+    requirements: requirementLines(entry.requirements),
+    set:
+      set && set.item_set?.name
+        ? {
+            name: set.item_set.name,
+            equipped,
+            items: set.items.map((item) => ({
+              name: item.item.name ?? `Item ${item.item.id ?? ''}`.trim(),
+              equipped: item.is_equipped === true,
+            })),
+            effects: set.effects.map((effect) => ({
+              text: effect.display_string,
+              active:
+                effect.is_active ?? equipped >= (effect.required_count ?? Infinity),
+            })),
+          }
+        : undefined,
+    durability: text(entry.durability?.display_string),
+    sellPrice: entry.sell_price?.value || undefined,
+    description: text(entry.description),
+  };
 }
 
 export class BlizzardClient {
@@ -1046,6 +1147,10 @@ export class BlizzardClient {
           ...(entry.inventory_type?.type === 'TWOHWEAPON'
             ? { twoHanded: true }
             : {}),
+          enchantments: (entry.enchantments ?? []).map(
+            (enchantment) => enchantment.display_string,
+          ),
+          details: itemDetails(entry),
           stats: [
             ...(entry.stats ?? [])
               .map(

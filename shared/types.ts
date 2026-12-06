@@ -2,6 +2,39 @@ export type Region = 'us' | 'eu' | 'kr' | 'tw';
 export type Goal = 'leveling' | 'dungeons' | 'pvp';
 export type Language = 'en' | 'es';
 
+/** One line of an item's stats; `bonus` lines show in green, as in game. */
+export interface ItemStatLine {
+  text: string;
+  bonus?: boolean;
+}
+
+export interface ItemSetInfo {
+  name: string;
+  equipped: number;
+  items: { name: string; equipped: boolean }[];
+  effects: { text: string; active: boolean }[];
+}
+
+/** What the in-game tooltip shows, in the order the game shows it. */
+export interface ItemDetails {
+  binding?: string;
+  unique?: string;
+  slotType?: string;
+  subclass?: string;
+  armor?: string;
+  damage?: string;
+  speed?: string;
+  dps?: string;
+  lines: ItemStatLine[];
+  spells: string[];
+  requirements: string[];
+  set?: ItemSetInfo;
+  durability?: string;
+  /** In copper. */
+  sellPrice?: number;
+  description?: string;
+}
+
 export interface EquipmentItem {
   id: number;
   slot: string;
@@ -20,6 +53,9 @@ export interface EquipmentItem {
   // Occupies the off hand too, so an empty off hand is expected.
   twoHanded?: boolean;
   stats: string[];
+  /** Permanent and temporary enchantments, as the game words them. */
+  enchantments: string[];
+  details?: ItemDetails;
 }
 
 export interface ProfessionRecipe {
