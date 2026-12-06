@@ -207,7 +207,26 @@ test('Blizzard calls use server authorization, Forever namespaces, and realmless
             ],
           },
         ],
+        secondaries: [
+          {
+            profession: { id: 185, name: 'Cooking' },
+            tiers: [
+              {
+                skill_points: 115,
+                max_skill_points: 150,
+                tier: { id: 2939, name: 'Cooking' },
+                known_recipes: [{ id: 1871, name: 'Crocolisk Steak' }],
+              },
+            ],
+          },
+        ],
       });
+    if (url.pathname === '/data/wow/media/profession/186')
+      return json({
+        assets: [{ key: 'icon', value: 'https://render.worldofwarcraft.com/icons/mining.jpg' }],
+      });
+    if (url.pathname === '/data/wow/media/profession/185')
+      return json({ assets: [{ key: 'icon', value: 'javascript:alert(1)' }] });
     if (url.pathname.endsWith('/specializations'))
       return json({
         specialization_groups: [
@@ -287,6 +306,15 @@ test('Blizzard calls use server authorization, Forever namespaces, and realmless
   assert.equal(character.professions[0].name, 'Mining');
   assert.equal(character.professions[0].tiers[0].level, 59);
   assert.equal(character.professions[0].tiers[0].recipes[0].name, 'Smelt Copper');
+  assert.equal(character.professions[0].kind, 'primary');
+  assert.equal(
+    character.professions[0].icon,
+    'https://render.worldofwarcraft.com/icons/mining.jpg',
+  );
+  assert.equal(character.professions[1].name, 'Cooking');
+  assert.equal(character.professions[1].kind, 'secondary');
+  assert.equal(character.professions[1].tiers[0].level, 115);
+  assert.equal(character.professions[1].icon, undefined, 'untrusted icons are dropped');
   assert.equal(character.specialization?.name, 'Retribution');
   assert.equal(character.specialization?.talents[0].rank, 4);
   assert.equal(character.specialization?.talents[0].maxRank, 5);
@@ -878,4 +906,25 @@ test('talent trees keep one class, sit on a four-column grid, and drop parked no
     new BlizzardClient({ clientId: 'id', clientSecret: 'secret' }, fetcher).talentTrees('us', 'Bard'),
     (error: { code?: string }) => error.code === 'TALENTS_NOT_FOUND',
   );
+});
+
+test('recipe icons skip unknown recipes but report an outage', async () => {
+  let down = false;
+  const fetcher: typeof fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.hostname === 'oauth.battle.net')
+      return json({ access_token: 'test-token', expires_in: 3600 });
+    if (down) return json({}, 503);
+    if (url.pathname === '/data/wow/media/recipe/1353')
+      return json({
+        assets: [{ key: 'icon', value: 'https://render.worldofwarcraft.com/forever-us/icons/56/132538.jpg' }],
+      });
+    return json({}, 404);
+  };
+  const client = new BlizzardClient({ clientId: 'id', clientSecret: 'secret' }, fetcher);
+  assert.deepEqual(await client.recipeIcons('us', [1353, 99999]), {
+    1353: 'https://render.worldofwarcraft.com/forever-us/icons/56/132538.jpg',
+  });
+  down = true;
+  await assert.rejects(client.recipeIcons('eu', [1356]));
 });

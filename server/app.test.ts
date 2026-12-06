@@ -36,6 +36,16 @@ test('API validates inputs and discloses missing credentials', async () => {
       (await fetch(`${base}/api/talent-trees?region=us&class=..%2Findex`)).status,
       400,
     );
+    for (const ids of ['3,2', '1,1', '0', 'abc', Array.from({ length: 81 }, (_, i) => i + 1).join(',')])
+      assert.equal(
+        (await fetch(`${base}/api/recipe-icons?region=us&ids=${ids}`)).status,
+        400,
+        ids,
+      );
+    assert.equal(
+      (await fetch(`${base}/api/recipe-icons?region=us&ids=1353,1356`)).status,
+      503,
+    );
     const trees = await fetch(`${base}/api/talent-trees?region=us&class=Paladin`);
     assert.equal(trees.status, 503);
     assert.equal(

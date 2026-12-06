@@ -133,7 +133,6 @@ export function buildGuideContext(input: GuideRequest, character: Character) {
       'Level-based spell suggestions are assumed, including spells that may require quests; never treat them as learned',
       'Talent point totals and remaining points use a level-based estimate, not an API balance; profile delays and bonus points can affect it',
       'No verified Forever trainer dataset',
-      'Secondary professions are not returned by the professions endpoint',
       'Profile data can lag behind the last logout',
       'No live web search',
     ],

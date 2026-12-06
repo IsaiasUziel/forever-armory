@@ -141,9 +141,28 @@ export const en = {
   },
   professions: {
     title: 'Professions',
-    none: 'Blizzard returned no primary professions for this character.',
-    secondary: 'Cooking, fishing and first aid are not published by Blizzard.',
+    none: 'Blizzard returned no professions for this character.',
+    primary: 'Primary professions',
+    secondary: 'Secondary professions',
     recipes: (count: number) => (count === 1 ? '1 recipe' : `${count} recipes`),
+    noRecipes: 'No known recipes.',
+    show: 'Show',
+    hide: 'Hide',
+    filter: (profession: string) => `Filter ${profession} recipes`,
+    filterPlaceholder: 'Filter recipes',
+    noMatch: 'No recipe matches that filter.',
+    skill: (profession: string) => `${profession} skill`,
+    rank: (max: number): string =>
+      max >= 300
+        ? 'Artisan'
+        : max >= 225
+          ? 'Expert'
+          : max >= 150
+            ? 'Journeyman'
+            : max >= 75
+              ? 'Apprentice'
+              : '',
+    english: 'Profession and recipe names come from Blizzard in English.',
   },
   planner: {
     title: 'Leatherworking route',
@@ -327,6 +346,7 @@ export const en = {
     'character-min': 'Too many character lookups.',
     'character-hour': 'Too many character lookups.',
     'character-global-hour': 'The armory is very busy right now.',
+    'recipe-icons': 'Too many recipe icon requests.',
     'talent-trees': 'Too many talent tree requests.',
   } as Table,
   retryIn: (time: string) => `Try again in ${time}.`,

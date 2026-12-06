@@ -294,15 +294,30 @@ export function TalentsTab({
       {trees.length > 0 ? (
         <>
           <div className="tree-switch" role="group" aria-label={t.talents.choose}>
-            {trees.map((tree) => (
-              <button
-                key={tree.id}
-                aria-pressed={tree.name === shownTree}
-                onClick={() => setPicked(tree.name)}
-              >
-                {tree.name} <span>{pointsIn(tree)}</span>
-              </button>
-            ))}
+            {trees.map((tree) => {
+              const art = treeArt(character.class, tree.name);
+              return (
+                <button
+                  key={tree.id}
+                  aria-pressed={tree.name === shownTree}
+                  title={tree.name}
+                  onClick={() => setPicked(tree.name)}
+                  style={
+                    art ? ({ '--tree-art': `url(${art})` } as CSSProperties) : undefined
+                  }
+                >
+                  <span className="tree-crest" aria-hidden="true" />
+                  <span className="switch-points" aria-hidden="true">
+                    {pointsIn(tree)}
+                  </span>
+                  {/* The panel below names the tree, so the switch shows its
+                      crest and points only. */}
+                  <span className="visually-hidden">
+                    {tree.name}, {t.talents.points(pointsIn(tree))}
+                  </span>
+                </button>
+              );
+            })}
           </div>
           <div className="talent-trees">
             {trees.map((tree) => (

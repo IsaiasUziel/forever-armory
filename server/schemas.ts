@@ -20,6 +20,20 @@ export const talentTreeQuerySchema = z.object({
   region: z.enum(['us', 'eu', 'kr', 'tw']),
   class: z.string().trim().min(3).max(30).regex(/^[A-Za-z ]+$/),
 });
+/** Up to 80 distinct recipe ids, comma separated, in ascending order so
+    equal lists share one CDN entry. */
+export const recipeIconQuerySchema = z.object({
+  region: z.enum(['us', 'eu', 'kr', 'tw']),
+  ids: z
+    .string()
+    .regex(/^\d{1,7}(,\d{1,7}){0,79}$/)
+    .transform((value) => value.split(',').map(Number))
+    .refine(
+      (ids) =>
+        ids.every((id, index) => id > 0 && (index === 0 || id > ids[index - 1])),
+      'Use distinct ids in ascending order.',
+    ),
+});
 export const selectedSpellSchema = z.object({
   key: z.string().trim().min(1).max(80),
   name: z.string().trim().min(1).max(80),

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   Box,
   ChevronLeft,
@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { Character } from '../../shared/types';
 import { useI18n } from '../i18n';
+import { useRenderBounds } from '../lib/render-bounds';
 
 export function CharacterViewer({ character }: { character: Character }) {
   const { t } = useI18n();
@@ -54,6 +55,7 @@ export function CharacterViewer({ character }: { character: Character }) {
   }, [state, attempt, character, paused]);
   const active = state === 'loading' || state === 'ready';
   const showRender = !active && Boolean(character.media.render) && !imageFailed;
+  const bounds = useRenderBounds(character.media.render);
   const missingModels = character.equipment
     .filter((item) => item.modelMissing)
     .map((item) => item.name);
@@ -81,6 +83,14 @@ export function CharacterViewer({ character }: { character: Character }) {
           <div className="official-render-frame">
             <img
               className="official-render"
+              style={
+                bounds
+                  ? ({
+                      '--render-top': bounds.top,
+                      '--render-bottom': bounds.bottom,
+                    } as CSSProperties)
+                  : undefined
+              }
               src={character.media.render}
               alt={t.viewer.alt(character.name)}
               onError={() => setImageFailed(true)}

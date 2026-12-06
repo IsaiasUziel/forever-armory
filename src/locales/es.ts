@@ -139,9 +139,28 @@ export const es: Messages = {
   },
   professions: {
     title: 'Profesiones',
-    none: 'Blizzard no devolvió profesiones primarias de este personaje.',
-    secondary: 'Blizzard no publica cocina, pesca ni primeros auxilios.',
+    none: 'Blizzard no devolvió profesiones de este personaje.',
+    primary: 'Profesiones principales',
+    secondary: 'Profesiones secundarias',
     recipes: (count) => (count === 1 ? '1 receta' : `${count} recetas`),
+    noRecipes: 'Sin recetas conocidas.',
+    show: 'Ver',
+    hide: 'Ocultar',
+    filter: (profession) => `Filtrar recetas de ${profession}`,
+    filterPlaceholder: 'Filtrar recetas',
+    noMatch: 'Ninguna receta coincide con el filtro.',
+    skill: (profession) => `Nivel de ${profession}`,
+    rank: (max) =>
+      max >= 300
+        ? 'Artesano'
+        : max >= 225
+          ? 'Experto'
+          : max >= 150
+            ? 'Oficial'
+            : max >= 75
+              ? 'Aprendiz'
+              : '',
+    english: 'Los nombres de profesiones y recetas vienen de Blizzard en inglés.',
   },
   planner: {
     title: 'Ruta de Leatherworking',
@@ -384,6 +403,7 @@ export const es: Messages = {
     'character-min': 'Demasiadas búsquedas de personajes.',
     'character-hour': 'Demasiadas búsquedas de personajes.',
     'character-global-hour': 'La armería está muy ocupada en este momento.',
+    'recipe-icons': 'Demasiadas consultas de íconos de recetas.',
     'talent-trees': 'Demasiadas consultas de talentos.',
   },
   retryIn: (time) => `Inténtalo de nuevo en ${time}.`,

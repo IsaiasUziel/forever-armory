@@ -156,6 +156,7 @@ a,
 }
 .stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
 .muted {
@@ -347,19 +348,6 @@ details[open] > summary > svg:last-child {
   height: 100%;
   background: linear-gradient(90deg, #7f9a66, #b4c98f);
   transition: width 0.25s;
-}
-.chip-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.chip-list li {
-  padding: 3px 9px;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  background: var(--sunken);
-  color: var(--soft);
-  font-size: 13px;
 }
 
 /* Page frame */
@@ -836,16 +824,27 @@ footer {
   inset: -28px -40px 0;
   pointer-events: none;
 }
-/* Blizzard frames the body in the lower middle of a 4:3 canvas; feet sit
-   at about 83% of its height. */
+/* Blizzard frames the body in the lower middle of a 4:3 canvas with one
+   camera for every race: feet sit at about 83% of its height, and the head
+   rises higher the taller the race. The measured bounds shrink a tall
+   character until its body fills at most --render-fill of the frame; short
+   races keep the default --render-scale instead of growing. */
 .official-render {
+  --render-top: 0.3;
+  --render-bottom: 0.83;
+  --render-scale: 158%;
+  --render-fill: 0.84;
+  --render-floor: 12%;
   position: absolute;
   left: 50%;
-  bottom: 12%;
-  height: 158%;
+  bottom: var(--render-floor);
+  height: min(
+    var(--render-scale),
+    calc(var(--render-fill) * 100% / (var(--render-bottom) - var(--render-top)))
+  );
   width: auto;
   max-width: none;
-  transform: translate(-50%, 17%);
+  transform: translate(-50%, calc((1 - var(--render-bottom)) * 100%));
 }
 .model-frame {
   position: absolute;
@@ -1827,30 +1826,198 @@ footer {
 }
 
 /* Professions */
+.profession-group + .profession-group {
+  margin-top: 26px;
+}
+.group-title {
+  margin-bottom: 12px;
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
 .profession-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 28px 36px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-items: start;
+  gap: 14px;
 }
-.profession {
+.is-secondary .profession-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.profession-card {
   display: grid;
   align-content: start;
-  gap: 9px;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--sunken);
 }
-.profession h3 {
+.profession-head {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 12px;
+  min-width: 0;
+}
+.profession-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border: 2px solid var(--gold-line);
+  border-radius: 4px;
+  background: #0c0f0c;
+  color: var(--gold);
+  overflow: hidden;
+  box-shadow: 0 2px 10px #0009;
+}
+.is-secondary .profession-icon {
+  width: 40px;
+  height: 40px;
+}
+.profession-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.profession-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.profession-title h4 {
   font-size: 16px;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
-.profession h3 svg {
+.profession-title small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.profession-skill {
+  margin-left: auto;
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.profession-skill span {
+  font-size: 16px;
+  color: var(--muted);
+}
+.profession-card .skill-bar {
+  height: 6px;
+}
+.profession-empty {
+  font-size: 14px;
+  color: var(--muted);
+}
+.recipes-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--soft);
+  font-size: 14px;
+}
+.recipes-toggle:hover {
+  border-color: var(--line-strong);
+}
+.recipes-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: var(--gold);
 }
-.profession h3 strong {
-  margin-left: auto;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
+.recipes-action svg {
+  transition: transform 0.2s;
+}
+.recipes-toggle[aria-expanded='true'] .recipes-action svg {
+  transform: rotate(180deg);
+}
+.recipes-body:not([hidden]) {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.recipe-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: #0c0f0c;
+  color: var(--muted);
+}
+.recipe-filter:focus-within {
+  border-color: var(--gold);
+}
+.recipe-filter input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+.recipe-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 4px 12px;
+  max-height: 420px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.recipe-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 3px 4px;
+  border-radius: 4px;
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.3;
+}
+.recipe-list li:hover {
+  background: #ffffff0a;
+}
+.recipe-list li > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.recipe-icon {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: #0c0f0c;
+  overflow: hidden;
+}
+.recipe-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .planner-controls {
   margin: 14px 0 0;
@@ -2133,7 +2300,7 @@ footer {
     inset: -28px -12px 0;
   }
   .official-render {
-    height: 128%;
+    --render-scale: 128%;
   }
   .talent-trees {
     grid-template-columns: minmax(0, 1fr);
@@ -2142,31 +2309,57 @@ footer {
   .talent-tree:not(.is-shown) {
     display: none;
   }
+  /* Equal columns and a fixed weight, so picking a tree never reflows. */
   .tree-switch {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
+    max-width: 520px;
     margin-bottom: 14px;
   }
   .tree-switch button {
-    display: inline-flex;
+    display: flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
-    min-height: 44px;
-    padding: 0 16px;
+    min-width: 0;
+    min-height: 52px;
+    padding: 6px 10px;
     border: 1px solid var(--line-strong);
     border-radius: var(--radius);
     background: var(--panel);
     color: var(--soft);
   }
-  .tree-switch button span {
+  .tree-switch .tree-crest {
+    width: 34px;
+    height: 34px;
+    filter: grayscale(0.6) brightness(0.8);
+  }
+  .switch-points {
+    flex-shrink: 0;
+    min-width: 28px;
+    padding: 2px 7px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
     color: var(--muted);
+    font-size: 13px;
     font-variant-numeric: tabular-nums;
+    text-align: center;
   }
   .tree-switch button[aria-pressed='true'] {
     border-color: var(--gold);
+    background: #2a2618;
     color: var(--gold);
-    font-weight: 600;
+  }
+  .tree-switch button[aria-pressed='true'] .tree-crest {
+    filter: none;
+    box-shadow: 0 0 0 1px var(--gold);
+  }
+  .tree-switch button[aria-pressed='true'] .switch-points {
+    border-color: var(--gold);
+    background: var(--gold);
+    color: #17140c;
+    font-weight: 700;
   }
   .guide-layout {
     grid-template-columns: 340px minmax(0, 1fr);
@@ -2304,7 +2497,7 @@ footer {
     inset: 0;
   }
   .official-render {
-    height: 150%;
+    --render-scale: 150%;
   }
   .model-frame {
     inset: 0 0 64px;

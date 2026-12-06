@@ -19,6 +19,7 @@ import {
   guideRequestSchema,
   lookupSchema,
   spellQuerySchema,
+  recipeIconQuerySchema,
   talentTreeQuerySchema,
 } from './schemas';
 import { createGameArtHandler, createViewerAssetHandler } from './viewer-assets';
@@ -144,6 +145,20 @@ export function createApp(
     res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400');
     res.json(catalog);
   });
+  app.get(
+    '/api/recipe-icons',
+    limit(perClient('recipe-icons', 30, 60)),
+    async (req, res) => {
+      const query = parseInput(recipeIconQuerySchema, req.query);
+      const icons = await client.recipeIcons(query.region, query.ids);
+      // Static per game patch. Repeats are answered by the CDN.
+      res.setHeader(
+        'Cache-Control',
+        'public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800',
+      );
+      res.json({ icons });
+    },
+  );
   app.get(
     '/api/talent-trees',
     limit(perClient('talent-trees', 30, 60)),

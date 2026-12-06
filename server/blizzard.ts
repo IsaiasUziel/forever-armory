@@ -110,24 +110,22 @@ const recipeRefSchema = z.object({
   name: z.string().optional(),
   id: z.number().optional(),
 });
-const professionsSchema = z.object({
-  primaries: z
+const professionEntrySchema = z.object({
+  profession: label,
+  tiers: z
     .array(
       z.object({
-        profession: label,
-        tiers: z
-          .array(
-            z.object({
-              skill_points: z.number().optional(),
-              max_skill_points: z.number().optional(),
-              tier: label.optional(),
-              known_recipes: z.array(recipeRefSchema).default([]),
-            }),
-          )
-          .default([]),
+        skill_points: z.number().optional(),
+        max_skill_points: z.number().optional(),
+        tier: label.optional(),
+        known_recipes: z.array(recipeRefSchema).default([]),
       }),
     )
     .default([]),
+});
+const professionsSchema = z.object({
+  primaries: z.array(professionEntrySchema).default([]),
+  secondaries: z.array(professionEntrySchema).default([]),
 });
 const specializationsSchema = z.object({
   specialization_groups: z
@@ -729,14 +727,22 @@ export class BlizzardClient {
     return { displayId, modelSlot: slots[0], modelMissing: true };
   }
 
-  private async spellIcon(
+  private spellIcon(
     region: Region,
     spellId: number | undefined,
   ): Promise<string | undefined> {
-    if (!spellId) return undefined;
+    return this.mediaIcon(region, 'spell', spellId);
+  }
+
+  private async mediaIcon(
+    region: Region,
+    kind: 'spell' | 'profession' | 'recipe',
+    id: number | null | undefined,
+  ): Promise<string | undefined> {
+    if (!id) return undefined;
     try {
       const media = assetsSchema.parse(
-        await this.request(region, `/data/wow/media/spell/${spellId}`, 'static'),
+        await this.request(region, `/data/wow/media/${kind}/${id}`, 'static'),
       );
       return trustedAsset(
         media.assets.find((asset) => asset.key === 'icon')?.value,
@@ -744,6 +750,34 @@ export class BlizzardClient {
     } catch {
       return undefined;
     }
+  }
+
+  /** Icons of known recipes, keyed by recipe id. Recipes without one are left out. */
+  async recipeIcons(
+    region: Region,
+    ids: number[],
+  ): Promise<Record<number, string>> {
+    const icons: Record<number, string> = {};
+    const results = await Promise.allSettled(
+      ids.map(async (id) => {
+        const media = assetsSchema.parse(
+          await this.request(region, `/data/wow/media/recipe/${id}`, 'static'),
+        );
+        const icon = trustedAsset(
+          media.assets.find((asset) => asset.key === 'icon')?.value,
+        );
+        if (icon) icons[id] = icon;
+      }),
+    );
+    // A missing recipe is normal; Blizzard being down is not, and an empty
+    // answer would be cached as if it were true.
+    const failure = results.find(
+      (result): result is PromiseRejectedResult =>
+        result.status === 'rejected' &&
+        !(result.reason instanceof AppError && result.reason.status === 404),
+    );
+    if (failure && Object.keys(icons).length === 0) throw failure.reason;
+    return icons;
   }
 
   /** Every talent tree of a class, laid out as in game. Static per patch. */
@@ -944,9 +978,6 @@ export class BlizzardClient {
     warnings.push(
       'Learned spells and spell ranks are not exposed by the Blizzard API.',
     );
-    warnings.push(
-      'Secondary professions (cooking, fishing, first aid) are not returned by the professions endpoint.',
-    );
 
     const appearanceItems =
       appearanceResult.status === 'fulfilled'
@@ -1071,12 +1102,25 @@ export class BlizzardClient {
         });
       }
     }
-    const professions: Profession[] = [];
-    if (professionsResult.status === 'fulfilled') {
-      for (const entry of professionsResult.value.primaries) {
-        professions.push({
+    const professionEntries =
+      professionsResult.status === 'fulfilled'
+        ? [
+            ...professionsResult.value.primaries.map((entry) => ({
+              entry,
+              kind: 'primary' as const,
+            })),
+            ...professionsResult.value.secondaries.map((entry) => ({
+              entry,
+              kind: 'secondary' as const,
+            })),
+          ]
+        : [];
+    const professions: Profession[] = await Promise.all(
+      professionEntries.map(async ({ entry, kind }) => ({
           id: entry.profession.id ?? null,
           name: entry.profession.name ?? 'Profession',
+          kind,
+          icon: await this.mediaIcon(region, 'profession', entry.profession.id),
           tiers: entry.tiers.map((tier) => ({
             name: tier.tier?.name ?? entry.profession.name ?? 'Tier',
             level: tier.skill_points ?? 0,
@@ -1086,9 +1130,8 @@ export class BlizzardClient {
               name: recipe.name ?? 'Recipe',
             })),
           })),
-        });
-      }
-    }
+      })),
+    );
 
     let specialization: Specialization | null = null;
     if (specializationsResult.status === 'fulfilled') {

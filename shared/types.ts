@@ -37,6 +37,8 @@ export interface ProfessionTier {
 export interface Profession {
   id: number | null;
   name: string;
+  kind: 'primary' | 'secondary';
+  icon?: string;
   tiers: ProfessionTier[];
 }
 
