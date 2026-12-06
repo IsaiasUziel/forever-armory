@@ -4,6 +4,7 @@ import { REGIONS } from '../../shared/character-path';
 import type { Region } from '../../shared/types';
 import { gameText, useI18n } from '../i18n';
 import { recentKey, type RecentEntry } from '../lib/storage';
+import { useTopSearches } from '../lib/use-top-searches';
 
 export interface LookupTarget {
   region: Region;
@@ -36,6 +37,7 @@ export function LookupForm({
   const [region, setRegion] = useState<Region>(initial?.region ?? 'us');
   const [name, setName] = useState(initial?.name ?? '');
   const [surname, setSurname] = useState(initial?.surname ?? '');
+  const top = useTopSearches();
 
   // A recent character or a shared link fills the form too.
   useEffect(() => {
@@ -141,6 +143,49 @@ export function LookupForm({
             {t.lookup.clear}
           </button>
         </div>
+      )}
+      {top.length > 0 && (
+        <section className="top-searches" aria-labelledby="top-searches-title">
+          <h2 id="top-searches-title" className="recent-label">
+            {t.lookup.top}
+          </h2>
+          <ol>
+            {top.map((entry) => {
+              const full = `${entry.name} ${entry.surname}`;
+              return (
+                <li key={`${entry.region}-${entry.name}-${entry.surname}`}>
+                  <button
+                    className="top-open"
+                    onClick={() => onLookup(entry)}
+                    disabled={searching}
+                    aria-label={`${t.lookup.open(full)}, ${t.lookup.searchCount(entry.searches)}`}
+                  >
+                    <span className="top-avatar" aria-hidden="true">
+                      {entry.avatar && (
+                        <img src={entry.avatar} alt="" width={32} height={32} loading="lazy" />
+                      )}
+                    </span>
+                    <span className="top-name">
+                      <span
+                        className="class-text"
+                        data-class={entry.className.toLowerCase()}
+                      >
+                        {full}
+                      </span>
+                      <small>
+                        {entry.region.toUpperCase()} · {entry.level}{' '}
+                        {gameText(t.game, entry.className)}
+                      </small>
+                    </span>
+                    <span className="top-count" aria-hidden="true">
+                      {entry.searches}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
       )}
     </section>
   );

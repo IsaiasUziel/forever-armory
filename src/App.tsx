@@ -111,6 +111,19 @@ function ShareButton({ character }: { character: Character }) {
   );
 }
 
+/** Counts a lookup towards the most searched list. Best effort. */
+function countSearch(character: Character) {
+  void request('/api/searches', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      region: character.region,
+      name: character.name,
+      surname: character.surname,
+    }),
+  }).catch(() => undefined);
+}
+
 function Welcome({ searching }: { searching: boolean }) {
   const { t } = useI18n();
   if (searching)
@@ -165,7 +178,7 @@ export default function App() {
 
   async function lookup(
     next: LookupTarget,
-    { nextTab = 'character' as Tab, replace = false } = {},
+    { nextTab = 'character' as Tab, replace = false, count = true } = {},
   ) {
     searchAbort.current?.abort();
     const controller = new AbortController();
@@ -184,6 +197,7 @@ export default function App() {
       );
       setCharacter(data);
       setPlan(readPlan(data));
+      if (count) countSearch(data);
       setSearchOpen(false);
       const entry: RecentEntry = {
         region: data.region,
@@ -241,7 +255,8 @@ export default function App() {
       const [last] = readRecent();
       // The bare address resumes the last character.
       if (parseCharacterPath(window.location.pathname)) follow.current();
-      else if (last) void lookup(last, { replace: true });
+      // Resuming is not a search, so it does not count towards the top list.
+      else if (last) void lookup(last, { replace: true, count: false });
     }
     const onMove = () => follow.current();
     window.addEventListener('popstate', onMove);

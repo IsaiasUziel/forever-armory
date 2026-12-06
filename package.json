@@ -13,6 +13,8 @@
     "dev:web": "bun --bun vite --host 127.0.0.1",
     "typecheck": "bun --bun tsrs --noEmit",
     "build": "bun run typecheck && bun --bun vite build",
+    "build:vercel": "if [ \"$VERCEL_ENV\" = production ] && [ -n \"$CONVEX_DEPLOY_KEY\" ]; then convex deploy --cmd \"bun run build\"; else bun run build; fi",
+    "convex:dev": "convex dev",
     "start": "bun server/index.ts",
     "test": "bun test server",
     "catalog:spells": "bun scripts/generate-spell-catalog.ts"
@@ -22,6 +24,7 @@
     "@tanstack/ai-openrouter": "1.1.2",
     "@vercel/analytics": "^2.0.1",
     "@vercel/functions": "^3.12.1",
+    "convex": "^1.51.1",
     "express": "^5.1.0",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",

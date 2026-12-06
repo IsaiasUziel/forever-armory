@@ -207,6 +207,8 @@ export class GuideService {
   constructor(
     private store?: SharedStore,
     private generator: typeof generateGuide = generateGuide,
+    /** How long the shared store keeps a plan. */
+    private storeTtlSeconds = GUIDE_TTL_SECONDS,
   ) {}
 
   async generate(
@@ -229,7 +231,7 @@ export class GuideService {
       await beforeModelCall();
       const guide = await this.generator(input, character, key, model);
       await this.store
-        ?.set(cacheKey, guide, GUIDE_TTL_SECONDS)
+        ?.set(cacheKey, guide, this.storeTtlSeconds)
         .catch(() => undefined);
       return guide;
     })();

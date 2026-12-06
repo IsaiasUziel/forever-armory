@@ -3,7 +3,7 @@
   "framework": "vite",
   "bunVersion": "1.4.x",
   "installCommand": "bun install --frozen-lockfile",
-  "buildCommand": "bun run build",
+  "buildCommand": "bun run build:vercel",
   "outputDirectory": "dist",
   "functions": {
     "api/index.ts": {

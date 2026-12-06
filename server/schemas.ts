@@ -11,6 +11,7 @@ export const lookupSchema = z.object({
   name,
   surname: name,
 });
+export const searchRecordSchema = lookupSchema;
 export const spellQuerySchema = z.object({
   region: z.enum(['us', 'eu', 'kr', 'tw']),
   class: z.string().trim().min(3).max(30),

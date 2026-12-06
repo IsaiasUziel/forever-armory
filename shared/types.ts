@@ -194,6 +194,19 @@ export interface GuideAction {
   sourceIds: string[];
 }
 
+/** A row of the most searched characters. */
+export interface TopSearch {
+  region: Region;
+  name: string;
+  surname: string;
+  level: number;
+  className: string;
+  race: string;
+  faction: string;
+  avatar?: string;
+  searches: number;
+}
+
 export interface Guide {
   summary: string;
   actions: GuideAction[];

@@ -176,6 +176,10 @@ test('an unchanged plan is reused and changed input is not', async () => {
   assert.equal(charged, 1);
   await service.generate(input, { ...character, level: 18 }, 'k', 'm', charge);
   assert.equal(generated, 2);
+  const ttls: number[] = [];
+  const lasting = { get: async () => undefined, set: async (_k: string, _v: unknown, ttl: number) => void ttls.push(ttl) };
+  await new GuideService(lasting, generator, 2592000).generate(input, character, 'k', 'm', charge);
+  assert.deepEqual(ttls, [2592000]);
 });
 
 test('a limit reports what is left and says which limit was hit', async () => {

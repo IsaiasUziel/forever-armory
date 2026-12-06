@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import type { ZodType } from 'zod';
 import { BlizzardClient } from './blizzard';
 import { AppError } from './errors';
-import { GuideService } from './guide';
+import { GuideService, generateGuide } from './guide';
 import { linkPreview, parseCharacterPath, wantsLinkPreview } from './link-preview';
 import {
   RateLimiter,
@@ -14,10 +14,12 @@ import {
   rateLimit,
   type LimitRule,
 } from './rate-limit';
+import { convexPersistence, type Persistence } from './persistence';
 import { runtimeStore } from './shared-store';
 import {
   guideRequestSchema,
   lookupSchema,
+  searchRecordSchema,
   spellQuerySchema,
   recipeIconQuerySchema,
   talentTreeQuerySchema,
@@ -44,6 +46,18 @@ function parseInput<T>(schema: ZodType<T>, value: unknown): T {
   );
 }
 
+const GUIDE_STORE_TTL_SECONDS = 30 * 86400;
+
+/** Only the armory's own pages may spend its budgets or move its counts. */
+function rejectCrossSite(site: string | string[] | undefined) {
+  if (site && site !== 'same-origin' && site !== 'none')
+    throw new AppError(
+      403,
+      'CROSS_SITE',
+      'This request can only come from the armory itself.',
+    );
+}
+
 function positiveInt(value: string | undefined, fallback: number): number {
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
@@ -56,11 +70,16 @@ export function createApp(
     clientSecret: env.BLIZZARD_CLIENT_SECRET,
   }),
   store = runtimeStore(env),
+  persistence: Persistence | undefined = convexPersistence(env),
 ) {
   const app = express();
   const model = env.OPENROUTER_MODEL || 'openai/gpt-4.1-mini';
   const limiter = new RateLimiter(store);
-  const guides = new GuideService(store);
+  // With lasting storage a plan is reused for a month: the key changes as soon
+  // as anything it was built from changes.
+  const guides = persistence
+    ? new GuideService(persistence.guides, generateGuide, GUIDE_STORE_TTL_SECONDS)
+    : new GuideService(store);
   const limit = (...rules: LimitRule[]) => rateLimit(limiter, env, ...rules);
   const guideDailyLimit: LimitRule = {
     name: 'guide-global-day',
@@ -125,6 +144,11 @@ export function createApp(
         query.name,
         query.surname,
       );
+      // Awaited so a search recorded right after this answer finds the
+      // character; a failure only costs the top list one entry.
+      await persistence
+        ?.saveCharacter(character)
+        .catch(() => console.warn('could not store character'));
       // Profiles only change on logout. Repeats are answered by the CDN
       // without reaching this function, its limits, or Blizzard.
       res.setHeader(
@@ -132,6 +156,42 @@ export function createApp(
         'public, max-age=0, s-maxage=60, stale-while-revalidate=60',
       );
       res.json(character);
+    },
+  );
+  const searchBody = express.json({ limit: '1kb' });
+  app.post(
+    '/api/searches',
+    limit(perClient('searches', 20, 60)),
+    searchBody,
+    async (req, res) => {
+      rejectCrossSite(req.headers['sec-fetch-site']);
+      const target = parseInput(searchRecordSchema, req.body);
+      const counted = persistence
+        ? await persistence
+            .recordSearch(target, clientKey(req, env))
+            .catch(() => {
+              console.warn('could not record search');
+              return false;
+            })
+        : false;
+      res.status(202).json({ counted });
+    },
+  );
+  app.get(
+    '/api/top-searches',
+    limit(perClient('top-searches', 60, 60)),
+    async (_req, res) => {
+      if (!persistence) {
+        res.json({ characters: [] });
+        return;
+      }
+      const characters = await persistence.topSearches();
+      // The list moves slowly; the CDN answers nearly every visit.
+      res.setHeader(
+        'Cache-Control',
+        'public, max-age=30, s-maxage=60, stale-while-revalidate=300',
+      );
+      res.json({ characters });
     },
   );
   app.get('/api/spells', limit(perClient('spells', 60, 60)), async (req, res) => {
@@ -191,13 +251,7 @@ export function createApp(
     limit(perClient('guide-attempts', 30, 60)),
     guideBody,
     async (req, res) => {
-      const site = req.headers['sec-fetch-site'];
-      if (site && site !== 'same-origin' && site !== 'none')
-        throw new AppError(
-          403,
-          'CROSS_SITE',
-          'Plans can only be requested from the armory itself.',
-        );
+      rejectCrossSite(req.headers['sec-fetch-site']);
       const input = parseInput(guideRequestSchema, req.body);
       if (activeGuides >= 2)
         throw new AppError(

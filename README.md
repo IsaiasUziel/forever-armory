@@ -16,7 +16,9 @@ Open **http://127.0.0.1:5173**. The app starts empty: it needs a character looku
 
 For live lookup, set `BLIZZARD_CLIENT_ID` and `BLIZZARD_CLIENT_SECRET` in `.env`. Create an application at the [Battle.net developer portal](https://develop.battle.net/access/clients). For live plans, also set `OPENROUTER_API_KEY`; optionally change `OPENROUTER_MODEL`. Restart the app after editing `.env`.
 
-1. Enter its region, first name, and surname, or pick a recent search. Every character and tab has its own address, such as `/us/name-surname/guide`.
+The most searched list and stored plans need Convex. Without it the armory works the same, with an empty list and plans kept for 30 minutes. To use it, run `bunx convex dev --once`, which creates a dev deployment and writes `CONVEX_DEPLOYMENT` to `.env.local`. Then add `CONVEX_URL` (the deployment's `.convex.cloud` address) and a random `ARMORY_SERVER_SECRET` to `.env.local`, and set the same secret on the deployment with `bunx convex env set ARMORY_SERVER_SECRET <secret>`.
+
+1. Enter its region, first name, and surname, or pick a recent or most searched character. Every character and tab has its own address, such as `/us/name-surname/guide`.
 2. **Character**: the official render over the leading talent tree's art, gear with the game's empty-slot icons, attributes, a specialization summary, and an optional 3D view that loads only on request. In 3D, drag to rotate, right-drag (or Ctrl/Shift-drag, or two fingers) to move, and scroll or pinch to zoom towards the pointer; **Focus on the face** frames the head.
 3. **Talents**: the class's three trees as laid out in game, with the character's ranks, prerequisite arrows, and, when points are unspent, the talents that can take one now. Hover or tap a talent for its current and next rank.
 4. **Guide**: choose a goal and **Build my plan**. **Refine my plan** is optional: a question, current zone, gold, and the spell ranks you have learned, grouped as Core, Situational, and Can wait. Without a single leading talent branch no build guidance is shown. Plans are saved in the browser with their ticked steps. **Coming up** lists core ranks that unlock in the next six levels.
@@ -24,7 +26,12 @@ For live lookup, set `BLIZZARD_CLIENT_ID` and `BLIZZARD_CLIENT_SECRET` in `.env`
 
 The interface and the plans are available in English and Spanish. In-game names stay in English because Blizzard data, the spell catalog, and the policies all match on it.
 
-Credentials stay on the Bun server. Bun loads `.env` automatically. Live guides send the fetched character data and the context you enter to the configured OpenRouter model. This MVP stores no account, character, or conversation database; recent searches, spell selections, saved plans, and the language live only in the browser's `localStorage`. It supports public character lookup; Battle.net account sign-in and listing your account's characters are not implemented.
+Credentials stay on the Bun server. Bun loads `.env` automatically. Live guides send the fetched character data and the context you enter to the configured OpenRouter model. With Convex configured, the server stores:
+- the public profile line of each character it finds (name, region, level, class, race, faction, avatar) and how many people searched for it;
+- for each search, a salted hash of the visitor, character, and day, so a visitor counts once a day; these are deleted after two days;
+- generated plans for 30 days, under a hash of the full request, to answer an identical request without a new model call.
+
+Opening the armory on the last character you viewed is not counted. Only the server can write to Convex, with a shared secret, and made-up names never reach the list because a character must first be found on Blizzard. Recent searches, spell selections, saved plans, and the language still live only in the browser's `localStorage`. It supports public character lookup; Battle.net account sign-in and listing your account's characters are not implemented.
 
 ## What is real, and what needs validation
 
@@ -72,21 +79,22 @@ The production server serves `dist/` and the API at **http://127.0.0.1:3001**. B
 
 ## Deployment
 
-Vercel serves `dist/` from its CDN and runs `api/index.ts` (the same Express app) as one Bun function. Settings live in `vercel.json`; `BLIZZARD_CLIENT_ID`, `BLIZZARD_CLIENT_SECRET`, and `OPENROUTER_API_KEY` are sensitive production variables. Deploy with `vercel deploy --prod`. `includeFiles` ships `@openrouter/sdk` explicitly because Vercel's file tracing misses its subpath imports.
+Vercel serves `dist/` from its CDN and runs `api/index.ts` (the same Express app) as one Bun function. Settings live in `vercel.json`; `BLIZZARD_CLIENT_ID`, `BLIZZARD_CLIENT_SECRET`, and `OPENROUTER_API_KEY` are sensitive production variables, as are `CONVEX_URL` and `ARMORY_SERVER_SECRET` when Convex is used. Production builds (`build:vercel`) also push the functions in `convex/` to the production Convex deployment, using a deploy key in `CONVEX_DEPLOY_KEY`. Previews have no Convex variables, so they run without the list and without stored plans. Deploy with `vercel deploy --prod`. `includeFiles` ships `@openrouter/sdk` explicitly because Vercel's file tracing misses its subpath imports.
 
 Traffic limits, from the outside in:
 
 | Layer | Limit |
 | --- | --- |
 | Vercel WAF, all `/api/*` | 300 requests per minute per IP. Configured in the project firewall, not in this repo. |
-| CDN cache | Characters 60 s, spells and viewer assets 1 day, status 5 min. Hits never reach the function. |
+| CDN cache | Characters and the most searched list 60 s, spells and viewer assets 1 day, status 5 min. Hits never reach the function. |
 | Character lookup | 20 per minute and 200 per hour per client; 600 per hour for everyone |
 | AI plans | 4 per 10 minutes and 15 per day per client; 150 new plans per day for everyone (`GUIDE_DAILY_LIMIT`); 2 at a time per instance |
-| Spells, status | 60 per minute per client |
+| Spells, status, most searched | 60 per minute per client |
+| Counting a search | 20 per minute per client; once per character a day |
 | Viewer assets | 600 per minute per client |
 | Link previews | 30 per minute per client |
 
-Identical plan requests are reused for 30 minutes and do not spend the daily budget. Function-level counters combine an exact in-process count with Vercel Runtime Cache, which has no atomic increment and can evict entries: treat them as strong best effort, and keep a credit limit on the OpenRouter key as the hard spending cap. Client addresses are stored only as salted hashes, with IPv6 grouped by /64.
+Identical plan requests are reused for 30 minutes (30 days with Convex) and do not spend the daily budget. Function-level counters combine an exact in-process count with Vercel Runtime Cache, which has no atomic increment and can evict entries: treat them as strong best effort, and keep a credit limit on the OpenRouter key as the hard spending cap. Client addresses are stored only as salted hashes, with IPv6 grouped by /64.
 
 ## Tests
 
@@ -102,6 +110,7 @@ Tests cover Forever paths/namespaces, OAuth refresh/cache, partial endpoint fail
 - `server/guide.ts`: grounded prompt, TanStack AI/OpenRouter, output validation.
 - `server/app.ts`: API routes, request limits, errors, production files.
 - `server/rate-limit.ts`, `server/shared-store.ts`: rate limiter and its Vercel Runtime Cache store.
+- `server/persistence.ts`, `convex/`: lasting storage for the most searched list and plans. Only the server calls these functions.
 - `api/index.ts`, `vercel.json`: Vercel entrypoint, routing, and security headers.
 - `shared/`: client/server contracts, displayed reference sources, and the generated spell catalog.
 - `shared/training-policies.ts`, `shared/trainers.ts`: per-branch priorities and trainer references, as data.

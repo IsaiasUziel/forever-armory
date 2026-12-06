@@ -40,3 +40,14 @@ export function characterPath(
   const slug = `${character.name}-${character.surname}`.normalize('NFC').toLowerCase();
   return `/${character.region}/${encodeURIComponent(slug)}${tab === 'character' ? '' : `/${tab}`}`;
 }
+
+/** One character's identity, the same however its name was typed. */
+export function characterKey(character: {
+  region: Region;
+  name: string;
+  surname: string;
+}): string {
+  return `${character.region}/${character.name}-${character.surname}`
+    .normalize('NFC')
+    .toLowerCase();
+}
