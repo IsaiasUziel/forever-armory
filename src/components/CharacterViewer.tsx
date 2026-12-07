@@ -14,6 +14,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import type { Character } from '../../shared/types';
+import { hasViewerModel } from '../../shared/model-viewer';
 import { useI18n } from '../i18n';
 import { useRenderBounds } from '../lib/render-bounds';
 
@@ -186,16 +187,18 @@ export function CharacterViewer({ character }: { character: Character }) {
           <>
             {state === 'error' && <p role="status">{t.viewer.failed}</p>}
             {!showRender && state !== 'error' && <p>{t.viewer.noRender}</p>}
-            <button
-              className="button quiet"
-              onClick={() => {
-                setAttempt((value) => value + 1);
-                setState('loading');
-              }}
-            >
-              <Box size={16} />
-              {state === 'error' ? t.viewer.retry : t.viewer.load}
-            </button>
+            {hasViewerModel(character.raceId) && (
+              <button
+                className="button quiet"
+                onClick={() => {
+                  setAttempt((value) => value + 1);
+                  setState('loading');
+                }}
+              >
+                <Box size={16} />
+                {state === 'error' ? t.viewer.retry : t.viewer.load}
+              </button>
+            )}
           </>
         )}
       </div>

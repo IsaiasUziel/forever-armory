@@ -176,6 +176,8 @@ export interface Character {
     eyeColor?: number;
     mustache?: number;
     eyebrows?: number;
+    /** Every chosen option, including race-specific ones like eye glow. */
+    choices?: number[];
   };
   source: 'blizzard';
   fetchedAt: string;

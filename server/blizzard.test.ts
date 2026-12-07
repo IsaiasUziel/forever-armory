@@ -335,6 +335,7 @@ test('Blizzard calls use server authorization, Forever namespaces, and realmless
   assert.equal(character.equipment[0].displayId, 19645);
   assert.equal(character.equipment[0].modelSlot, 21);
   assert.equal(character.appearance.hairColor, 597);
+  assert.deepEqual(character.appearance.choices, [597]);
   assert.equal(character.professions[0].name, 'Mining');
   assert.equal(character.professions[0].tiers[0].level, 59);
   assert.equal(character.professions[0].tiers[0].recipes[0].name, 'Smelt Copper');
@@ -509,6 +510,12 @@ test('retail static data fills display IDs only when the item icon confirms iden
     undefined,
     'an icon mismatch must never borrow a retail model for a Forever-only item',
   );
+  assert.equal(
+    cloak?.modelMissing,
+    true,
+    'a visible piece with no model anywhere must be disclosed',
+  );
+  assert.equal(legs?.modelMissing, undefined);
   assert.ok(
     !seen.some(
       (url) =>

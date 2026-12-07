@@ -51,19 +51,9 @@
       }
 
       // The appearance endpoint reports customization choice IDs, not display
-      // order indices. Build the viewer options by matching those IDs against
-      // the viewer's own choice table so eyes, beard and hair match the game.
-      const appearanceKeys = {
-        'Skin Color': 'skin',
-        Face: 'face',
-        'Hair Style': 'hairStyle',
-        'Hair Color': 'hairColor',
-        'Facial Hair': 'facialStyle',
-        Beard: 'facialStyle',
-        'Eye Color': 'eyeColor',
-        Mustache: 'mustache',
-        Eyebrows: 'eyebrows',
-      };
+      // order indices. Each ID belongs to exactly one option in the viewer's
+      // table, so options are found by choice ID rather than by name: names
+      // differ per race (Undead "Eye Glow", Troll "Tusks") and would be missed.
       async function customizationOptions(character, raceGender) {
         const response = await fetch(
           `${window.CONTENT_PATH}meta/charactercustomization/${raceGender}.json`,
@@ -72,16 +62,16 @@
         const payload = await response.json();
         const root = payload.data ?? payload;
         const selected = character.appearance ?? {};
-        const seen = new Set();
+        const chosen =
+          selected.choices ??
+          Object.values(selected).filter((value) => typeof value === 'number');
         const options = [];
-        for (const [name, key] of Object.entries(appearanceKeys)) {
-          const part = root.Options?.find((entry) => entry.Name === name);
-          if (!part || seen.has(part.Id)) continue;
-          seen.add(part.Id);
-          const choice =
-            part.Choices.find((entry) => entry.Id === selected[key]) ??
-            part.Choices[0];
-          if (choice) options.push({ optionId: part.Id, choiceId: choice.Id });
+        for (const choiceId of chosen) {
+          const part = root.Options?.find((entry) =>
+            entry.Choices.some((choice) => choice.Id === choiceId),
+          );
+          if (part && !options.some((entry) => entry.optionId === part.Id))
+            options.push({ optionId: part.Id, choiceId });
         }
         return options;
       }

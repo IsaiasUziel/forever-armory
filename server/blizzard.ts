@@ -806,7 +806,9 @@ export class BlizzardClient {
         appearanceId,
         undefined,
       );
-      return alternative ?? {};
+      // Pieces that exist only in Forever have no model in any catalog. The
+      // viewer leaves them off, so the card names them instead.
+      return alternative ?? (slots.length ? { modelMissing: true } : {});
     }
     if (!slots.length) return { displayId };
 
@@ -1085,7 +1087,10 @@ export class BlizzardClient {
         ? (appearanceResult.value.items ?? [])
         : [];
     const appearance: Character['appearance'] = {};
-    const customizationKeys: Record<string, keyof Character['appearance']> = {
+    const customizationKeys: Record<
+      string,
+      Exclude<keyof Character['appearance'], 'choices'>
+    > = {
       'Skin Color': 'skin',
       Face: 'face',
       'Hair Style': 'hairStyle',
@@ -1101,6 +1106,9 @@ export class BlizzardClient {
         const key = customizationKeys[customization.option.name ?? ''];
         if (key) appearance[key] = customization.choice.id;
       }
+      appearance.choices = (appearanceResult.value.customizations ?? []).map(
+        (customization) => customization.choice.id,
+      );
     }
     const equipment: EquipmentItem[] = await Promise.all(
       (equipmentResult.status === 'fulfilled'
