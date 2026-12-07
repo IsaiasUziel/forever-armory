@@ -31,7 +31,7 @@ Credentials stay on the Bun server. Bun loads `.env` automatically. Live guides 
 - for each search, a salted hash of the visitor, character, and day, so a visitor counts once a day; these are deleted after two days;
 - generated plans for 30 days, under a hash of the full request, to answer an identical request without a new model call.
 
-Opening the armory on the last character you viewed is not counted. Only the server can write to Convex, with a shared secret, and made-up names never reach the list because a character must first be found on Blizzard. Recent searches, spell selections, saved plans, and the language still live only in the browser's `localStorage`. It supports public character lookup; Battle.net account sign-in and listing your account's characters are not implemented.
+The list on the landing page comes through the CDN and can trail by up to a minute; whoever just searched sees the live list. Only the server can write to Convex, with a shared secret, and made-up names never reach the list because a character must first be found on Blizzard. Recent searches, spell selections, saved plans, and the language still live only in the browser's `localStorage`. It supports public character lookup; Battle.net account sign-in and listing your account's characters are not implemented.
 
 ## What is real, and what needs validation
 

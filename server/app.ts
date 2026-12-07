@@ -174,7 +174,12 @@ export function createApp(
               return false;
             })
         : false;
-      res.status(202).json({ counted });
+      // The public list sits in the CDN for up to a minute. The searcher gets
+      // the live one, so a search they just made shows on their way back.
+      const characters = persistence
+        ? await persistence.topSearches().catch(() => undefined)
+        : undefined;
+      res.status(202).json({ counted, ...(characters ? { characters } : {}) });
     },
   );
   app.get(
@@ -186,10 +191,14 @@ export function createApp(
         return;
       }
       const characters = await persistence.topSearches();
-      // The list moves slowly; the CDN answers nearly every visit.
+      // The CDN answers nearly every visit and never serves a copy older than
+      // a minute, which is how long the page trusts the live list a search
+      // returned (see use-top-searches). Browsers must not keep a copy: they
+      // honour stale-while-revalidate too and would show the old list once.
+      res.setHeader('Cache-Control', 'no-cache');
       res.setHeader(
-        'Cache-Control',
-        'public, max-age=30, s-maxage=60, stale-while-revalidate=300',
+        'Vercel-CDN-Cache-Control',
+        'max-age=30, stale-while-revalidate=30',
       );
       res.json({ characters });
     },

@@ -22,7 +22,7 @@ import {
   TABS,
   type Tab,
 } from '../shared/character-path';
-import type { AppStatus, Character, Language } from '../shared/types';
+import type { AppStatus, Character, Language, TopSearch } from '../shared/types';
 import { CharacterTab } from './components/CharacterTab';
 import { GuideTab } from './components/GuideTab';
 import { Link, navigate, NAVIGATE_EVENT } from './components/Link';
@@ -33,6 +33,7 @@ import { QuestsTab } from './components/QuestsTab';
 import { TalentsTab } from './components/TalentsTab';
 import { errorText, gameText, identityText, useI18n } from './i18n';
 import { request } from './lib/api';
+import { publishTopSearches } from './lib/use-top-searches';
 import {
   characterKey,
   readPlan,
@@ -113,7 +114,7 @@ function ShareButton({ character }: { character: Character }) {
 
 /** Counts a lookup towards the most searched list. Best effort. */
 function countSearch(character: Character) {
-  void request('/api/searches', {
+  void request<{ counted: boolean; characters?: TopSearch[] }>('/api/searches', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -121,7 +122,11 @@ function countSearch(character: Character) {
       name: character.name,
       surname: character.surname,
     }),
-  }).catch(() => undefined);
+  })
+    .then(({ data }) => {
+      if (data.characters) publishTopSearches(data.characters);
+    })
+    .catch(() => undefined);
 }
 
 function Welcome({ searching }: { searching: boolean }) {
@@ -178,7 +183,7 @@ export default function App() {
 
   async function lookup(
     next: LookupTarget,
-    { nextTab = 'character' as Tab, replace = false, count = true } = {},
+    { nextTab = 'character' as Tab, replace = false } = {},
   ) {
     searchAbort.current?.abort();
     const controller = new AbortController();
@@ -197,7 +202,7 @@ export default function App() {
       );
       setCharacter(data);
       setPlan(readPlan(data));
-      if (count) countSearch(data);
+      countSearch(data);
       setSearchOpen(false);
       const entry: RecentEntry = {
         region: data.region,
@@ -252,11 +257,8 @@ export default function App() {
       request<AppStatus>('/api/status')
         .then(({ data }) => setStatus(data))
         .catch(() => setStatus(null));
-      const [last] = readRecent();
-      // The bare address resumes the last character.
+      // The bare address is the landing page; recent characters sit there.
       if (parseCharacterPath(window.location.pathname)) follow.current();
-      // Resuming is not a search, so it does not count towards the top list.
-      else if (last) void lookup(last, { replace: true, count: false });
     }
     const onMove = () => follow.current();
     window.addEventListener('popstate', onMove);

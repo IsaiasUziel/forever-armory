@@ -100,7 +100,10 @@ test('a looked-up character is stored and counted once per visitor', async () =>
   const { persistence, saved } = memoryPersistence();
   await withServer(createApp({}, blizzard, undefined, persistence), async (base) => {
     const target = { region: 'eu', name: 'sönna', surname: 'vuorioinen' };
-    assert.deepEqual(await (await post(base, target)).json(), { counted: false });
+    assert.deepEqual(await (await post(base, target)).json(), {
+      counted: false,
+      characters: [],
+    });
     const lookup = await fetch(
       `${base}/api/character?region=eu&name=S%C3%B6nna&surname=Vuorioinen`,
     );
@@ -108,10 +111,17 @@ test('a looked-up character is stored and counted once per visitor', async () =>
     assert.equal(saved.size, 1);
     const first = await post(base, target);
     assert.equal(first.status, 202);
-    assert.deepEqual(await first.json(), { counted: true });
-    assert.deepEqual(await (await post(base, target)).json(), { counted: false });
+    const counted = await first.json();
+    assert.equal(counted.counted, true);
+    // The searcher gets the live list, with this search already in it.
+    assert.equal(counted.characters[0].searches, 1);
+    assert.equal((await (await post(base, target)).json()).counted, false);
     const top = await fetch(`${base}/api/top-searches`);
-    assert.match(top.headers.get('cache-control') ?? '', /s-maxage=60/);
+    assert.equal(top.headers.get('cache-control'), 'no-cache');
+    assert.match(
+      top.headers.get('vercel-cdn-cache-control') ?? '',
+      /max-age=30, stale-while-revalidate=30/,
+    );
     const { characters } = await top.json();
     assert.equal(characters.length, 1);
     assert.equal(characters[0].searches, 1);
