@@ -216,6 +216,7 @@ export interface GuideAction {
     | 'character-data'
     | 'needs-verification';
   sourceIds: string[];
+  computed?: boolean;
 }
 
 /** A row of the most searched characters. */

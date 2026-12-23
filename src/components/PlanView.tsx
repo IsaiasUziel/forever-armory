@@ -149,6 +149,7 @@ export function PlanView({
                   )}
                   <p className="action-evidence">
                     <span>{t.guide.evidence[action.evidence]}</span>
+                    {action.computed && <span>{t.guide.computed}</span>}
                     {sources.map((source) => (
                       <a
                         className="text-link"
@@ -199,6 +200,9 @@ export function PlanView({
           ))}
         </ul>
       </details>
+      {guide.actions.some((action) => action.computed) && (
+        <p className="hint">{t.guide.computedTrust}</p>
+      )}
       <p className="hint">{t.guide.trust}</p>
     </article>
   );

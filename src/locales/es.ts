@@ -1,3 +1,4 @@
+import { slotNames } from '../../shared/slot-names';
 import type { Messages } from './en';
 
 export const es: Messages = {
@@ -282,6 +283,9 @@ export const es: Messages = {
     nextStep: 'Siguiente paso',
     missing: '¿Qué haría más preciso este plan?',
     sources: 'Fuentes',
+    computed: 'Calculado por la app',
+    computedTrust:
+      'La app calcula los pasos marcados con tu perfil y los artículos de Blizzard. La IA los ordena, explica el porqué y escribe el resto.',
     trust:
       'Escrito por IA a partir de tu perfil. Blizzard no publica instructores, precios ni hechizos aprendidos: confírmalos en el juego.',
   },
@@ -390,13 +394,7 @@ export const es: Messages = {
     stateReported: 'confirmado por ti',
     locked: 'Por encima de tu nivel. Puedes leer este rango, pero no elegirlo.',
   },
-  slots: {
-    HEAD: 'Cabeza', NECK: 'Cuello', SHOULDER: 'Hombros', BACK: 'Espalda', CHEST: 'Pecho',
-    SHIRT: 'Camisa', TABARD: 'Tabardo', WRIST: 'Muñecas', HANDS: 'Manos', WAIST: 'Cintura',
-    LEGS: 'Piernas', FEET: 'Pies', FINGER_1: 'Anillo 1', FINGER_2: 'Anillo 2',
-    TRINKET_1: 'Abalorio 1', TRINKET_2: 'Abalorio 2', MAIN_HAND: 'Mano derecha',
-    OFF_HAND: 'Mano izquierda', RANGED: 'A distancia',
-  },
+  slots: slotNames.es,
   stats: {
     Health: 'Salud', Mana: 'Maná', Rage: 'Ira', Energy: 'Energía', Focus: 'Enfoque',
     Power: 'Poder', Strength: 'Fuerza', Stamina: 'Aguante', Intellect: 'Intelecto',

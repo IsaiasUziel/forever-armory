@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto';
 import { chat } from '@tanstack/ai';
 import { createOpenRouterText } from '@tanstack/ai-openrouter';
-import type { Character, Guide, GuideRequest, Language } from '../shared/types';
+import type { Character, Guide, GuideAction, GuideRequest, Language } from '../shared/types';
 import { ENDGAME_REPUTATIONS, endgameReference, isMaxLevel } from '../shared/endgame';
+import { computedSteps, type ComputedStep } from '../shared/computed-steps';
 import { heaviestArmor } from '../shared/armor';
 import { guideSourcesFor } from '../shared/sources';
 import { trainersFor } from '../shared/trainers';
-import { guideOutputSchema } from './schemas';
+import { computedGuideOutputSchema, guideOutputSchema } from './schemas';
 import { AppError } from './errors';
 import type { SharedStore } from './rate-limit';
 import { spellCatalogFor } from '../shared/spell-catalog';
@@ -39,7 +40,9 @@ endgameReference.raids, onyxiaChain, nextPvpRankReward and battleground were pub
 onyxiaAttunement is read from the completed quests and the quest log: when it is not unknown, name its next quest and place exactly as given. done means the attunement quests are finished, not that the amulet is in the bags. unknown means the state could not be read, never that it is missing. Onyxia's Lair is the only raid with a published attunement; say nothing about hidden requirements for the others.
 endgameReference.gear is computed from the equipped items and is character-data: unenchanted lists slots without any enchantment, upgradeFirst lists items below rare quality. Name the affected slots. Never invent an item to replace them, its drop source, an enchantment name, or its materials.
 Reputations and PvP rank under character.endgame are character-data; null means unknown.
-For the raids goal, order the plan as: missing preparation first, then attunement, then the smallest raid the character can already enter. Never claim the character is ready for a raid.`;
+computedSteps are finished steps the application worked out. Include each one exactly once as an action with its id in computedStepId, choose its priority, and write its reason: why it helps this class, build, and goal, without repeating slots, counts, quest names, or places. The application replaces every other field of those actions. All other actions use computedStepId null and must cover a different subject. For the raids goal, order missing preparation first, then attunement, then the first raid. Never claim the character is ready for a raid.
+Add at most three actions of your own. Add a talents action only when unspentPoints is above zero or the player asks about talents. Call a profession finished only when its level equals its max.
+Address the player directly. Keep the summary to two sentences about what to do first; do not list the profile back. missingInformation holds only what the context really lacks: never gear, enchantments, or attunement when they are present.`;
 
 export const guidePromptFor = (language: Language, level = 0) =>
   [
@@ -50,14 +53,37 @@ export const guidePromptFor = (language: Language, level = 0) =>
 
 type GuideSubject = Pick<Character, 'class' | 'race' | 'faction'> & { level?: number };
 
+const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 };
+
+function withComputedSteps(
+  written: (GuideAction & { computedStepId?: string | null })[],
+  steps: ComputedStep[],
+): GuideAction[] {
+  const missing = new Map(steps.map((step) => [step.id as string, step]));
+  const actions = written.flatMap(({ computedStepId, ...action }) => {
+    const step = computedStepId ? missing.get(computedStepId) : undefined;
+    if (step) {
+      missing.delete(step.id);
+      return { ...step.action, priority: action.priority, reason: action.reason };
+    }
+    return computedStepId || steps.some(({ topic }) => topic.test(action.title))
+      ? []
+      : action;
+  });
+  return [...actions, ...[...missing.values()].map(({ action }) => action)].sort(
+    (a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority],
+  );
+}
+
 export function normalizeGuide(
   raw: unknown,
   model: string,
   character: GuideSubject,
   userText = '',
   language: Language = 'en',
+  steps: ComputedStep[] = [],
 ): Guide {
-  const parsed = guideOutputSchema.parse(raw);
+  const parsed = (steps.length ? computedGuideOutputSchema : guideOutputSchema).parse(raw);
   const guideSources = guideSourcesFor(character, language);
   const trainers = trainersFor(character).map((t) => t.name.toLowerCase());
   const said = userText.toLowerCase();
@@ -70,9 +96,8 @@ export function normalizeGuide(
       : null;
   };
   const ids = new Set(guideSources.map((s) => s.id));
-  return {
-    ...parsed,
-    actions: parsed.actions.map((a) => ({
+  const written = parsed.actions.map(
+    (a): GuideAction & { computedStepId?: string | null } => ({
       ...a,
       evidence:
         (a.category === 'training' && a.evidence === 'character-data') ||
@@ -81,10 +106,16 @@ export function normalizeGuide(
           ? ('needs-verification' as const)
           : a.evidence,
       trainer: knownTrainer(a.trainer),
-      // A rejected trainer's city would be just as misleading.
       location: a.trainer && !knownTrainer(a.trainer) ? null : a.location,
       sourceIds: a.sourceIds.filter((id) => ids.has(id)),
-    })),
+    }),
+  );
+  return {
+    ...parsed,
+    actions: steps.length ? withComputedSteps(written, steps) : written,
+    missingInformation: parsed.missingInformation.filter(
+      (info) => !steps.some(({ topic }) => topic.test(info)),
+    ),
     source: 'openrouter',
     model,
     generatedAt: new Date().toISOString(),
@@ -100,6 +131,7 @@ export function buildGuideContext(input: GuideRequest, character: Character) {
   );
   const reported = selections.filter((spell) => spell.source === 'player-reported');
   const suggested = selections.filter((spell) => spell.source === 'level-suggestion');
+  const steps = computedSteps(character, input.goal, input.language);
   return {
     character: {
       ...character,
@@ -130,7 +162,6 @@ export function buildGuideContext(input: GuideRequest, character: Character) {
     },
     referenceEstimates: {
       levelBasedSpellSuggestions: suggested.length ? suggested : null,
-      // Locked spells stay out so the model cannot recommend them as trainable.
       trainingPriorities: {
         ...trainingPriorities,
         spells: trainingPriorities.spells
@@ -149,6 +180,15 @@ export function buildGuideContext(input: GuideRequest, character: Character) {
       note: catalog?.note ?? 'No class spell reference is available.',
     },
     endgameReference: endgameReference(character),
+    ...(steps.length
+      ? {
+          computedSteps: steps.map(({ id, action }) => ({
+            id,
+            title: action.title,
+            nextStep: action.nextStep,
+          })),
+        }
+      : {}),
     referenceTrainers: trainersFor(character).map(({ name, city }) => ({ name, city })),
     referenceMetadata: guideSourcesFor(character),
     limitations: [
@@ -176,12 +216,12 @@ export async function generateGuide(
       'AI plans are not configured on this server.',
     );
   const context = buildGuideContext(input, character);
+  const steps = computedSteps(character, input.goal, input.language);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 45000);
   timeout.unref();
   try {
     const result = await chat({
-      // Environment model IDs can be newer than the adapter's generated catalog.
       adapter: createOpenRouterText(
         model as Parameters<typeof createOpenRouterText>[0],
         key,
@@ -189,7 +229,7 @@ export async function generateGuide(
       threadId: crypto.randomUUID(),
       systemPrompts: [guidePromptFor(input.language, character.level)],
       messages: [{ role: 'user', content: JSON.stringify(context) }],
-      outputSchema: guideOutputSchema,
+      outputSchema: steps.length ? computedGuideOutputSchema : guideOutputSchema,
       abortController: controller,
       modelOptions: { temperature: 0.2, maxCompletionTokens: 3500 },
     });
@@ -199,6 +239,7 @@ export async function generateGuide(
       character,
       `${input.question} ${input.location}`,
       input.language,
+      steps,
     );
   } catch (error) {
     console.error(

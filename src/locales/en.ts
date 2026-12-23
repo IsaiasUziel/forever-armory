@@ -1,3 +1,4 @@
+import { slotNames } from '../../shared/slot-names';
 import type { Goal } from '../../shared/types';
 
 type Table = Record<string, string>;
@@ -268,6 +269,9 @@ export const en = {
     nextStep: 'Next step',
     missing: 'What would make this plan more precise?',
     sources: 'Sources',
+    computed: 'Worked out by the app',
+    computedTrust:
+      'The app works out the marked steps from your profile and Blizzard articles. AI orders them, explains why, and writes the rest.',
     trust:
       'Written by AI from your profile. Trainers, prices and learned spells are not published by Blizzard, so confirm them in game.',
   },
@@ -350,13 +354,7 @@ export const en = {
     stateReported: 'player-reported',
     locked: 'Above your level. You can read this rank, but not select it.',
   },
-  slots: {
-    HEAD: 'Head', NECK: 'Neck', SHOULDER: 'Shoulders', BACK: 'Back', CHEST: 'Chest',
-    SHIRT: 'Shirt', TABARD: 'Tabard', WRIST: 'Wrists', HANDS: 'Hands', WAIST: 'Waist',
-    LEGS: 'Legs', FEET: 'Feet', FINGER_1: 'Ring 1', FINGER_2: 'Ring 2',
-    TRINKET_1: 'Trinket 1', TRINKET_2: 'Trinket 2', MAIN_HAND: 'Main hand',
-    OFF_HAND: 'Off hand', RANGED: 'Ranged',
-  } as Table,
+  slots: slotNames.en,
   stats: {} as Table,
   quality: {} as Table,
   warnings: {} as Table,
