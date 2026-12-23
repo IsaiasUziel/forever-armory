@@ -3,6 +3,7 @@ import { ConvexHttpClient } from 'convex/browser';
 import { api } from '../convex/_generated/api';
 import { characterKey } from '../shared/character-path';
 import type { Character, Region, TopSearch } from '../shared/types';
+import type { RecordGuideQuality } from './guide-quality';
 import type { SharedStore } from './rate-limit';
 
 const DAY_MS = 86_400_000;
@@ -18,6 +19,7 @@ export interface Persistence {
     visitor: string,
   ): Promise<boolean>;
   topSearches(): Promise<TopSearch[]>;
+  recordGuideQuality: RecordGuideQuality;
   /** Stores plans as JSON. */
   guides: SharedStore;
 }
@@ -77,6 +79,11 @@ export function convexPersistence(env: NodeJS.ProcessEnv): Persistence | undefin
           { secret, characterKey: key, visitKey, day },
           { skipQueue: true },
         ),
+      );
+    },
+    async recordGuideQuality(record) {
+      await withTimeout(
+        client.mutation(api.guideStats.record, { secret, ...record }, { skipQueue: true }),
       );
     },
     topSearches: () => withTimeout(client.query(api.searches.top, {})),

@@ -29,7 +29,8 @@ The interface and the plans are available in English and Spanish. In-game names 
 Credentials stay on the Bun server. Bun loads `.env` automatically. Live guides send the fetched character data and the context you enter to the configured OpenRouter model. With Convex configured, the server stores:
 - the public profile line of each character it finds (name, region, level, class, race, faction, avatar) and how many people searched for it;
 - for each search, a salted hash of the visitor, character, and day, so a visitor counts once a day; these are deleted after two days;
-- generated plans for 30 days, under a hash of the full request, to answer an identical request without a new model call.
+- generated plans for 30 days, under a hash of the full request, to answer an identical request without a new model call;
+- daily totals of how often a plan failed or the server had to correct the model, by model, goal, and whether the character is level 60. They hold no character, visitor, or text, and are deleted after 180 days.
 
 The list on the landing page comes through the CDN and can trail by up to a minute; whoever just searched sees the live list. Only the server can write to Convex, with a shared secret, and made-up names never reach the list because a character must first be found on Blizzard. Recent searches, spell selections, saved plans, and the language still live only in the browser's `localStorage`. It supports public character lookup; Battle.net account sign-in and listing your account's characters are not implemented.
 
@@ -99,6 +100,8 @@ Traffic limits, from the outside in:
 | Link previews | 30 per minute per client |
 
 Identical plan requests are reused for 30 minutes (30 days with Convex) and do not spend any plan allowance. Function-level counters combine an exact in-process count with Vercel Runtime Cache, which has no atomic increment and can evict entries: treat them as strong best effort, and keep a credit limit on the OpenRouter key as the hard spending cap. Client addresses are stored only as salted hashes, with IPv6 grouped by /64.
+
+To compare plan quality by model, run `bunx convex run guideStats:summary '{"days":30}' --prod`. `stepsSkipped` against `stepsExpected` shows how often the model ignored a step the app worked out; `actionsDropped` counts its own versions of those steps. Reused plans are not counted again.
 
 ## Tests
 

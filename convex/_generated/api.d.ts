@@ -11,6 +11,7 @@
 import type * as access from "../access.js";
 import type * as cleanup from "../cleanup.js";
 import type * as crons from "../crons.js";
+import type * as guideStats from "../guideStats.js";
 import type * as guides from "../guides.js";
 import type * as searches from "../searches.js";
 
@@ -24,6 +25,7 @@ declare const fullApi: ApiFromModules<{
   access: typeof access;
   cleanup: typeof cleanup;
   crons: typeof crons;
+  guideStats: typeof guideStats;
   guides: typeof guides;
   searches: typeof searches;
 }>;

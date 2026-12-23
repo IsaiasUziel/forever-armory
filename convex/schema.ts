@@ -8,6 +8,26 @@ export const region = v.union(
   v.literal('tw'),
 );
 
+export const goal = v.union(
+  v.literal('leveling'),
+  v.literal('raids'),
+  v.literal('dungeons'),
+  v.literal('pvp'),
+);
+
+export const guideCounters = {
+  delivered: v.number(),
+  failed: v.number(),
+  actionsWritten: v.number(),
+  actionsDropped: v.number(),
+  stepsExpected: v.number(),
+  stepsSkipped: v.number(),
+  evidenceCorrected: v.number(),
+  trainersRemoved: v.number(),
+  sourcesRemoved: v.number(),
+  gapsRemoved: v.number(),
+};
+
 export default defineSchema({
   // Characters the armory has found on Blizzard, with how often people
   // searched for them. Only the server writes here.
@@ -40,4 +60,11 @@ export default defineSchema({
   })
     .index('by_key', ['key'])
     .index('by_expiry', ['expiresAt']),
+  guideStats: defineTable({
+    day: v.string(),
+    model: v.string(),
+    goal,
+    maxLevel: v.boolean(),
+    ...guideCounters,
+  }).index('by_day', ['day', 'model', 'goal', 'maxLevel']),
 });
