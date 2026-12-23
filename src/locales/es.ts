@@ -309,8 +309,9 @@ export const es: Messages = {
     gearReady: 'Sin espacios vacíos, nada por debajo de raro y con encantamiento en los espacios habituales.',
     standing: 'PvP y reputaciones',
     pvp: 'Rango PvP',
-    rank: (rank, kills) =>
-      `${rank === 0 ? 'Sin rango todavía' : `Rango ${rank}`} · ${kills} muertes honorables`,
+    rank: (rank) => (rank === 0 ? 'Sin rango todavía' : `Rango ${rank}`),
+    kills: (count, formatted) =>
+      `${formatted} ${count === 1 ? 'muerte honorable' : 'muertes honorables'}`,
     reward: (rank, reward) => `el rango ${rank} desbloquea: ${reward}`,
     rewards: {
       Tabard: 'tabardo',
