@@ -43,7 +43,7 @@ export const selectedSpellSchema = z.object({
 });
 export const guideRequestSchema = z.object({
   character: lookupSchema,
-  goal: z.enum(['leveling', 'dungeons', 'pvp']),
+  goal: z.enum(['leveling', 'raids', 'dungeons', 'pvp']),
   spellRanks: z.array(selectedSpellSchema).max(60).default([]),
   location: z.string().trim().max(200),
   budgetGold: z.number().finite().min(0).max(1000000).nullable(),
@@ -64,6 +64,7 @@ export const guideOutputSchema = z.object({
         location: z.string().max(300).nullable(),
         evidence: z.enum([
           'classic-reference',
+          'blizzard-reference',
           'character-data',
           'needs-verification',
         ]),

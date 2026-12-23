@@ -1,8 +1,10 @@
+import { isMaxLevel } from '../../shared/endgame';
 import type { Goal } from '../../shared/types';
 
-export const MAX_LEVEL = 60;
+export const goalsFor = (level: number): Goal[] =>
+  isMaxLevel(level) ? ['raids', 'dungeons', 'pvp'] : ['leveling', 'dungeons', 'pvp'];
 
 export function initialGoal(level: number, saved?: Goal): Goal {
-  if (level < MAX_LEVEL) return saved ?? 'leveling';
-  return saved && saved !== 'leveling' ? saved : 'dungeons';
+  const goals = goalsFor(level);
+  return saved && goals.includes(saved) ? saved : goals[0];
 }

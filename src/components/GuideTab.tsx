@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { ChevronDown, Compass, Flame, LoaderCircle, Shield, Sparkles, Swords } from 'lucide-react';
+import { ChevronDown, Compass, Crown, Flame, LoaderCircle, Shield, Sparkles, Swords } from 'lucide-react';
 import { trainingPrioritiesFor, upcomingCoreRanks } from '../../shared/training-priorities';
 import type {
   Character,
@@ -11,19 +11,21 @@ import type {
 } from '../../shared/types';
 import { errorText, formatWait, useI18n } from '../i18n';
 import { ApiError, request } from '../lib/api';
-import { initialGoal } from '../lib/goals';
+import { goalsFor, initialGoal } from '../lib/goals';
 import { readQuota, writeQuota, type SavedPlan } from '../lib/storage';
 import { useNow } from '../lib/use-now';
 import { useSpellCatalog } from '../lib/use-spell-catalog';
+import { EndgamePanel } from './EndgamePanel';
 import { PlanView } from './PlanView';
 import { SpellDetailsButton } from './SpellDetailsButton';
 import { SpellPicker } from './SpellPicker';
 
-const GOALS: [Goal, typeof Flame][] = [
-  ['leveling', Flame],
-  ['dungeons', Shield],
-  ['pvp', Swords],
-];
+const GOAL_ICONS: Record<Goal, typeof Flame> = {
+  leveling: Flame,
+  raids: Crown,
+  dungeons: Shield,
+  pvp: Swords,
+};
 
 /** Renders nothing when the build has no reference priorities. */
 function NextUnlocks({
@@ -237,19 +239,22 @@ export function GuideTab({
         <fieldset className="goal-field">
           <legend>{t.guide.goalLabel}</legend>
           <div className="goal-options">
-            {GOALS.map(([value, Icon]) => (
-              <label key={value} className={goal === value ? 'selected' : ''}>
-                <input
-                  type="radio"
-                  name="goal"
-                  value={value}
-                  checked={goal === value}
-                  onChange={() => setGoal(value)}
-                />
-                <Icon size={17} aria-hidden="true" />
-                {t.guide.goals[value]}
-              </label>
-            ))}
+            {goalsFor(character.level).map((value) => {
+              const Icon = GOAL_ICONS[value];
+              return (
+                <label key={value} className={goal === value ? 'selected' : ''}>
+                  <input
+                    type="radio"
+                    name="goal"
+                    value={value}
+                    checked={goal === value}
+                    onChange={() => setGoal(value)}
+                  />
+                  <Icon size={17} aria-hidden="true" />
+                  {t.guide.goals[value]}
+                </label>
+              );
+            })}
           </div>
         </fieldset>
         {buildButton}
@@ -365,6 +370,7 @@ export function GuideTab({
             <p>{t.guide.emptyText}</p>
           </section>
         )}
+        <EndgamePanel character={character} />
         <NextUnlocks
           character={character}
           catalog={spells.catalog}

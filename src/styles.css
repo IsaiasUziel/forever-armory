@@ -2790,3 +2790,34 @@ footer {
     animation: none !important;
   }
 }
+
+.endgame-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 24px 28px;
+  margin-top: 18px;
+}
+.endgame-grid section {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.endgame-grid h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gold);
+}
+.endgame-grid ul {
+  display: grid;
+  gap: 10px;
+}
+.endgame-grid strong {
+  font-weight: 600;
+}
+.endgame-grid small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}

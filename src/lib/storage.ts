@@ -143,7 +143,7 @@ function isSavedPlan(value: unknown): value is SavedPlan {
     ) &&
     Array.isArray(plan.guide.sources) &&
     Array.isArray(plan.guide.missingInformation) &&
-    ['leveling', 'dungeons', 'pvp'].includes(plan.goal ?? '') &&
+    ['leveling', 'raids', 'dungeons', 'pvp'].includes(plan.goal ?? '') &&
     typeof plan.level === 'number' &&
     typeof plan.savedAt === 'number' &&
     Array.isArray(plan.done)

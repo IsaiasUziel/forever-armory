@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { chat } from '@tanstack/ai';
 import { createOpenRouterText } from '@tanstack/ai-openrouter';
 import type { Character, Guide, GuideRequest, Language } from '../shared/types';
+import { ENDGAME_REPUTATIONS, endgameReference, isMaxLevel } from '../shared/endgame';
 import { heaviestArmor } from '../shared/armor';
 import { guideSourcesFor } from '../shared/sources';
 import { trainersFor } from '../shared/trainers';
@@ -33,10 +34,21 @@ const languageInstruction: Record<Language, string> = {
   es: 'Write every free-text field in clear, neutral Latin American Spanish, addressing the player as "tú". Keep in-game names exactly as supplied in English, untranslated: spells, talents, items, quests, zones, cities, professions, NPCs, classes, races, and talent branches (for example write Leatherworking and Skinning, never a translation of them). Enum values and source IDs stay unchanged.',
 };
 
-export const guidePromptFor = (language: Language) =>
-  `${guideSystemPrompt}\n${languageInstruction[language]}`;
+export const endgamePrompt = `The character is at the level cap of 60. Never suggest gaining levels or experience, and never present quests as a way to level.
+endgameReference.raids, onyxiaChain, nextPvpRankReward and battleground were published by Blizzard and checked on endgameReference.checkedAt: mark advice that rests on them blizzard-reference instead of needs-verification and cite the matching blizzard- source ID. Entries under unverifiedByBlizzard come from community guides: mark them needs-verification and never state what they reward.
+onyxiaAttunement is read from the completed quests and the quest log: when it is not unknown, name its next quest and place exactly as given. done means the attunement quests are finished, not that the amulet is in the bags. unknown means the state could not be read, never that it is missing. Onyxia's Lair is the only raid with a published attunement; say nothing about hidden requirements for the others.
+endgameReference.gear is computed from the equipped items and is character-data: unenchanted lists slots without any enchantment, upgradeFirst lists items below rare quality. Name the affected slots. Never invent an item to replace them, its drop source, an enchantment name, or its materials.
+Reputations and PvP rank under character.endgame are character-data; null means unknown.
+For the raids goal, order the plan as: missing preparation first, then attunement, then the smallest raid the character can already enter. Never claim the character is ready for a raid.`;
 
-type GuideSubject = Pick<Character, 'class' | 'race' | 'faction'>;
+export const guidePromptFor = (language: Language, level = 0) =>
+  [
+    guideSystemPrompt,
+    ...(isMaxLevel(level) ? [endgamePrompt] : []),
+    languageInstruction[language],
+  ].join('\n');
+
+type GuideSubject = Pick<Character, 'class' | 'race' | 'faction'> & { level?: number };
 
 export function normalizeGuide(
   raw: unknown,
@@ -49,7 +61,6 @@ export function normalizeGuide(
   const guideSources = guideSourcesFor(character, language);
   const trainers = trainersFor(character).map((t) => t.name.toLowerCase());
   const said = userText.toLowerCase();
-  // A named NPC must come from the reference list or from the player.
   const knownTrainer = (name: string | null) => {
     const value = name?.trim().toLowerCase();
     return value &&
@@ -63,9 +74,10 @@ export function normalizeGuide(
     ...parsed,
     actions: parsed.actions.map((a) => ({
       ...a,
-      // Learned spells are never in the profile, so training cannot be either.
       evidence:
-        a.category === 'training' && a.evidence === 'character-data'
+        (a.category === 'training' && a.evidence === 'character-data') ||
+        (a.evidence === 'blizzard-reference' &&
+          !a.sourceIds.some((id) => id.startsWith('blizzard-') && ids.has(id)))
           ? ('needs-verification' as const)
           : a.evidence,
       trainer: knownTrainer(a.trainer),
@@ -93,10 +105,18 @@ export function buildGuideContext(input: GuideRequest, character: Character) {
       ...character,
       media: undefined,
       appearance: undefined,
-      // Stats and enchantments carry the gear's value; the full tooltip
-      // (sell price, durability, set lists) only costs tokens.
       equipment: character.equipment?.map(({ details: _details, ...item }) => item),
-      // Quest prose is long and adds nothing to a plan; zones and rewards do.
+      ...(character.endgame
+        ? {
+            endgame: {
+              pvp: character.endgame.pvp,
+              reputations:
+                character.endgame.reputations?.filter((entry) =>
+                  ENDGAME_REPUTATIONS.includes(entry.name),
+                ) ?? null,
+            },
+          }
+        : {}),
       questsInProgress: character.questsInProgress.map(
         ({ description: _description, ...quest }) => quest,
       ),
@@ -128,6 +148,7 @@ export function buildGuideContext(input: GuideRequest, character: Character) {
       heaviestArmor: heaviestArmor(character.class, character.level),
       note: catalog?.note ?? 'No class spell reference is available.',
     },
+    endgameReference: endgameReference(character),
     referenceTrainers: trainersFor(character).map(({ name, city }) => ({ name, city })),
     referenceMetadata: guideSourcesFor(character),
     limitations: [
@@ -166,7 +187,7 @@ export async function generateGuide(
         key,
       ),
       threadId: crypto.randomUUID(),
-      systemPrompts: [guidePromptFor(input.language)],
+      systemPrompts: [guidePromptFor(input.language, character.level)],
       messages: [{ role: 'user', content: JSON.stringify(context) }],
       outputSchema: guideOutputSchema,
       abortController: controller,
@@ -261,7 +282,7 @@ export function guideCacheKey(
     .update(
       JSON.stringify([
         model,
-        guidePromptFor(input.language),
+        guidePromptFor(input.language, character.level),
         { ...context, character: { ...context.character, fetchedAt: undefined } },
       ]),
     )

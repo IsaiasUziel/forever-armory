@@ -12,7 +12,7 @@ import type { Character, Goal } from '../shared/types';
 import { buildGuideContext, guideSystemPrompt, normalizeGuide } from './guide';
 import { holyCharacter } from './training-priorities.test';
 
-const goals: Goal[] = ['leveling', 'dungeons', 'pvp'];
+const goals: Goal[] = ['leveling', 'raids', 'dungeons', 'pvp'];
 
 // Blizzard's Forever playable races (2026-12-03).
 const RACES: [race: string, faction: string, classes: string][] = [
@@ -62,7 +62,7 @@ test('every Forever talent tree has a policy and every policy key is a real spel
       ...(policy.firstRankOnly ?? []), ...Object.entries(policy.replacedBy ?? {}).flat(),
       ...Object.values(policy.builds).flatMap((build) => [
         ...Object.keys(build.core), ...Object.keys(build.defer ?? {}),
-        ...goals.flatMap((goal) => Object.keys(build.goals[goal])),
+        ...goals.flatMap((goal) => Object.keys(build.goals[goal === 'raids' ? 'dungeons' : goal])),
       ]),
     ];
     assert.deepEqual([...new Set(keys)].filter((key) => !known.has(key)), [], className);
