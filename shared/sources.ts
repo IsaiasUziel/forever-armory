@@ -1,3 +1,4 @@
+import { ENDGAME_SOURCES, isMaxLevel } from './endgame';
 import { TRAINER_CLASSES, trainersFor } from './trainers';
 import type { Character, Language } from './types';
 
@@ -8,6 +9,13 @@ const text = {
     spellbookTitle: 'WCLBox Forever spellbook',
     spellbookNote:
       'Community spellbook reference for all classes; trainer availability still needs in-game verification.',
+    blizzardTitles: {
+      raids: 'Blizzard: raids now live',
+      onyxia: 'Blizzard: raid overview and Onyxia attunement',
+      pvp: 'Blizzard: PvP ranks and rewards',
+      battleground: 'Blizzard: Darkspear Islands',
+    },
+    blizzardNote: 'Official Forever article. Later hotfixes can change details.',
     classTitle: (name: string) => `Classic ${name} reference`,
     classNote:
       'Classic reference only. Training, talents, and routes must be confirmed for Forever.',
@@ -21,6 +29,13 @@ const text = {
     spellbookTitle: 'Libro de hechizos de Forever en WCLBox',
     spellbookNote:
       'Referencia comunitaria de hechizos de todas las clases; confirma en el juego qué enseña cada instructor.',
+    blizzardTitles: {
+      raids: 'Blizzard: bandas ya disponibles',
+      onyxia: 'Blizzard: resumen de bandas y acceso a Onyxia',
+      pvp: 'Blizzard: rangos y recompensas PvP',
+      battleground: 'Blizzard: Darkspear Islands',
+    },
+    blizzardNote: 'Artículo oficial de Forever. Los ajustes posteriores pueden cambiar detalles.',
     classTitle: (name: string) => `Referencia Classic de ${name}`,
     classNote:
       'Solo referencia de Classic. Confirma entrenamiento, talentos y rutas en Forever.',
@@ -30,9 +45,8 @@ const text = {
   },
 };
 
-/** Sources relevant to this character only: its class, faction, and race. */
 export function guideSourcesFor(
-  character: Pick<Character, 'class' | 'race' | 'faction'>,
+  character: Pick<Character, 'class' | 'race' | 'faction'> & { level?: number },
   language: Language = 'en',
 ) {
   const t = text[language];
@@ -50,6 +64,16 @@ export function guideSourcesFor(
       url: 'https://wowforever.wclbox.com',
       note: t.spellbookNote,
     },
+    ...(isMaxLevel(character.level ?? 0)
+      ? (Object.keys(ENDGAME_SOURCES) as (keyof typeof ENDGAME_SOURCES)[]).map(
+          (id) => ({
+            id: `blizzard-${id}`,
+            title: t.blizzardTitles[id],
+            url: ENDGAME_SOURCES[id],
+            note: t.blizzardNote,
+          }),
+        )
+      : []),
     ...(TRAINER_CLASSES.includes(character.class)
       ? [
           {

@@ -4,6 +4,7 @@ import type {
   ItemDetails,
   Character,
   CharacterSummary,
+  EndgameProgress,
   EquipmentItem,
   Profession,
   QuestSummary,
@@ -13,6 +14,7 @@ import type {
   SpellCatalogResponse,
   TalentNode,
 } from '../shared/types';
+import { attunementFromLog, attunementProgress, isMaxLevel } from '../shared/endgame';
 import { spellCatalogBuild, spellCatalogFor } from '../shared/spell-catalog';
 import { AppError } from './errors';
 
@@ -263,6 +265,25 @@ const questLogSchema = z.object({
       }),
     )
     .default([]),
+});
+const reputationsSchema = z.object({
+  reputations: z.array(
+    z.object({
+      faction: label,
+      standing: z.object({
+        name: z.string(),
+        value: z.number().default(0),
+        max: z.number().default(0),
+      }),
+    }),
+  ),
+});
+const pvpSchema = z.object({
+  pvp_rank: z.number().int().min(0).max(14),
+  honorable_kills: z.number().int().min(0),
+});
+const completedQuestsSchema = z.object({
+  quests: z.array(z.object({ name: z.string() })).min(1),
 });
 const questSchema = z.object({
   area: label.optional(),
@@ -525,6 +546,7 @@ export class BlizzardClient {
     key: string,
     entry: { value?: unknown; error?: AppError; expiresAt: number },
   ) {
+    if (entry.expiresAt <= Date.now()) return;
     this.cache.delete(key);
     if (this.cache.size >= MAX_CACHE_ENTRIES)
       this.cache.delete(this.cache.keys().next().value!);
@@ -600,12 +622,13 @@ export class BlizzardClient {
     region: Region,
     path: string,
     namespace: 'profile' | 'static' = 'profile',
+    ttlMs = namespace === 'static' ? STATIC_TTL_MS : 60000,
   ): Promise<unknown> {
     return this.requestNamespace(
       region,
       path,
       `${namespace}-forever-${region}`,
-      namespace === 'static' ? STATIC_TTL_MS : 60000,
+      ttlMs,
     );
   }
 
@@ -1004,6 +1027,52 @@ export class BlizzardClient {
     }
   }
 
+  private async endgame(
+    region: Region,
+    base: string,
+    faction: string,
+    active: string[],
+  ): Promise<EndgameProgress> {
+    const [reputations, pvp, completed] = await Promise.allSettled([
+      this.request(region, `${base}/reputations`).then((value) =>
+        reputationsSchema.parse(value),
+      ),
+      this.request(region, `${base}/pvp-summary`).then((value) =>
+        pvpSchema.parse(value),
+      ),
+      this.request(region, `${base}/quests/completed`, 'profile', 0).then((value) =>
+        completedQuestsSchema.parse(value),
+      ),
+    ]);
+    return {
+      reputations:
+        reputations.status === 'fulfilled'
+          ? reputations.value.reputations.flatMap(({ faction: entry, standing }) =>
+              entry.name
+                ? [{
+                    name: entry.name,
+                    standing: standing.name,
+                    value: standing.value,
+                    max: standing.max,
+                  }]
+                : [],
+            )
+          : null,
+      pvp:
+        pvp.status === 'fulfilled'
+          ? { rank: pvp.value.pvp_rank, honorableKills: pvp.value.honorable_kills }
+          : null,
+      attunement:
+        completed.status === 'fulfilled'
+          ? attunementProgress(
+              faction,
+              completed.value.quests.map((quest) => quest.name),
+              active,
+            )
+          : attunementFromLog(faction, active),
+    };
+  }
+
   async summary(
     region: Region,
     name: string,
@@ -1385,6 +1454,15 @@ export class BlizzardClient {
         .map((entry) => this.questSummary(region, entry)),
     );
 
+    const endgame = isMaxLevel(profile.level)
+      ? await this.endgame(
+          region,
+          base,
+          profile.faction?.name ?? '',
+          questsInProgress.map((quest) => quest.name),
+        )
+      : undefined;
+
     const assets =
       mediaResult.status === 'fulfilled' ? mediaResult.value.assets : [];
     return {
@@ -1409,6 +1487,7 @@ export class BlizzardClient {
       professions,
       specialization,
       questsInProgress,
+      ...(endgame ? { endgame } : {}),
       media: {
         render: trustedAsset(
           assets.find((a) => a.key === 'main-raw')?.value ??

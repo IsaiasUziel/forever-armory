@@ -29,7 +29,7 @@ export function trainingPrioritiesFor(
   };
 
   const prefix = `${character.class.toLowerCase()}-`;
-  const core: Tools = { ...policy.core, ...build.core, ...build.goals[goal] };
+  const core: Tools = { ...policy.core, ...build.core, ...build.goals[goal === 'raids' ? 'dungeons' : goal] };
   const byKey = new Map(spells.map((spell) => [spell.key, spell]));
   const priorities: SpellTrainingPriority[] = spells.map((spell) => {
     const key = spell.key.startsWith(prefix) ? spell.key.slice(prefix.length) : spell.key;

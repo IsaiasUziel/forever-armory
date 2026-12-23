@@ -29,7 +29,8 @@ test('the planner is only complete at the real skill cap', () => {
 test('characters at the level cap do not start on the leveling goal', () => {
   assert.equal(initialGoal(59), 'leveling');
   assert.equal(initialGoal(59, 'pvp'), 'pvp');
-  assert.equal(initialGoal(60), 'dungeons');
-  assert.equal(initialGoal(60, 'leveling'), 'dungeons');
+  assert.equal(initialGoal(59, 'raids'), 'leveling');
+  assert.equal(initialGoal(60), 'raids');
+  assert.equal(initialGoal(60, 'leveling'), 'raids');
   assert.equal(initialGoal(60, 'pvp'), 'pvp');
 });

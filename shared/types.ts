@@ -1,5 +1,7 @@
+import type { AttunementProgress } from './endgame';
+
 export type Region = 'us' | 'eu' | 'kr' | 'tw';
-export type Goal = 'leveling' | 'dungeons' | 'pvp';
+export type Goal = 'leveling' | 'raids' | 'dungeons' | 'pvp';
 export type Language = 'en' | 'es';
 
 /** One line of an item's stats; `bonus` lines show in green, as in game. */
@@ -143,6 +145,19 @@ export interface QuestSummary {
   moneyCopper?: number;
 }
 
+export interface Reputation {
+  name: string;
+  standing: string;
+  value: number;
+  max: number;
+}
+
+export interface EndgameProgress {
+  reputations: Reputation[] | null;
+  pvp: { rank: number; honorableKills: number } | null;
+  attunement: AttunementProgress | null;
+}
+
 export interface Character {
   id: number;
   slug: string;
@@ -183,6 +198,7 @@ export interface Character {
   source: 'blizzard';
   fetchedAt: string;
   incomplete?: boolean;
+  endgame?: EndgameProgress;
   warnings: string[];
 }
 
@@ -194,7 +210,11 @@ export interface GuideAction {
   nextStep: string;
   trainer: string | null;
   location: string | null;
-  evidence: 'classic-reference' | 'character-data' | 'needs-verification';
+  evidence:
+    | 'classic-reference'
+    | 'blizzard-reference'
+    | 'character-data'
+    | 'needs-verification';
   sourceIds: string[];
 }
 

@@ -13,7 +13,7 @@ export type Tools = Record<string, string>;
 
 export interface BuildPolicy {
   core: Tools;
-  goals: Record<Goal, Tools>;
+  goals: Record<Exclude<Goal, 'raids'>, Tools>;
   /** Off-role tools whose ranks can wait. */
   defer?: Tools;
 }
