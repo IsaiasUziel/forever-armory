@@ -11,6 +11,7 @@ import type {
 } from '../../shared/types';
 import { errorText, formatWait, useI18n } from '../i18n';
 import { ApiError, request } from '../lib/api';
+import { initialGoal } from '../lib/goals';
 import { readQuota, writeQuota, type SavedPlan } from '../lib/storage';
 import { useNow } from '../lib/use-now';
 import { useSpellCatalog } from '../lib/use-spell-catalog';
@@ -102,7 +103,9 @@ export function GuideTab({
 }) {
   const { t, lang } = useI18n();
   const spells = useSpellCatalog(character);
-  const [goal, setGoal] = useState<Goal>(plan?.goal ?? 'leveling');
+  const [goal, setGoal] = useState<Goal>(() =>
+    initialGoal(character.level, plan?.goal),
+  );
   const [spellRanks, setSpellRanks] = useState<SelectedSpell[]>([]);
   const [refining, setRefining] = useState(false);
   const [location, setLocation] = useState('');

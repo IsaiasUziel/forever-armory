@@ -182,6 +182,44 @@ test('an unchanged plan is reused and changed input is not', async () => {
   assert.deepEqual(ttls, [2592000]);
 });
 
+test('a refunded use can be spent again, here and on other instances', async () => {
+  const store = memoryStore();
+  const shared = { ...rule, shared: true };
+  const limiter = new RateLimiter(store);
+  await limiter.consume(shared, 'a');
+  await limiter.consume(shared, 'a');
+  await limiter.refund(shared, 'a');
+  assert.equal((await new RateLimiter(store).consume(shared, 'a')).remaining, 0);
+  await assert.rejects(() => limiter.consume(shared, 'a'), isLimited);
+});
+
+test('recipe icons cannot drain the Blizzard allowance of the whole armory', async () => {
+  let calls = 0;
+  const client = new BlizzardClient({ clientId: 'a', clientSecret: 'b' }, (async (input: unknown) => {
+    if (String(input).includes('oauth'))
+      return Response.json({ access_token: 't', expires_in: 3600 });
+    calls++;
+    return new Response(null, { status: 404 });
+  }) as unknown as typeof fetch);
+  let now = Date.parse('2026-01-01T00:00:00Z');
+  const realNow = Date.now;
+  Date.now = () => now;
+  try {
+    await withServer(createApp({}, client), async (base) => {
+      let last = 0;
+      for (let i = 0; i < 60; i++) {
+        if (i === 30) now += 60_000;
+        const ids = Array.from({ length: 80 }, (_, k) => i * 80 + k + 1).join(',');
+        last = (await fetch(`${base}/api/recipe-icons?region=us&ids=${ids}`)).status;
+      }
+      assert.equal(last, 429);
+      assert.equal(calls, 40 * 80);
+    });
+  } finally {
+    Date.now = realNow;
+  }
+});
+
 test('a limit reports what is left and says which limit was hit', async () => {
   const limiter = new RateLimiter(undefined, () => 0);
   const rule = { name: 'guide-window', limit: 2, windowSeconds: 600 };

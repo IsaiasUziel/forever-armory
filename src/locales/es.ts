@@ -64,6 +64,8 @@ export const es: Messages = {
     fetched: (time) => `Actualizado ${time}`,
     refresh: 'Actualizar',
     refreshing: 'Actualizando…',
+    incomplete:
+      'Blizzard no respondió por una parte de este perfil y faltan algunos datos. Actualiza en un momento para cargarlos.',
     share: 'Compartir',
     copied: 'Enlace copiado',
     copyFailed: 'Copia el enlace de la barra de direcciones',
@@ -180,8 +182,10 @@ export const es: Messages = {
     crafts: 'Unidades',
     reagents: 'Materiales por unidad',
     done: (max) => `Este personaje ya tiene ${max} en Leatherworking.`,
+    routeEnds: (end) => `La ruta llega a ${end}`,
+    beyond: (end, max) =>
+      `Esta ruta solo cubre de 1 a ${end}. Leatherworking sigue hasta ${max}, pero esos pasos aún no están aquí.`,
     materials: 'Materiales restantes',
-    noMaterials: 'No faltan materiales para esta ruta.',
     sources: { farm: 'Recolectar', vendor: 'Vendedor', market: 'Subasta' },
     market: 'Estimado en subasta',
     total: 'Total a comprar',
@@ -403,6 +407,7 @@ export const es: Messages = {
   limits: {
     'guide-window': 'Puedes crear hasta 4 planes cada 10 minutos.',
     'guide-day': 'Llegaste al límite diario de planes.',
+    'guide-calls-day': 'Llegaste al límite diario de planes.',
     'guide-global-day': 'Se agotó el presupuesto compartido de planes de hoy.',
     'guide-attempts': 'Demasiados intentos.',
     'character-min': 'Demasiadas búsquedas de personajes.',

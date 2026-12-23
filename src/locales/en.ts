@@ -66,6 +66,8 @@ export const en = {
     fetched: (time: string) => `Updated ${time}`,
     refresh: 'Refresh',
     refreshing: 'Refreshing…',
+    incomplete:
+      'Blizzard did not answer for part of this profile, so some details are missing. Refresh in a moment to load them.',
     share: 'Share',
     copied: 'Link copied',
     copyFailed: 'Copy the link from the address bar',
@@ -182,8 +184,10 @@ export const en = {
     crafts: 'Crafts',
     reagents: 'Reagents per craft',
     done: (max: number) => `This character already has ${max} Leatherworking.`,
+    routeEnds: (end: number) => `Route ends at ${end}`,
+    beyond: (end: number, max: number) =>
+      `This route only covers skill 1 to ${end}. Leatherworking continues to ${max}, but those steps are not here yet.`,
     materials: 'Remaining materials',
-    noMaterials: 'No materials remain for this route.',
     sources: { farm: 'Farm', vendor: 'Vendor', market: 'Market' } as Table,
     market: 'Market estimate',
     total: 'Total to buy',
@@ -346,6 +350,7 @@ export const en = {
   limits: {
     'guide-window': 'You can build up to 4 plans every 10 minutes.',
     'guide-day': 'You have reached the daily plan limit.',
+    'guide-calls-day': 'You have reached the daily plan limit.',
     'guide-global-day': "Today's shared budget for AI plans is used up.",
     'guide-attempts': 'Too many attempts.',
     'character-min': 'Too many character lookups.',

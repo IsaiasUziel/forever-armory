@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { z } from 'zod';
 import type {
   ItemDetails,
@@ -281,6 +282,21 @@ const MAX_CONCURRENT_CALLS = 24;
 const NOT_FOUND_TTL_MS = 900_000;
 type Config = { clientId?: string; clientSecret?: string };
 
+class BlizzardOutage extends AppError {}
+
+const lookupGaps = new AsyncLocalStorage<{ incomplete: boolean }>();
+
+const isTransient = (error: unknown) =>
+  !(error instanceof AppError) || error instanceof BlizzardOutage;
+
+async function trackGaps<T>(
+  work: () => Promise<T>,
+): Promise<{ value: T; incomplete: boolean }> {
+  const gaps = { incomplete: false };
+  const value = await lookupGaps.run(gaps, work);
+  return { value, incomplete: gaps.incomplete };
+}
+
 export function characterSlug(name: string, surname: string) {
   return `${name.trim().normalize('NFC')}-${surname.trim().normalize('NFC')}`.toLowerCase();
 }
@@ -492,13 +508,16 @@ export class BlizzardClient {
       return cached.value;
     }
     const pending = this.pending.get(key);
-    if (pending) return pending;
-    const work = this.fetchJson(url, ttlMs);
-    this.pending.set(key, work);
+    const work = pending ?? this.fetchJson(url, ttlMs);
+    if (!pending) this.pending.set(key, work);
     try {
       return await work;
+    } catch (error) {
+      const gaps = lookupGaps.getStore();
+      if (gaps && isTransient(error)) gaps.incomplete = true;
+      throw error;
     } finally {
-      this.pending.delete(key);
+      if (!pending) this.pending.delete(key);
     }
   }
 
@@ -560,12 +579,13 @@ export class BlizzardClient {
         throw error;
       }
       if (response.status === 429)
-        throw new AppError(
+        throw new BlizzardOutage(
           429,
           'BLIZZARD_RATE_LIMIT',
           'Blizzard is rate limiting requests. Wait a moment and try again.',
         );
-      throw new AppError(
+      const Failure = response.status >= 500 ? BlizzardOutage : AppError;
+      throw new Failure(
         502,
         'BLIZZARD_UNAVAILABLE',
         'Blizzard could not complete this request. Please try again later.',
@@ -855,8 +875,17 @@ export class BlizzardClient {
     }
   }
 
-  /** Icons of known recipes, keyed by recipe id. Recipes without one are left out. */
   async recipeIcons(
+    region: Region,
+    ids: number[],
+  ): Promise<{ icons: Record<number, string>; incomplete: boolean }> {
+    const { value: icons, incomplete } = await trackGaps(() =>
+      this.readRecipeIcons(region, ids),
+    );
+    return { icons, incomplete };
+  }
+
+  private async readRecipeIcons(
     region: Region,
     ids: number[],
   ): Promise<Record<number, string>> {
@@ -872,8 +901,6 @@ export class BlizzardClient {
         if (icon) icons[id] = icon;
       }),
     );
-    // A missing recipe is normal; Blizzard being down is not, and an empty
-    // answer would be cached as if it were true.
     const failure = results.find(
       (result): result is PromiseRejectedResult =>
         result.status === 'rejected' &&
@@ -883,8 +910,17 @@ export class BlizzardClient {
     return icons;
   }
 
-  /** Every talent tree of a class, laid out as in game. Static per patch. */
   async talentTrees(
+    region: Region,
+    characterClass: string,
+  ): Promise<ClassTalentTrees> {
+    const { value, incomplete } = await trackGaps(() =>
+      this.readTalentTrees(region, characterClass),
+    );
+    return incomplete ? { ...value, incomplete } : value;
+  }
+
+  private async readTalentTrees(
     region: Region,
     characterClass: string,
   ): Promise<ClassTalentTrees> {
@@ -1023,6 +1059,17 @@ export class BlizzardClient {
   }
 
   async character(
+    region: Region,
+    name: string,
+    surname: string,
+  ): Promise<Character> {
+    const { value, incomplete } = await trackGaps(() =>
+      this.readCharacter(region, name, surname),
+    );
+    return incomplete ? { ...value, incomplete } : value;
+  }
+
+  private async readCharacter(
     region: Region,
     name: string,
     surname: string,

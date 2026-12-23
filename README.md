@@ -38,9 +38,9 @@ The list on the landing page comes through the CDN and can trail by up to a minu
 | Feature | Behavior |
 | --- | --- |
 | Character lookup | Server uses OAuth client credentials and realmless `/profile/wow/character/{name}-{surname}` with `profile-forever-{region}`. Live operation requires your Blizzard credentials. |
-| Equipment and attributes | Read from Blizzard. Partial endpoint failures are disclosed; missing live data is never filled with invented values. Each piece carries the in-game tooltip from `/equipment`: binding, slot and type, armor or weapon damage, stats (equip bonuses in green), enchantments, durability, requirements, on-use and on-hit effects, set pieces and bonuses, and sell price. Pointers that hover show it beside the piece; touch and keyboard open it as a card. Tooltip fields Blizzard reshapes are dropped instead of failing the equipment. The guide receives stats and enchantments only. |
+| Equipment and attributes | Read from Blizzard. Partial endpoint failures are disclosed, and an answer cut short by a Blizzard outage says so and is never cached; missing live data is never filled with invented values. Each piece carries the in-game tooltip from `/equipment`: binding, slot and type, armor or weapon damage, stats (equip bonuses in green), enchantments, durability, requirements, on-use and on-hit effects, set pieces and bonuses, and sell price. Pointers that hover show it beside the piece; touch and keyboard open it as a card. Tooltip fields Blizzard reshapes are dropped instead of failing the equipment. The guide receives stats and enchantments only. |
 | Professions | Read from `/professions`: primary and secondary professions (cooking, fishing, first aid) with skill level, cap, and known recipes, plus each profession's icon from `/data/wow/media/profession/{id}`. Recipe icons come from `/data/wow/media/recipe/{id}` through `/api/recipe-icons`, only when a recipe list is opened, at most 80 per call, and are cached as static data. |
-| Profession planner | When the character has Leatherworking, the Professions tab adds a Leatherworking skill-up plan: the remaining route from the character's current skill, Farm/Vendor/Market material totals, tier gates, skinning bands and notable crafts. Characters without Leatherworking do not see the panel, Skinning bands need Skinning, and trainers appear only for their faction (currently Alliance). Route, craft counts, trainer locations and prices are static reference data, not a live auction house or trainer feed. |
+| Profession planner | When the character has Leatherworking, the Professions tab adds a Leatherworking skill-up plan: the remaining route from the character's current skill, Farm/Vendor/Market material totals, tier gates, skinning bands and notable crafts. The route data ends at skill 150, and the panel says so for characters past it. Characters without Leatherworking do not see the panel, Skinning bands need Skinning, and trainers appear only for their faction (currently Alliance). Route, craft counts, trainer locations and prices are static reference data, not a live auction house or trainer feed. |
 | Talents | Includes all branches of the explicitly active `/specializations` group; inactive layouts are excluded. The primary branch is inferred from the most spent points. Available points are estimated as `max(0, level - 9)`, with unspent points derived by subtracting all active branches. A missing active group or spending above that budget leaves the balance unknown. Bonus points and profile delays may affect the estimate. Each talent rank is completed with `/data/wow/talent/{id}` when available. The API does not provide the historical allocation order. |
 | Quest log | Active quests from `/quests`, with zone, text, and rewards from `/data/wow/quest/{id}` when available. Quests with a Classic-era ID link to Wowhead Classic as a reference. Completed quests are not fetched. |
 | Link previews | Crawlers such as Discord get a head-only page with the character's name, level, and avatar from two profile calls. The user-agent list lives in `vercel.json` and `server/link-preview.ts`. |
@@ -71,6 +71,8 @@ bun run build
 bun run start
 ```
 
+GitHub Actions runs the type check, the tests and the build on every pull request and on `main`.
+
 `bun.lock` is the dependency lockfile. Use `bun install --frozen-lockfile` for reproducible installs. The `tsrs` version is pinned because it is currently a beta.
 
 `bun run catalog:spells` regenerates `shared/spell-catalog.json` from the current WCLBox Forever spellbook (all nine classes, levels 1–60). The generated file is committed so the app and tests work offline. WCLBox's English spell names are machine-translated for a few entries; the generator corrects those against Wowhead Classic tooltips and Blizzard's Forever static spell data.
@@ -88,13 +90,14 @@ Traffic limits, from the outside in:
 | Vercel WAF, all `/api/*` | 300 requests per minute per IP. Configured in the project firewall, not in this repo. |
 | CDN cache | Characters and the most searched list 60 s, spells and viewer assets 1 day, status 5 min. Hits never reach the function. |
 | Character lookup | 20 per minute and 200 per hour per client; 600 per hour for everyone |
-| AI plans | 4 per 10 minutes and 15 per day per client; 150 new plans per day for everyone (`GUIDE_DAILY_LIMIT`); 2 at a time per instance |
+| AI plans | 4 per 10 minutes and 15 per day per client, counting only plans that were delivered; 20 model calls per day per client, failed ones included; 150 model calls per day for everyone (`GUIDE_DAILY_LIMIT`); 2 at a time per instance. Each request also counts as a character lookup |
+| Recipe icons | 30 per minute and 40 per hour per client; 120 per hour for everyone, at most 80 Blizzard calls each |
 | Spells, status, most searched | 60 per minute per client |
 | Counting a search | 20 per minute per client; once per character a day |
 | Viewer assets | 600 per minute per client |
 | Link previews | 30 per minute per client |
 
-Identical plan requests are reused for 30 minutes (30 days with Convex) and do not spend the daily budget. Function-level counters combine an exact in-process count with Vercel Runtime Cache, which has no atomic increment and can evict entries: treat them as strong best effort, and keep a credit limit on the OpenRouter key as the hard spending cap. Client addresses are stored only as salted hashes, with IPv6 grouped by /64.
+Identical plan requests are reused for 30 minutes (30 days with Convex) and do not spend any plan allowance. Function-level counters combine an exact in-process count with Vercel Runtime Cache, which has no atomic increment and can evict entries: treat them as strong best effort, and keep a credit limit on the OpenRouter key as the hard spending cap. Client addresses are stored only as salted hashes, with IPv6 grouped by /64.
 
 ## Tests
 

@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import type { Character } from '../shared/types';
+import { createApp } from './app';
+import type { BlizzardClient } from './blizzard';
+import { AppError } from './errors';
+import type { Persistence } from './persistence';
+
+const env = { OPENROUTER_API_KEY: 'test' };
+const character = {
+  region: 'us', name: 'Thordin', surname: 'Stoneheart', slug: 'thordin-stoneheart',
+  class: 'Paladin', race: 'Dwarf', faction: 'Alliance', level: 24,
+  specialization: null, equipment: [], professions: [], questsInProgress: [],
+  media: {}, warnings: [],
+} as unknown as Character;
+
+const blizzard = (load: () => Promise<Character>) =>
+  ({ character: load }) as unknown as BlizzardClient;
+
+const storage = (plan?: unknown): Persistence => ({
+  saveCharacter: async () => undefined,
+  recordSearch: async () => false,
+  topSearches: async () => [],
+  guides: { get: async () => plan, set: async () => undefined },
+});
+
+async function withServer(
+  app: ReturnType<typeof createApp>,
+  run: (base: string) => Promise<void>,
+) {
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve) => server.on('listening', resolve));
+  const address = server.address();
+  assert.ok(address && typeof address === 'object');
+  try {
+    await run(`http://127.0.0.1:${address.port}`);
+  } finally {
+    server.close();
+  }
+}
+
+const askPlan = (base: string) =>
+  fetch(`${base}/api/guide`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      character: { region: 'us', name: 'Thordin', surname: 'Stoneheart' },
+      goal: 'leveling', location: '', budgetGold: null, question: '',
+    }),
+  });
+
+async function withModel(
+  answer: () => Response,
+  run: () => Promise<void>,
+) {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: Request | string | URL, init?: RequestInit) => {
+    const url = input instanceof Request ? input.url : String(input);
+    return url.includes('openrouter.ai') ? answer() : realFetch(input, init);
+  }) as typeof fetch;
+  try {
+    await run();
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
+
+test('a Blizzard outage does not spend plans', async () => {
+  const down = blizzard(async () => {
+    throw new AppError(502, 'BLIZZARD_UNAVAILABLE', 'down');
+  });
+  await withServer(createApp(env, down, undefined, storage()), async (base) => {
+    for (let i = 0; i < 6; i++) assert.equal((await askPlan(base)).status, 502);
+  });
+});
+
+test('a stored plan does not spend plans', async () => {
+  const app = createApp(env, blizzard(async () => character), undefined, storage({ summary: 'stored' }));
+  await withServer(app, async (base) => {
+    for (let i = 0; i < 6; i++) {
+      const response = await askPlan(base);
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get('ratelimit-remaining'), null);
+    }
+  });
+});
+
+test('failed model calls give the plan back but stay capped per day', async () => {
+  let calls = 0;
+  await withModel(
+    () => {
+      calls++;
+      return Response.json({ error: { message: 'bad', code: 400 } }, { status: 400 });
+    },
+    async () => {
+      const start = Math.ceil(Date.now() / 86_400_000) * 86_400_000;
+      const realNow = Date.now;
+      let minute = 0;
+      Date.now = () => start + minute * 60_000;
+      try {
+        const app = createApp(env, blizzard(async () => character), undefined, storage());
+        await withServer(app, async (base) => {
+          for (; minute < 20; minute++) {
+            const response = await askPlan(base);
+            assert.equal((await response.json()).code, 'AI_GENERATION_FAILED');
+          }
+          assert.equal((await (await askPlan(base)).json()).limit, 'guide-calls-day');
+        });
+      } finally {
+        Date.now = realNow;
+      }
+      assert.equal(calls, 20);
+    },
+  );
+});
+
+test('plan requests count as character lookups', async () => {
+  const app = createApp(env, blizzard(async () => character), undefined, storage({ summary: 'stored' }));
+  await withServer(app, async (base) => {
+    for (let i = 0; i < 20; i++) assert.equal((await askPlan(base)).status, 200);
+    const refused = await askPlan(base);
+    assert.equal(refused.status, 429);
+    assert.equal((await refused.json()).limit, 'character-min');
+  });
+});
+
+test('an incomplete profile is served but never cached', async () => {
+  const app = createApp({}, blizzard(async () => ({ ...character, incomplete: true })), undefined, undefined);
+  await withServer(app, async (base) => {
+    const response = await fetch(`${base}/api/character?region=us&name=Thordin&surname=Stoneheart`);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+  });
+  const whole = createApp({}, blizzard(async () => character), undefined, undefined);
+  await withServer(whole, async (base) => {
+    const response = await fetch(`${base}/api/character?region=us&name=Thordin&surname=Stoneheart`);
+    assert.match(response.headers.get('cache-control') ?? '', /s-maxage=60/);
+  });
+});

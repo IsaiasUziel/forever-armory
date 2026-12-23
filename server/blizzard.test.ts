@@ -870,6 +870,42 @@ test('partial endpoint failures preserve the profile and disclose missing data',
   assert.ok(character.warnings.some((w) => w.includes('Equipment')));
 });
 
+test('an outage marks the profile incomplete, a missing resource does not', async () => {
+  let questStatus = 503;
+  const fetcher: typeof fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.hostname === 'oauth.battle.net')
+      return json({ access_token: 'test', expires_in: 3600 });
+    if (url.pathname.endsWith('thordin-stoneheart')) return json(profile);
+    if (url.pathname.endsWith('/quests'))
+      return json({ in_progress: [{ id: 7, name: 'A Quest' }] });
+    if (url.pathname === '/data/wow/quest/7') {
+      if (questStatus === 0) throw new TypeError('network');
+      return questStatus === 200
+        ? json({ area: { name: 'Dun Morogh' } })
+        : json({}, questStatus);
+    }
+    return json({}, 404);
+  };
+  const client = new BlizzardClient({ clientId: 'id', clientSecret: 'secret' }, fetcher);
+  const load = () => client.character('us', 'Thordin', 'Stoneheart');
+  for (const status of [503, 429, 0]) {
+    questStatus = status;
+    const [first, second] = await Promise.all([load(), load()]);
+    assert.equal(first.incomplete, true, String(status));
+    assert.equal(second.incomplete, true, String(status));
+    assert.equal(first.questsInProgress[0].area, undefined);
+  }
+  questStatus = 200;
+  const healed = await load();
+  assert.equal(healed.incomplete, undefined);
+  assert.equal(healed.questsInProgress[0].area, 'Dun Morogh');
+  questStatus = 404;
+  const missing = await new BlizzardClient({ clientId: 'id', clientSecret: 'secret' }, fetcher)
+    .character('us', 'Thordin', 'Stoneheart');
+  assert.equal(missing.incomplete, undefined);
+});
+
 test('expired authorization is refreshed exactly once', async () => {
   let tokenRequests = 0;
   let profileRequests = 0;
@@ -991,8 +1027,12 @@ test('recipe icons skip unknown recipes but report an outage', async () => {
   };
   const client = new BlizzardClient({ clientId: 'id', clientSecret: 'secret' }, fetcher);
   assert.deepEqual(await client.recipeIcons('us', [1353, 99999]), {
-    1353: 'https://render.worldofwarcraft.com/forever-us/icons/56/132538.jpg',
+    icons: {
+      1353: 'https://render.worldofwarcraft.com/forever-us/icons/56/132538.jpg',
+    },
+    incomplete: false,
   });
   down = true;
+  assert.equal((await client.recipeIcons('us', [1353, 1356])).incomplete, true);
   await assert.rejects(client.recipeIcons('eu', [1356]));
 });

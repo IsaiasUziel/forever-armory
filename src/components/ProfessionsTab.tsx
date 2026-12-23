@@ -148,6 +148,7 @@ export function ProfessionsTab({ character }: { character: Character }) {
       profession.id === 165 || profession.name === 'Leatherworking',
   );
   const tiers = leatherworking?.tiers ?? [];
+  const leatherworkingSkill = Math.max(0, ...tiers.map((tier) => tier.level));
   const groups = [
     {
       kind: 'primary' as const,
@@ -188,8 +189,8 @@ export function ProfessionsTab({ character }: { character: Character }) {
       </section>
       {tiers.length > 0 && (
         <ProfessionPlanner
-          key={`${character.region}-${character.slug}`}
-          leatherworkingSkill={Math.max(...tiers.map((tier) => tier.level))}
+          key={`${character.region}-${character.slug}-${leatherworkingSkill}`}
+          leatherworkingSkill={leatherworkingSkill}
           leatherworkingCap={Math.max(...tiers.map((tier) => tier.max))}
           characterLevel={character.level}
           faction={character.faction}
