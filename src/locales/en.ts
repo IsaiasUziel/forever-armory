@@ -295,8 +295,9 @@ export const en = {
     gearReady: 'No empty slots, nothing below rare, and every usual slot is enchanted.',
     standing: 'PvP and reputations',
     pvp: 'PvP rank',
-    rank: (rank: number, kills: string) =>
-      `${rank === 0 ? 'No rank yet' : `Rank ${rank}`} · ${kills} honorable kills`,
+    rank: (rank: number) => (rank === 0 ? 'No rank yet' : `Rank ${rank}`),
+    kills: (count: number, formatted: string) =>
+      `${formatted} honorable ${count === 1 ? 'kill' : 'kills'}`,
     reward: (rank: number, reward: string) => `rank ${rank} unlocks: ${reward}`,
     rewards: {} as Table,
     standings: {} as Table,

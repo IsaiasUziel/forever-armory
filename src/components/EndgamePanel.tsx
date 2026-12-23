@@ -143,7 +143,10 @@ function Standing({ character }: { character: Character }) {
           <strong>{t.endgame.pvp}</strong>
           <small>
             {pvp
-              ? t.endgame.rank(pvp.rank, pvp.honorableKills.toLocaleString(lang))
+              ? `${t.endgame.rank(pvp.rank)} · ${t.endgame.kills(
+                  pvp.honorableKills,
+                  pvp.honorableKills.toLocaleString(lang),
+                )}`
               : t.endgame.unknown}
             {reward &&
               ` · ${t.endgame.reward(reward.rank, gameText(t.endgame.rewards, reward.reward))}`}

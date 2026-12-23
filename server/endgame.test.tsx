@@ -12,6 +12,7 @@ import {
 import { guideSourcesFor } from '../shared/sources';
 import type { Character, EquipmentItem, GuideRequest } from '../shared/types';
 import { EndgamePanel } from '../src/components/EndgamePanel';
+import { en } from '../src/locales/en';
 import { es } from '../src/locales/es';
 import { BlizzardClient } from './blizzard';
 import { buildGuideContext, endgamePrompt, guidePromptFor, normalizeGuide } from './guide';
@@ -92,6 +93,17 @@ test('PvP rewards stop at the last rank and are all translated', () => {
   assert.equal(nextPvpReward(14), null);
   for (const reward of Object.values(PVP_REWARDS))
     assert.ok(es.endgame.rewards[reward], reward);
+});
+
+test('a single honorable kill reads in the singular', () => {
+  assert.deepEqual(
+    [0, 1, 2].map((count) => en.endgame.kills(count, String(count))),
+    ['0 honorable kills', '1 honorable kill', '2 honorable kills'],
+  );
+  assert.deepEqual(
+    [0, 1, 2].map((count) => es.endgame.kills(count, String(count))),
+    ['0 muertes honorables', '1 muerte honorable', '2 muertes honorables'],
+  );
 });
 
 function endgameClient(level: number, responses: Record<string, [unknown, number]>) {
@@ -218,6 +230,7 @@ test('the level 60 panel shows progress, unknowns, and nothing below the cap', (
       attunement: attunementProgress('Horde', ["Warlord's Command"], []),
     },
   });
+  assert.ok(known.includes('Rank 3 · 120 honorable kills'));
   assert.ok(known.includes('2 of 12 steps'));
   assert.ok(known.includes('Eitrigg&#x27;s Wisdom'));
   assert.ok(known.includes('rank 4 unlocks: Necklace'));
