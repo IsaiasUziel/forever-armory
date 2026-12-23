@@ -7,6 +7,7 @@ import {
   nextPvpReward,
   RAID_RESET,
   RAIDS,
+  resetDay,
   reviewGear,
 } from '../../shared/endgame';
 import type { Character } from '../../shared/types';
@@ -23,11 +24,6 @@ function OfficialLink({ href }: { href: string }) {
 
 function Raids({ character }: { character: Character }) {
   const { t, lang } = useI18n();
-  const reset = RAID_RESET[character.region];
-  const day = new Date(Date.UTC(2026, 0, 4 + reset.day)).toLocaleDateString(lang, {
-    weekday: 'long',
-    timeZone: 'UTC',
-  });
   return (
     <section>
       <h3>{t.endgame.raids}</h3>
@@ -42,7 +38,7 @@ function Raids({ character }: { character: Character }) {
           </li>
         ))}
       </ul>
-      <p className="muted">{t.endgame.reset(day, reset.time)}</p>
+      <p className="muted">{t.endgame.reset(resetDay(character.region, lang), RAID_RESET[character.region].time)}</p>
       <OfficialLink href={ENDGAME_SOURCES.raids} />
     </section>
   );

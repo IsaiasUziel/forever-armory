@@ -1,4 +1,4 @@
-import type { Character, EndgameProgress, EquipmentItem, Region } from './types';
+import type { Character, EndgameProgress, EquipmentItem, Language, Region } from './types';
 
 export const MAX_LEVEL = 60;
 export const ENDGAME_CHECKED_AT = '2026-12-23';
@@ -34,6 +34,12 @@ export const RAID_RESET: Record<Region, { day: number; time: string }> = {
   kr: { day: 4, time: '8:00 KST' },
   tw: { day: 4, time: '7:00 CST' },
 };
+
+export const resetDay = (region: Region, language: Language) =>
+  new Date(Date.UTC(2026, 0, 4 + RAID_RESET[region].day)).toLocaleDateString(language, {
+    weekday: 'long',
+    timeZone: 'UTC',
+  });
 
 export interface AttunementStep {
   quest: string;

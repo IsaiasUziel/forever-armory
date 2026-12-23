@@ -75,3 +75,15 @@ export const guideOutputSchema = z.object({
     .max(8),
   missingInformation: z.array(z.string().max(300)).max(12),
 });
+export const computedGuideOutputSchema = guideOutputSchema.extend({
+  actions: z
+    .array(
+      guideOutputSchema.shape.actions.element.extend({
+        computedStepId: z
+          .enum(['enchant', 'upgrade', 'attunement', 'first-raid'])
+          .nullable(),
+      }),
+    )
+    .min(1)
+    .max(10),
+});
