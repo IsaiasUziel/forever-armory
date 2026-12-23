@@ -123,6 +123,7 @@ export interface TalentTree {
 export interface ClassTalentTrees {
   className: string;
   trees: TalentTree[];
+  incomplete?: boolean;
 }
 
 export interface Specialization extends TalentBranch {
@@ -181,6 +182,7 @@ export interface Character {
   };
   source: 'blizzard';
   fetchedAt: string;
+  incomplete?: boolean;
   warnings: string[];
 }
 

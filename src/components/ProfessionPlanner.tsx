@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ListChecks } from 'lucide-react';
 import {
   LEATHERWORKING_MAX_SKILL,
+  LEATHERWORKING_ROUTE_END,
   NOTABLE_CRAFTS,
   SKINNING_BANDS,
   SKINNING_SKILL_RULE,
@@ -36,10 +37,12 @@ export function ProfessionPlanner({
   );
   const cap = leatherworkingCap ?? undefined;
   const plan = useMemo(
-    () => planLeatherworking(skill, LEATHERWORKING_MAX_SKILL, cap),
+    () => planLeatherworking(skill, LEATHERWORKING_ROUTE_END, cap),
     [skill, cap],
   );
   const stepsLeft = plan.steps.length;
+  const complete = skill >= LEATHERWORKING_MAX_SKILL;
+  const beyondRoute = !complete && skill >= LEATHERWORKING_ROUTE_END;
 
   return (
     <section className="panel padded planner">
@@ -47,12 +50,18 @@ export function ProfessionPlanner({
         <h2>
           <ListChecks size={19} aria-hidden="true" /> {t.planner.title}
         </h2>
-        <span className={`badge ${stepsLeft === 0 ? 'is-complete' : ''}`}>
-          {stepsLeft === 0 ? t.planner.complete : t.planner.stepsLeft(stepsLeft)}
+        <span className={`badge ${complete ? 'is-complete' : ''}`}>
+          {complete
+            ? t.planner.complete
+            : beyondRoute
+              ? t.planner.routeEnds(LEATHERWORKING_ROUTE_END)
+              : t.planner.stepsLeft(stepsLeft)}
         </span>
       </header>
       <div>
-        <p className="muted">{t.planner.intro(LEATHERWORKING_MAX_SKILL)}</p>
+        {stepsLeft > 0 && (
+          <p className="muted">{t.planner.intro(LEATHERWORKING_ROUTE_END)}</p>
+        )}
         <div className="planner-controls">
           <label className="planner-skill-field">
             <span className="planner-field-label">{t.planner.current}</span>
@@ -113,14 +122,22 @@ export function ProfessionPlanner({
             </div>
           ) : (
             <p className="muted">
-              {t.planner.done(LEATHERWORKING_MAX_SKILL)}
+              {complete
+                ? t.planner.done(LEATHERWORKING_MAX_SKILL)
+                : t.planner.beyond(
+                    LEATHERWORKING_ROUTE_END,
+                    LEATHERWORKING_MAX_SKILL,
+                  )}
             </p>
           )}
         </section>
 
-        <section className="planner-section" aria-label={t.planner.materials}>
-          <h3 className="planner-subhead">{t.planner.materials}</h3>
-          {plan.reagents.length ? (
+        {stepsLeft > 0 && (
+          <section
+            className="planner-section"
+            aria-label={t.planner.materials}
+          >
+            <h3 className="planner-subhead">{t.planner.materials}</h3>
             <div className="planner-materials">
               {SOURCE_ORDER.map((source) => {
                 const items = plan.reagents.filter(
@@ -144,24 +161,22 @@ export function ProfessionPlanner({
                 );
               })}
             </div>
-          ) : (
-            <p className="muted">{t.planner.noMaterials}</p>
-          )}
-          <div className="planner-total">
-            <div>
-              <span>{t.planner.sources.vendor}</span>
-              <strong>{formatCopper(plan.vendorCopper)}</strong>
+            <div className="planner-total">
+              <div>
+                <span>{t.planner.sources.vendor}</span>
+                <strong>{formatCopper(plan.vendorCopper)}</strong>
+              </div>
+              <div>
+                <span>{t.planner.market}</span>
+                <strong>{formatCopper(plan.marketCopper)}</strong>
+              </div>
+              <div className="planner-total-sum">
+                <span>{t.planner.total}</span>
+                <strong>{formatCopper(plan.totalCopper)}</strong>
+              </div>
             </div>
-            <div>
-              <span>{t.planner.market}</span>
-              <strong>{formatCopper(plan.marketCopper)}</strong>
-            </div>
-            <div className="planner-total-sum">
-              <span>{t.planner.total}</span>
-              <strong>{formatCopper(plan.totalCopper)}</strong>
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         <section className="planner-section" aria-label={t.planner.gates}>
           <h3 className="planner-subhead">{t.planner.gates}</h3>

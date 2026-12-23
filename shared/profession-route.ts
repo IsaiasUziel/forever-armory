@@ -85,7 +85,8 @@ export interface ProfessionPlan {
   gates: ProfessionGate[];
 }
 
-export const LEATHERWORKING_MAX_SKILL = 150;
+export const LEATHERWORKING_ROUTE_END = 150;
+export const LEATHERWORKING_MAX_SKILL = 300;
 
 /* -------------------------------------------------------------------------- */
 /* Reference tables                                                            */
@@ -471,7 +472,7 @@ function aggregateReagent(
  */
 export function planLeatherworking(
   fromSkill: number,
-  toSkill = LEATHERWORKING_MAX_SKILL,
+  toSkill = LEATHERWORKING_ROUTE_END,
   currentCap?: number,
 ): ProfessionPlan {
   const from = clamp(
@@ -479,7 +480,7 @@ export function planLeatherworking(
     1,
     LEATHERWORKING_MAX_SKILL,
   );
-  const to = clamp(Math.round(toSkill), 1, LEATHERWORKING_MAX_SKILL);
+  const to = clamp(Math.round(toSkill), 1, LEATHERWORKING_ROUTE_END);
   const gates = LEATHERWORKING_GATES.filter((gate) =>
     currentCap === undefined
       ? gate.requiredSkill > from

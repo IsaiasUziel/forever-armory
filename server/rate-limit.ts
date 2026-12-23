@@ -42,14 +42,8 @@ export class RateLimiter {
   ) {}
 
   async consume(rule: LimitRule, client: string): Promise<LimitStatus> {
-    const windowMs = rule.windowSeconds * 1000;
-    const now = this.now();
-    const window = Math.floor(now / windowMs);
-    const resetAt = (window + 1) * windowMs;
-    const key = `rl:${rule.name}:${rule.global ? 'all' : client}:${window}`;
-
+    const { key, resetAt, now } = this.windowFor(rule, client);
     const bucket = this.buckets.get(key) ?? { count: 0, resetAt };
-    // Captured before any await: later calls raise bucket.count meanwhile.
     const local = ++bucket.count;
     this.buckets.set(key, bucket);
     if (this.buckets.size > MAX_BUCKETS) this.prune(now);
@@ -73,10 +67,38 @@ export class RateLimiter {
       return status(count);
     } catch (error) {
       if (error instanceof AppError) throw error;
-      // The in-process count above still applies when the store is down.
       console.warn('rate-limit store unavailable');
       return status(local);
     }
+  }
+
+  async refund(rule: LimitRule, client: string): Promise<void> {
+    const { key, resetAt, now } = this.windowFor(rule, client);
+    const bucket = this.buckets.get(key);
+    if (bucket) bucket.count = Math.max(0, bucket.count - 1);
+    if (!rule.shared || !this.store) return;
+    try {
+      const stored = await this.store.get(key);
+      if (typeof stored === 'number' && stored > 0)
+        await this.store.set(
+          key,
+          stored - 1,
+          Math.max(1, Math.ceil((resetAt - now) / 1000)),
+        );
+    } catch {
+      console.warn('rate-limit store unavailable');
+    }
+  }
+
+  private windowFor(rule: LimitRule, client: string) {
+    const windowMs = rule.windowSeconds * 1000;
+    const now = this.now();
+    const window = Math.floor(now / windowMs);
+    return {
+      key: `rl:${rule.name}:${rule.global ? 'all' : client}:${window}`,
+      resetAt: (window + 1) * windowMs,
+      now,
+    };
   }
 
   private limited(rule: LimitRule, resetAt: number, now: number) {

@@ -183,7 +183,11 @@ export default function App() {
 
   async function lookup(
     next: LookupTarget,
-    { nextTab = 'character' as Tab, replace = false } = {},
+    {
+      nextTab = 'character' as Tab,
+      keepTab = false,
+      replace = false,
+    } = {},
   ) {
     searchAbort.current?.abort();
     const controller = new AbortController();
@@ -221,7 +225,10 @@ export default function App() {
         return updated;
       });
       shown.current = data;
-      navigate(characterPath(data, nextTab), replace);
+      const openTab = keepTab
+        ? parseCharacterPath(window.location.pathname)?.tab
+        : undefined;
+      navigate(characterPath(data, openTab ?? nextTab), replace);
     } catch (error) {
       // A request replaced by a newer lookup must not surface its abort as an
       // error, and it must not clear the newer lookup's loading state.
@@ -408,7 +415,7 @@ export default function App() {
                     }),
                   )}
                   onClick={() =>
-                    void lookup(character, { nextTab: tab, replace: true })
+                    void lookup(character, { keepTab: true, replace: true })
                   }
                 >
                   <RefreshCw size={16} className={searching ? 'spin' : ''} />
@@ -430,6 +437,11 @@ export default function App() {
               </div>
             </header>
             {(searchOpen || errorMessage) && lookupForm(searchOpen)}
+            {character.incomplete && (
+              <p className="notice profile-incomplete" role="status">
+                {t.character.incomplete}
+              </p>
+            )}
             <nav className="tabs" aria-label={t.tabs.label} ref={tabBar}>
               {TABS.map((value) => {
                 const Icon = TAB_ICONS[value];

@@ -26,13 +26,14 @@ export function useRecipeIcons(
     const controller = new AbortController();
     for (let start = 0; start < missing.length; start += CHUNK) {
       const chunk = missing.slice(start, start + CHUNK);
-      request<{ icons: Record<string, string> }>(
+      request<{ icons: Record<string, string>; incomplete?: boolean }>(
         `/api/recipe-icons?${new URLSearchParams({ region, ids: chunk.join(',') })}`,
         { signal: controller.signal },
       )
         .then(({ data }) => {
           for (const id of chunk)
-            known.set(`${region}:${id}`, data.icons[id] ?? null);
+            if (data.icons[id] || !data.incomplete)
+              known.set(`${region}:${id}`, data.icons[id] ?? null);
           setVersion((value) => value + 1);
         })
         .catch(() => undefined);

@@ -13,6 +13,7 @@ import {
   consumeAll,
   rateLimit,
   type LimitRule,
+  type LimitStatus,
 } from './rate-limit';
 import { convexPersistence, type Persistence } from './persistence';
 import { runtimeStore } from './shared-store';
@@ -89,6 +90,23 @@ export function createApp(
     shared: true,
     message: "Today's shared budget for AI plans is used up.",
   };
+  const characterLimits: LimitRule[] = [
+    perClient('character-min', 20, 60, {
+      message: 'Too many character lookups.',
+    }),
+    perClient('character-hour', 200, 3600, {
+      shared: true,
+      message: 'Too many character lookups.',
+    }),
+    {
+      name: 'character-global-hour',
+      limit: 600,
+      windowSeconds: 3600,
+      global: true,
+      shared: true,
+      message: 'The armory is very busy right now.',
+    },
+  ];
   app.disable('x-powered-by');
   app.use('/api', (_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -118,25 +136,7 @@ export function createApp(
   );
   app.get(
     '/api/character',
-    limit(
-      perClient('character-min', 20, 60, {
-        message: 'Too many character lookups.',
-      }),
-      perClient('character-hour', 200, 3600, {
-        shared: true,
-        message: 'Too many character lookups.',
-      }),
-      // Blizzard allows 36,000 calls per hour for the whole application.
-      {
-        name: 'character-global-hour',
-        // A cold lookup costs about 60 calls; static data is then cached.
-        limit: 600,
-        windowSeconds: 3600,
-        global: true,
-        shared: true,
-        message: 'The armory is very busy right now.',
-      },
-    ),
+    limit(...characterLimits),
     async (req, res) => {
       const query = parseInput(lookupSchema, req.query);
       const character = await client.character(
@@ -144,17 +144,14 @@ export function createApp(
         query.name,
         query.surname,
       );
-      // Awaited so a search recorded right after this answer finds the
-      // character; a failure only costs the top list one entry.
       await persistence
         ?.saveCharacter(character)
         .catch(() => console.warn('could not store character'));
-      // Profiles only change on logout. Repeats are answered by the CDN
-      // without reaching this function, its limits, or Blizzard.
-      res.setHeader(
-        'Cache-Control',
-        'public, max-age=0, s-maxage=60, stale-while-revalidate=60',
-      );
+      if (!character.incomplete)
+        res.setHeader(
+          'Cache-Control',
+          'public, max-age=0, s-maxage=60, stale-while-revalidate=60',
+        );
       res.json(character);
     },
   );
@@ -216,16 +213,29 @@ export function createApp(
   });
   app.get(
     '/api/recipe-icons',
-    limit(perClient('recipe-icons', 30, 60)),
+    limit(
+      perClient('recipe-icons', 30, 60),
+      perClient('recipe-icons-hour', 40, 3600, { shared: true }),
+      {
+        name: 'recipe-icons-global-hour',
+        limit: 120,
+        windowSeconds: 3600,
+        global: true,
+        shared: true,
+      },
+    ),
     async (req, res) => {
       const query = parseInput(recipeIconQuerySchema, req.query);
-      const icons = await client.recipeIcons(query.region, query.ids);
-      // Static per game patch. Repeats are answered by the CDN.
-      res.setHeader(
-        'Cache-Control',
-        'public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800',
+      const { icons, incomplete } = await client.recipeIcons(
+        query.region,
+        query.ids,
       );
-      res.json({ icons });
+      if (!incomplete)
+        res.setHeader(
+          'Cache-Control',
+          'public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800',
+        );
+      res.json({ icons, incomplete });
     },
   );
   app.get(
@@ -234,11 +244,11 @@ export function createApp(
     async (req, res) => {
       const query = parseInput(talentTreeQuerySchema, req.query);
       const trees = await client.talentTrees(query.region, query.class);
-      // Static per game patch. Repeats are answered by the CDN.
-      res.setHeader(
-        'Cache-Control',
-        'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
-      );
+      if (!trees.incomplete)
+        res.setHeader(
+          'Cache-Control',
+          'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
+        );
       res.json(trees);
     },
   );
@@ -253,10 +263,13 @@ export function createApp(
       message: 'You have reached the daily plan limit.',
     }),
   ];
+  const guideCallsLimit = perClient('guide-calls-day', 20, 86400, {
+    shared: true,
+    message: 'You have reached the daily plan limit.',
+  });
   const guideBody = express.json({ limit: '24kb' });
   app.post(
     '/api/guide',
-    // Bounds junk traffic before its body is even read.
     limit(perClient('guide-attempts', 30, 60)),
     guideBody,
     async (req, res) => {
@@ -275,31 +288,40 @@ export function createApp(
           'AI plans are not configured on this server.',
         );
       activeGuides++;
-      try {
-        const quota = await consumeAll(
-          limiter,
-          clientKey(req, env),
-          guideLimits,
-        );
-        if (quota) {
-          res.setHeader('RateLimit-Remaining', String(quota.remaining));
-          res.setHeader('RateLimit-Reset', String(quota.resetSeconds));
+      const visitor = clientKey(req, env);
+      const spent: LimitRule[] = [];
+      let quota: LimitStatus | undefined;
+      const spendPlan = async () => {
+        for (const rule of guideLimits) {
+          const status = await limiter.consume(rule, visitor);
+          spent.push(rule);
+          if (!quota || status.remaining < quota.remaining) quota = status;
         }
+        await limiter.consume(guideCallsLimit, visitor);
+        await limiter.consume(guideDailyLimit, 'all');
+      };
+      try {
+        await consumeAll(limiter, visitor, characterLimits);
         const character = await client.character(
           input.character.region,
           input.character.name,
           input.character.surname,
         );
-        res.json(
-          await guides.generate(
-            input,
-            character,
-            env.OPENROUTER_API_KEY,
-            model,
-            // Only real model calls spend the shared budget, not cached plans.
-            async () => void (await limiter.consume(guideDailyLimit, 'all')),
-          ),
+        const guide = await guides.generate(
+          input,
+          character,
+          env.OPENROUTER_API_KEY,
+          model,
+          spendPlan,
         );
+        if (quota) {
+          res.setHeader('RateLimit-Remaining', String(quota.remaining));
+          res.setHeader('RateLimit-Reset', String(quota.resetSeconds));
+        }
+        res.json(guide);
+      } catch (error) {
+        await Promise.all(spent.map((rule) => limiter.refund(rule, visitor)));
+        throw error;
       } finally {
         activeGuides--;
       }
