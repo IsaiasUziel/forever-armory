@@ -272,7 +272,7 @@ export const es: Messages = {
     failed: 'No se pudo cargar el botín de las mazmorras.',
     retry: 'Reintentar',
     noStyle: 'Todavía no hay una referencia de estilos para esta clase.',
-    note: 'El botín y los atributos vienen de la referencia comunitaria WCLBox, y las probabilidades son de Classic Era. Las sugerencias suman los atributos que valora cada estilo, con pesos aproximados: no cuentan efectos especiales, encantamientos ni bonos de conjunto, y el texto de los efectos puede variar en el juego.',
+    note: 'El botín y los atributos vienen de la referencia comunitaria WCLBox, y las probabilidades son de Classic Era. Las sugerencias suman los atributos que valora cada estilo, con pesos aproximados: no cuentan efectos especiales, encantamientos ni bonos de conjunto, el texto de los efectos puede variar en el juego, y algunas armas para hechizos muestran más daño por segundo del que tienen en el juego.',
   },
   quests: {
     title: 'Registro de misiones',

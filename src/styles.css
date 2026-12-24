@@ -2887,8 +2887,34 @@ footer {
   font-size: 13px;
   line-height: 1.4;
 }
+.loot-piece,
+.loot-worn {
+  position: relative;
+}
+.loot-name {
+  padding: 0;
+  justify-self: start;
+  text-align: left;
+}
+.loot-name::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 4px;
+}
+.loot-name:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.loot-name:focus-visible {
+  outline: none;
+}
+.loot-name:focus-visible::after {
+  outline: 2px solid var(--gold);
+}
 .loot-piece .item-name {
   font-size: 16px;
+  font-weight: 700;
 }
 .loot-level {
   margin-left: 8px;

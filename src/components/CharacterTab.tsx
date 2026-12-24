@@ -29,7 +29,8 @@ import { gameText, useI18n } from '../i18n';
 import type { SavedPlan } from '../lib/storage';
 import { leadBranch } from '../lib/talents';
 import { CharacterViewer } from './CharacterViewer';
-import { FloatingTooltip, ItemTooltipBody, type TooltipSide } from './ItemTooltip';
+import { ItemDialog } from './ItemDialog';
+import { useItemTooltip, type TooltipSide } from './ItemTooltip';
 import { Link } from './Link';
 
 const leftSlots = ['HEAD', 'NECK', 'SHOULDER', 'BACK', 'CHEST', 'SHIRT', 'TABARD', 'WRIST'];
@@ -47,10 +48,6 @@ function weaponSlots(character: Character): string[] {
   ];
 }
 
-function canHover() {
-  return window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-}
-
 function GearSlot({
   slot,
   character,
@@ -63,9 +60,6 @@ function GearSlot({
   select: (item: EquipmentItem) => void;
 }) {
   const { t } = useI18n();
-  const tipId = useId();
-  const icon = useRef<HTMLSpanElement>(null);
-  const [hovered, setHovered] = useState(false);
   const item = character.equipment.find((entry) => entry.slot === slot);
   const label = t.slots[slot] ?? item?.slotName ?? slot;
   const usedByTwoHander =
@@ -75,38 +69,16 @@ function GearSlot({
     );
   const emptyText = usedByTwoHander ? t.character.twoHanded : t.character.empty;
   const enchantment = item?.enchantments?.[0];
-  const show = () => {
-    if (item && canHover()) setHovered(true);
-  };
-  useEffect(() => {
-    if (!hovered) return;
-    const hide = () => setHovered(false);
-    const escape = (event: KeyboardEvent) => event.key === 'Escape' && hide();
-    window.addEventListener('scroll', hide, true);
-    window.addEventListener('keydown', escape);
-    return () => {
-      window.removeEventListener('scroll', hide, true);
-      window.removeEventListener('keydown', escape);
-    };
-  }, [hovered]);
+  const { anchor, triggerProps, tooltip } = useItemTooltip(item, side, select);
   return (
     <>
       <button
         className={`gear-slot ${item ? `quality-${item.quality.toLowerCase()}` : 'empty-slot'}`}
-        // Pointers that hover read the tooltip; touch and keyboard open the
-        // full card instead.
-        onClick={(event) => {
-          if (item && (event.detail === 0 || !canHover())) select(item);
-        }}
-        onMouseEnter={show}
-        onMouseLeave={() => setHovered(false)}
-        onFocus={show}
-        onBlur={() => setHovered(false)}
+        {...triggerProps}
         disabled={!item}
         aria-label={`${label}: ${item?.name ?? emptyText}${enchantment ? `. ${enchantment}` : ''}`}
-        aria-describedby={hovered ? tipId : undefined}
       >
-        <span className="item-icon" ref={icon}>
+        <span className="item-icon" ref={anchor}>
           {!item && emptySlotArt(slot) ? (
             <img src={emptySlotArt(slot)} alt="" loading="lazy" />
           ) : item?.icon ? (
@@ -137,75 +109,8 @@ function GearSlot({
           )}
         </span>
       </button>
-      {hovered && item && (
-        <FloatingTooltip anchor={icon} side={side} id={tipId}>
-          <ItemTooltipBody item={item} />
-        </FloatingTooltip>
-      )}
+      {tooltip}
     </>
-  );
-}
-
-function ItemDialog({
-  item,
-  onClose,
-}: {
-  item: EquipmentItem | null;
-  onClose: () => void;
-}) {
-  const { t } = useI18n();
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (item) dialog.current?.showModal();
-  }, [item]);
-  return (
-    <dialog
-      ref={dialog}
-      className="item-dialog"
-      aria-label={item?.name}
-      onClose={onClose}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) dialog.current?.close();
-      }}
-    >
-      {item && (
-        <>
-          <button
-            className="icon-button dialog-close"
-            aria-label={t.character.close}
-            onClick={() => dialog.current?.close()}
-          >
-            <X size={18} />
-          </button>
-          <div className="dialog-item-head">
-            {item.icon ? (
-              <img
-                className="dialog-icon"
-                src={item.icon}
-                alt=""
-                onError={(event) => {
-                  event.currentTarget.style.display = 'none';
-                }}
-              />
-            ) : (
-              <span className="dialog-icon">
-                <Shield size={22} />
-              </span>
-            )}
-            <div>
-              <span className="dialog-slot">
-                {t.slots[item.slot] ?? item.slotName} ·{' '}
-                {t.quality[item.quality] ?? item.quality.toLowerCase()}
-              </span>
-              <h2 className={`quality-text-${item.quality.toLowerCase()}`}>
-                {item.name}
-              </h2>
-            </div>
-          </div>
-          <ItemTooltipBody item={item} heading={false} />
-        </>
-      )}
-    </dialog>
   );
 }
 

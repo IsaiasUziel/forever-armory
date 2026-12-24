@@ -2,7 +2,20 @@ import { armorWeight, heaviestArmor } from './armor';
 import { reviewGear } from './endgame';
 import { addStat, wornStats, type ItemStats, type StatKey } from './item-stats';
 import { coreWorth, worth, type Playstyle } from './playstyles';
-import type { Character, EquipmentItem } from './types';
+import type { Character, EquipmentItem, ItemDetails } from './types';
+
+export type LootDetails = Partial<
+  Pick<
+    ItemDetails,
+    'binding' | 'unique' | 'subclass' | 'damage' | 'speed' | 'requirements' | 'description'
+  >
+>;
+
+export interface LootSet {
+  name: string;
+  pieces: { id: number; name: string }[];
+  effects: string[];
+}
 
 export interface LootItem {
   name: string;
@@ -13,6 +26,8 @@ export interface LootItem {
   type: string;
   icon: string;
   stats: ItemStats;
+  details: LootDetails;
+  set?: number;
   effects?: string[];
   classes?: string[];
 }
@@ -34,6 +49,7 @@ export interface LootCatalog {
   build: string;
   dungeons: Dungeon[];
   items: Record<string, LootItem>;
+  sets: Record<string, LootSet>;
 }
 
 export type Verdict = 'empty' | 'better' | 'sturdier' | 'similar' | 'worse' | 'check' | 'worn';

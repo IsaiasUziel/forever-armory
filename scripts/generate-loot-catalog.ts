@@ -1,6 +1,12 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { LOOT_SLOTS, type Dungeon, type LootItem } from '../shared/dungeon-loot';
+import {
+  LOOT_SLOTS,
+  type Dungeon,
+  type LootDetails,
+  type LootItem,
+  type LootSet,
+} from '../shared/dungeon-loot';
 import {
   addStat,
   RATING_PER_PERCENT,
@@ -11,6 +17,7 @@ import {
 
 const SITE = 'https://wowforever.wclbox.com';
 const ITEMS = `${SITE}/api/open/v1/items`;
+const TABLES = 'https://wago.tools/db2';
 const REQUEST_GAP_MS = 125;
 const ATTEMPTS = 4;
 const QUALITIES: LootItem['quality'][] = [
@@ -45,6 +52,7 @@ interface SiteItem {
   classId: number;
   icon: string;
   classes: string[];
+  set: { id: number } | null;
   tooltipEn: string[];
 }
 
@@ -91,15 +99,17 @@ const RULES: Rule[] = [
 ];
 const PLAIN: Rule[] = [
   ...(['strength', 'agility', 'stamina', 'intellect', 'spirit'] as const).map((stat): Rule => [
-    new RegExp(`^\\+${N} ${stat}$`, 'i'), stat,
+    new RegExp(`^\\+?(-?\\d+) ${stat === 'intellect' ? 'intell(?:ect|igence)' : stat}$`, 'i'), stat,
   ]),
   ...SCHOOLS.map((school): Rule => [
     new RegExp(`^\\+${N} ${school} Resistance$`, 'i'), `${school}Resistance`,
   ]),
   [new RegExp(`^${N} Armor$`), 'armor'],
   [new RegExp(`^${N} Block$`), 'blockValue'],
+  [new RegExp(`^Block Value ${N}$`), 'blockValue'],
   [new RegExp(`^\\(${N} damage per second\\)$`), 'dps'],
 ];
+const HIT_CHANCE = /^\[?(?:There is a chance (?:of hitting|to hit)|Chance(?: to hit)?): (.+?)\]?$/;
 const EFFECT = /^(Equip|Use|Chance on hit): (.+)$/i;
 
 function apply(rules: Rule[], text: string, stats: ItemStats): boolean {
@@ -115,15 +125,57 @@ function apply(rules: Rule[], text: string, stats: ItemStats): boolean {
   return false;
 }
 
-function readTooltip(lines: string[]) {
+const SINGULAR: Record<string, string> = {
+  Maces: 'Mace', Guns: 'Gun', Totems: 'Totem', Idols: 'Idol', 'Fist Weapons': 'Fist Weapon',
+};
+const DETAILS: [RegExp, (details: LootDetails, match: RegExpExecArray) => void][] = [
+  [/^Binds when .+$/, (details, [line]) => { details.binding = line; }],
+  [/^Unique.*$/, (details, [line]) => { details.unique = line; }],
+  [/^(\d.* damage)\tSpeed (.+)$/i, (details, [, damage, speed]) => {
+    details.damage = damage
+      .replace('points of ', '')
+      .replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+    details.speed = `Speed ${speed}`;
+  }],
+  [/^(?!Requires Level \d+$)(?:Requires|Classes|Races)\b.+$/, (details, [line]) => {
+    (details.requirements ??= []).push(line);
+  }],
+  [/^".+"$/, (details, [line]) => { details.description = line.slice(1, -1); }],
+  [/^[^\t]+\t[^\t]+$/, (details, [line]) => { 
+    const [slot, subclass] = line.split('\t');
+    if (slot !== 'Back') details.subclass = SINGULAR[subclass] ?? subclass;
+  }],
+];
+const SET_TITLE = /^.+ \(0\/\d+\)$/;
+const SET_EFFECT = /^\(\d+\) Set: .+$/;
+const LEVEL = /^Requires Level \d+$/;
+const PRICE = /^Sell Price: /;
+const unread = new Set<string>();
+
+function readTooltip(lines: string[], slot: string) {
   const stats: ItemStats = {};
   const effects: string[] = [];
+  const setEffects: string[] = [];
+  const details: LootDetails = {};
   for (const line of lines) {
     const [, trigger, text] = EFFECT.exec(line) ?? [];
-    if (!trigger) apply(PLAIN, line, stats);
-    else if (trigger !== 'Equip' || !apply(RULES, text, stats)) effects.push(line);
+    if (trigger) {
+      if (trigger !== 'Equip' || !apply(RULES, text, stats)) effects.push(line);
+      continue;
+    }
+    const [, onHit] = HIT_CHANCE.exec(line) ?? [];
+    if (onHit) {
+      effects.push(`Chance on hit: ${onHit}`);
+      continue;
+    }
+    if (apply(PLAIN, line, stats)) continue;
+    const [pattern, keep] = DETAILS.find(([entry]) => entry.test(line)) ?? [];
+    if (pattern && keep) keep(details, pattern.exec(line)!);
+    else if (SET_EFFECT.test(line)) setEffects.push(line);
+    else if (line !== slot && ![SET_TITLE, LEVEL, PRICE].some((known) => known.test(line)))
+      unread.add(line);
   }
-  return { stats, effects };
+  return { stats, effects, details, setEffects };
 }
 
 const { release } = await need<{ release: string }>(`${SITE}/site-version.json`);
@@ -135,6 +187,7 @@ const names = new Map(Object.values(sources).flat().map(({ s, d }) => [s, d]));
 
 const items: Record<string, LootItem> = {};
 const rejected = new Set<number>();
+const setTexts = new Map<number, string[]>();
 async function keep(id: number): Promise<boolean> {
   if (items[id]) return true;
   if (rejected.has(id)) return false;
@@ -143,7 +196,8 @@ async function keep(id: number): Promise<boolean> {
     rejected.add(id);
     return false;
   }
-  const { stats, effects } = readTooltip(item.tooltipEn);
+  const { stats, effects, details, setEffects } = readTooltip(item.tooltipEn, item.slot);
+  if (item.set) setTexts.set(item.set.id, setEffects);
   items[id] = {
     name: item.nameEn,
     quality: QUALITIES[item.quality],
@@ -153,6 +207,8 @@ async function keep(id: number): Promise<boolean> {
     type: item.type,
     icon: item.icon.split('/').at(-1)!,
     stats,
+    details,
+    ...(item.set ? { set: item.set.id } : {}),
     ...(effects.length ? { effects } : {}),
     ...(item.classes.length ? { classes: item.classes } : {}),
   };
@@ -178,6 +234,22 @@ for (const id of Object.keys(listed.d)) {
 }
 dungeons.sort((a, b) => a.levels[0] - b.levels[0] || a.levels[1] - b.levels[1]);
 
+const sets: Record<string, LootSet> = {};
+const setRows = await (await fetch(`${TABLES}/ItemSet/csv?version=${build}`)).text();
+for (const row of setRows.trim().split(/\r?\n/).slice(1)) {
+  const [, id, name, rest] = /^(\d+),(?:"([^"]*)"|[^,]*),(.+)$/.exec(row) ?? [];
+  const effects = setTexts.get(Number(id));
+  if (!effects) continue;
+  if (!name) throw new Error(`Set ${id} has no readable name: ${row}`);
+  const pieces: LootSet['pieces'] = [];
+  for (const piece of rest.split(',').slice(3).map(Number).filter(Boolean)) {
+    const found = items[piece]?.name ?? (await read<SiteItem>(`${ITEMS}/${piece}`))?.nameEn;
+    if (found) pieces.push({ id: piece, name: found });
+  }
+  sets[id] = { name, pieces, effects };
+}
+for (const id of setTexts.keys()) if (!sets[id]) throw new Error(`Set ${id} is not in the client`);
+
 const target = join(import.meta.dir, '..', 'shared', 'loot-catalog.json');
 await writeFile(
   target,
@@ -187,8 +259,10 @@ await writeFile(
     generatedAt: new Date().toISOString(),
     dungeons,
     items,
+    sets,
   })}\n`,
 );
 console.log(
-  `Wrote ${target} (Forever ${build}): ${dungeons.length} dungeons, ${Object.keys(items).length} items`,
+  `Wrote ${target} (Forever ${build}): ${dungeons.length} dungeons, ${Object.keys(items).length} items, ${setTexts.size} sets`,
 );
+if (unread.size) console.warn(`Tooltip lines left out:\n${[...unread].join('\n')}`);
