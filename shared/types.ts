@@ -28,6 +28,7 @@ export interface ItemDetails {
   speed?: string;
   dps?: string;
   lines: ItemStatLine[];
+  addedWeaponPower?: boolean;
   spells: string[];
   requirements: string[];
   set?: ItemSetInfo;

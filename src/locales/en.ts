@@ -87,6 +87,8 @@ export const en = {
     modelLimit: 'Items without a known model may be missing from the 3D view.',
     close: 'Close item details',
     noItemStats: 'No additional stats were returned for this item.',
+    addedWeaponPower:
+      "Blizzard's API leaves out this weapon's spell damage and healing. They come from the game's data.",
     modelMissing: "This item's model is not available in the 3D view.",
     nextLabel: 'Your next step',
     noPlan: (name: string) => `Turn ${name}'s profile into a plan for the next levels.`,
@@ -266,7 +268,7 @@ export const en = {
     advice: {
       equip: 'Equip it: better than what you wear', covered: 'You collected something similar or better',
     },
-    note: 'Loot and stats come from the WCLBox community reference, and the drop chances are from Classic Era. Suggestions add up the stats each playstyle values, with approximate weights: special effects, enchantments and set bonuses are not counted, the wording of effects can differ from the game, and some caster weapons show more damage per second than they have in game.',
+    note: 'Loot and stats come from the WCLBox community reference, and the drop chances are from Classic Era. Suggestions add up the stats each playstyle values, with approximate weights: special effects, enchantments and set bonuses are not counted, and the wording of effects can differ from the game.',
   },
   quests: {
     title: 'Quest log',

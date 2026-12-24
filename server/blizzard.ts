@@ -16,6 +16,7 @@ import type {
 } from '../shared/types';
 import { attunementFromLog, attunementProgress, isMaxLevel } from '../shared/endgame';
 import { spellCatalogBuild, spellCatalogFor } from '../shared/spell-catalog';
+import { withWeaponPower } from '../shared/weapon-power';
 import { AppError } from './errors';
 
 const label = z.object({
@@ -1255,7 +1256,7 @@ export class BlizzardClient {
           icon,
           slotAppearance,
         );
-        return {
+        return withWeaponPower({
           id: entry.item.id,
           slot: entry.slot.type,
           slotName: entry.slot.name ?? entry.slot.type,
@@ -1294,7 +1295,7 @@ export class BlizzardClient {
               entry.weapon?.dps?.display_string,
             ].filter((value): value is string => Boolean(value)),
           ],
-        };
+        });
       }),
     );
     const rawStats =
