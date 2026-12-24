@@ -2652,8 +2652,8 @@ footer {
     justify-content: center;
     gap: 2px;
     min-height: 58px;
-    padding: 0 4px;
-    font-size: 13px;
+    padding: 0 2px;
+    font-size: clamp(10.5px, 3.2vw, 13px);
     position: relative;
   }
   .tab-count {
@@ -2820,4 +2820,174 @@ footer {
   display: block;
   font-size: 13px;
   color: var(--muted);
+}
+
+.loot-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 14px;
+  max-width: 760px;
+}
+.loot-picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.loot-picks .button span {
+  color: var(--green);
+  font-weight: 500;
+}
+.loot-picks .button[aria-pressed='true'] {
+  border-color: var(--gold);
+  color: #f1dcb6;
+}
+.panel .loot-title {
+  margin: 28px 0 0;
+}
+.loot-title + p {
+  margin-top: 12px;
+}
+.loot-list,
+.disclosure .loot-list {
+  padding: 0;
+  list-style: none;
+}
+.disclosure .loot-row + .loot-row {
+  margin-top: 0;
+}
+.loot-row {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr);
+  gap: 12px 24px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.loot-piece,
+.loot-worn {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.loot-worn + .loot-worn {
+  margin-top: 12px;
+}
+.loot-worn .item-icon {
+  width: 40px;
+  height: 40px;
+}
+.loot-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.loot-copy small {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.loot-piece .item-name {
+  font-size: 16px;
+}
+.loot-level {
+  margin-left: 8px;
+  color: var(--gold);
+}
+.loot-stats {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.loot-worn .loot-stats {
+  color: var(--soft);
+  font-size: 13px;
+}
+.loot-effect {
+  color: var(--green);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.loot-source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.loot-source span + span {
+  color: var(--gold);
+}
+.loot-result {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+.loot-verdict {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.loot-verdict.is-better,
+.loot-verdict.is-empty {
+  color: var(--green);
+}
+.loot-verdict.is-check {
+  color: var(--gold);
+}
+.loot-changes,
+.disclosure .loot-changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.disclosure .loot-changes li + li {
+  margin-top: 0;
+}
+.loot-changes .is-gain {
+  color: var(--green);
+}
+.loot-changes .is-loss {
+  color: #e2a08e;
+}
+.loot-open {
+  margin: 24px 0;
+}
+.loot-open h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.loot-open li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  min-height: 36px;
+}
+.loot-open li > span:first-child {
+  min-width: 110px;
+}
+.loot-others {
+  margin-top: 24px;
+}
+@media (max-width: 900px) {
+  .loot-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .loot-result {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .loot-controls,
+  .loot-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .loot-current {
+    padding-left: 12px;
+    border-left: 2px solid var(--line-strong);
+  }
 }

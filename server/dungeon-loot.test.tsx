@@ -1,0 +1,203 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  canUse,
+  improvedSlots,
+  LOOT_SLOTS,
+  rankDungeons,
+  reviewDungeon,
+  slotSource,
+  type Dungeon,
+  type LootCatalog,
+  type LootItem,
+} from '../shared/dungeon-loot';
+import { STAT_KEYS, wornStats, type StatKey } from '../shared/item-stats';
+import data from '../shared/loot-catalog.json';
+import { likelyPlaystyle, playstylesFor } from '../shared/playstyles';
+import type { Character, EquipmentItem } from '../shared/types';
+import { en } from '../src/locales/en';
+import { es } from '../src/locales/es';
+
+const catalog = data as unknown as LootCatalog;
+const CLASSES = [
+  'Warrior', 'Paladin', 'Hunter', 'Rogue', 'Priest', 'Shaman', 'Mage', 'Warlock', 'Druid',
+];
+
+const worn = (slot: string, stats: string[] = [], extra: Partial<EquipmentItem> = {}) =>
+  ({ id: 1, slot, name: `${slot} item`, quality: 'UNCOMMON', stats, enchantments: [], ...extra }) as EquipmentItem;
+const weapon = (slot: string, dps: number, twoHanded = false) =>
+  worn(slot, [], {
+    twoHanded,
+    details: { lines: [], spells: [], dps: `(${dps} damage per second)` } as unknown as EquipmentItem['details'],
+  });
+const hero = (extra: Partial<Character> = {}) =>
+  ({ class: 'Shaman', level: 20, equipment: [], specialization: null, ...extra }) as Character;
+const piece = (extra: Partial<LootItem> = {}): LootItem => ({
+  name: 'Piece', quality: 'RARE', itemLevel: 20, requiredLevel: 15, slot: 'Head', type: 'Cloth',
+  icon: 'x.jpg', stats: { intellect: 5 }, ...extra,
+});
+const style = (characterClass: string, id: string) =>
+  playstylesFor(characterClass).find((entry) => entry.id === id)!;
+const dungeon = (id: string, levels: [number, number], items: number[]): Dungeon => ({
+  id, name: id, levels, drops: items.map((item) => ({ item, boss: 'Boss', chance: '20%' })),
+});
+const review = (item: LootItem, character: Character, id: string) => {
+  const { suited, others } = reviewDungeon(
+    dungeon('test', [15, 25], [900]), { 900: item }, character, style(character.class, id),
+  );
+  return [...suited, ...others][0];
+};
+
+test('worn stats come from the lines of the game', () => {
+  const item = worn('CHEST', [], {
+    details: {
+      lines: ['+2 Intellect', '+14 Spell Power', '+1,020 Bonus Armor', '+3 Mana Regeneration per 5 sec']
+        .map((text) => ({ text })),
+      spells: [],
+      armor: '1,038 Armor',
+    } as unknown as EquipmentItem['details'],
+  });
+  assert.deepEqual(wornStats(item), {
+    intellect: 2, spellDamage: 14, healing: 14, armor: 2058, mana5: 3,
+  });
+});
+
+test('an empty slot is filled and a worn piece is compared by playstyle', () => {
+  assert.equal(review(piece(), hero(), 'elemental').verdict, 'empty');
+
+  const strength = hero({ equipment: [worn('HEAD', ['+10 Strength'])] });
+  assert.equal(review(piece(), strength, 'elemental').verdict, 'better');
+  const enhancement = review(piece(), strength, 'enhancement');
+  assert.equal(enhancement.verdict, 'worse');
+  assert.deepEqual(enhancement.changes, [
+    { key: 'intellect', value: 5 }, { key: 'strength', value: -10 },
+  ]);
+});
+
+test('more stamina alone is not an upgrade unless the role is to tank', () => {
+  const stamina = piece({ stats: { stamina: 20, armor: 50 } });
+  const shaman = hero({ equipment: [worn('HEAD', ['+1 Stamina'])] });
+  assert.equal(review(stamina, shaman, 'elemental').verdict, 'sturdier');
+  const warrior = hero({ class: 'Warrior', equipment: shaman.equipment });
+  assert.equal(review(stamina, warrior, 'tank').verdict, 'better');
+});
+
+test('a piece whose bonuses change with each drop is left for the player to compare', () => {
+  const equipment = [worn('HEAD', ['+10 Intellect'])];
+  const helm = piece({ stats: { armor: 30 } });
+  assert.equal(review(helm, hero({ equipment }), 'elemental').verdict, 'check');
+});
+
+test('a piece the character already wears is not suggested', () => {
+  const wearing = hero({ equipment: [worn('HEAD', [], { id: 900 })] });
+  assert.equal(review(piece(), wearing, 'elemental').verdict, 'worn');
+});
+
+test('pieces above the character level are shown but do not count as an upgrade yet', () => {
+  const result = reviewDungeon(
+    dungeon('test', [15, 25], [900]), { 900: piece({ requiredLevel: 24 }) }, hero(),
+    style('Shaman', 'elemental'),
+  );
+  assert.equal(result.suited[0].fromLevel, 24);
+  assert.deepEqual(improvedSlots(result), []);
+});
+
+test('a two-hander is compared with both hands', () => {
+  const equipment = [weapon('MAIN_HAND', 10), worn('OFF_HAND', ['+20 Strength'])];
+  const staff = piece({ slot: 'Two-Hand', type: 'Two-Handed Axes', stats: { dps: 12, strength: 1 } });
+  const rated = review(staff, hero({ class: 'Warrior', equipment }), 'damage');
+  assert.deepEqual(rated.replaces.map(({ slot }) => slot), ['MAIN_HAND', 'OFF_HAND']);
+  assert.equal(rated.verdict, 'worse');
+});
+
+test('a shield is not suggested over a two-hander', () => {
+  const shield = piece({ slot: 'Shield', type: 'Shield', stats: { armor: 900, stamina: 30 } });
+  const rated = review(
+    shield, hero({ class: 'Warrior', equipment: [weapon('MAIN_HAND', 1, true)] }), 'tank',
+  );
+  assert.equal(rated.verdict, 'check');
+});
+
+test('one-handers go to the weaker hand of classes that use two weapons', () => {
+  const equipment = [weapon('MAIN_HAND', 20), weapon('OFF_HAND', 5)];
+  const sword = piece({ slot: 'One-Hand', type: 'One-Handed Swords', stats: { dps: 12 } });
+  const rogue = review(sword, hero({ class: 'Rogue', equipment }), 'damage');
+  assert.deepEqual([rogue.slot, rogue.verdict], ['OFF_HAND', 'better']);
+  const mage = review(sword, hero({ class: 'Mage', equipment }), 'fire');
+  assert.equal(mage.slot, 'MAIN_HAND');
+});
+
+test('rings are compared with the weaker of the two', () => {
+  const equipment = [worn('FINGER_1', ['+9 Intellect']), worn('FINGER_2', ['+1 Intellect'])];
+  const rated = review(
+    piece({ slot: 'Finger', type: 'Miscellaneous' }), hero({ equipment }), 'elemental',
+  );
+  assert.deepEqual([rated.slot, rated.verdict], ['FINGER_2', 'better']);
+});
+
+test('only pieces the class can use are listed', () => {
+  const mail = piece({ type: 'Mail' });
+  assert.equal(canUse(mail, { class: 'Shaman', level: 20 }), false);
+  assert.equal(canUse(mail, { class: 'Shaman', level: 40 }), true);
+  assert.equal(canUse(mail, { class: 'Mage', level: 60 }), false);
+  assert.equal(canUse(piece({ classes: ['Mage'] }), { class: 'Shaman', level: 60 }), false);
+  assert.equal(
+    canUse(piece({ slot: 'One-Hand', type: 'One-Handed Swords' }), { class: 'Shaman', level: 60 }),
+    false,
+  );
+});
+
+test('dungeons at the character level with more upgrades go first', () => {
+  const items = { 1: piece(), 2: piece({ slot: 'Legs' }) };
+  const reviews = [
+    dungeon('far', [50, 60], [1, 2]), dungeon('one', [15, 25], [1]), dungeon('two', [18, 25], [1, 2]),
+  ].map((entry) => reviewDungeon(entry, items, hero(), style('Shaman', 'elemental')));
+  assert.deepEqual(rankDungeons(reviews, 20).map((entry) => entry.dungeon.id), ['two', 'one', 'far']);
+});
+
+test('an empty slot points to the dungeon that can fill it soonest', () => {
+  const items = {
+    1: piece({ requiredLevel: 40 }), 2: piece({ requiredLevel: 28 }), 3: piece({ slot: 'Legs' }),
+  };
+  const reviews = [dungeon('late', [38, 45], [1]), dungeon('next', [26, 32], [2]), dungeon('now', [15, 25], [3])]
+    .map((entry) => reviewDungeon(entry, items, hero(), style('Shaman', 'elemental')));
+  const head = slotSource(reviews, 'HEAD');
+  assert.deepEqual([head?.dungeon.id, head?.fromLevel], ['next', 28]);
+  assert.equal(slotSource(reviews, 'LEGS')?.fromLevel, null);
+  assert.equal(slotSource(reviews, 'NECK'), null);
+
+  const ring = { 1: piece({ slot: 'Finger', type: 'Miscellaneous' }) };
+  const rings = [reviewDungeon(dungeon('rings', [15, 25], [1]), ring, hero(), style('Shaman', 'elemental'))];
+  assert.equal(slotSource(rings, 'FINGER_2')?.dungeon.id, 'rings');
+});
+
+test('the playstyle starts from the leading talent branch', () => {
+  const branches = [{ name: 'Holy', spentPoints: 2 }, { name: 'Retribution', spentPoints: 9 }];
+  const specialization = { branches } as unknown as Character['specialization'];
+  assert.equal(likelyPlaystyle({ class: 'Paladin', specialization })?.id, 'retribution');
+  assert.equal(likelyPlaystyle({ class: 'Paladin', specialization: null })?.id, 'holy');
+  assert.ok(style('Paladin', 'shockadin'));
+  for (const name of CLASSES) assert.ok(playstylesFor(name).length, name);
+});
+
+test('the loot reference is complete enough to show', () => {
+  assert.ok(catalog.dungeons.length >= 30);
+  for (const { name, levels, drops } of catalog.dungeons) {
+    assert.ok(name && levels[0] > 0 && levels[0] <= levels[1], name);
+    for (const { item } of drops) assert.ok(catalog.items[item], `${name}: ${item}`);
+  }
+  for (const [id, item] of Object.entries(catalog.items)) {
+    assert.ok(LOOT_SLOTS.has(item.slot), `${id}: ${item.slot}`);
+    assert.ok(item.name && item.icon, id);
+    for (const key of Object.keys(item.stats)) assert.ok(STAT_KEYS.includes(key as StatKey), key);
+    assert.ok(
+      CLASSES.some((name) => canUse(item, { class: name, level: 60 })),
+      `${id} ${item.name}: nobody can use ${item.type}`,
+    );
+  }
+});
+
+test('every stat has a name in both languages', () => {
+  for (const key of [...STAT_KEYS, 'spellPower', 'allResistances'])
+    for (const { dungeons } of [en, es]) assert.ok(dungeons.stats[key], key);
+});

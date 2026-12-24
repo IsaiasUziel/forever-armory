@@ -200,6 +200,24 @@ export function readQuota(): Quota | null {
 
 export const writeQuota = (quota: Quota) => write(QUOTA_KEY, quota);
 
+const PLAYSTYLES_KEY = 'forever-armory.playstyles.v1';
+
+function readPlaystyles(): Record<string, unknown> {
+  const parsed = read(PLAYSTYLES_KEY);
+  return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
+}
+
+export function readPlaystyle(character: Pick<Character, 'region' | 'slug'>): string | null {
+  const saved = readPlaystyles()[characterKey(character)];
+  return typeof saved === 'string' ? saved : null;
+}
+
+export const writePlaystyle = (
+  character: Pick<Character, 'region' | 'slug'>,
+  playstyle: string,
+) =>
+  write(PLAYSTYLES_KEY, { ...readPlaystyles(), [characterKey(character)]: playstyle });
+
 /* Language */
 
 const LANGUAGE_KEY = 'forever-armory.language.v1';

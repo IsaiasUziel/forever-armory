@@ -13,6 +13,7 @@ import {
   Share2,
   Shield,
   Sparkles,
+  Swords,
   X,
 } from 'lucide-react';
 import { Analytics } from '@vercel/analytics/react';
@@ -24,6 +25,7 @@ import {
 } from '../shared/character-path';
 import type { AppStatus, Character, Language, TopSearch } from '../shared/types';
 import { CharacterTab } from './components/CharacterTab';
+import { DungeonsTab } from './components/DungeonsTab';
 import { GuideTab } from './components/GuideTab';
 import { Link, navigate, NAVIGATE_EVENT } from './components/Link';
 import { LookupForm, type LookupTarget } from './components/LookupForm';
@@ -52,6 +54,7 @@ const TAB_ICONS = {
   character: Shield,
   talents: Sparkles,
   guide: Compass,
+  dungeons: Swords,
   professions: Hammer,
   quests: ScrollText,
 };
@@ -487,6 +490,13 @@ export default function App() {
                 plan={plan}
                 aiConfigured={status?.aiConfigured !== false}
                 onPlan={updatePlan}
+              />
+            </div>
+            <div hidden={tab !== 'dungeons'}>
+              <DungeonsTab
+                key={characterKey(character)}
+                character={character}
+                active={tab === 'dungeons'}
               />
             </div>
             <div hidden={tab !== 'professions'}>
