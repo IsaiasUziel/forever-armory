@@ -7,6 +7,7 @@ import { computedSteps, type ComputedStep } from '../shared/computed-steps';
 import { heaviestArmor } from '../shared/armor';
 import { guideSourcesFor } from '../shared/sources';
 import { trainersFor } from '../shared/trainers';
+import { failedGuide, type GuideQuality, type RecordGuideQuality } from './guide-quality';
 import { computedGuideOutputSchema, guideOutputSchema } from './schemas';
 import { AppError } from './errors';
 import type { SharedStore } from './rate-limit';
@@ -58,7 +59,7 @@ const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 };
 function withComputedSteps(
   written: (GuideAction & { computedStepId?: string | null })[],
   steps: ComputedStep[],
-): GuideAction[] {
+): { actions: GuideAction[]; dropped: number; skipped: number } {
   const missing = new Map(steps.map((step) => [step.id as string, step]));
   const actions = written.flatMap(({ computedStepId, ...action }) => {
     const step = computedStepId ? missing.get(computedStepId) : undefined;
@@ -70,19 +71,26 @@ function withComputedSteps(
       ? []
       : action;
   });
-  return [...actions, ...[...missing.values()].map(({ action }) => action)].sort(
-    (a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority],
-  );
+  return {
+    actions: [...actions, ...[...missing.values()].map(({ action }) => action)].sort(
+      (a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority],
+    ),
+    dropped: written.length - actions.length,
+    skipped: missing.size,
+  };
 }
 
-export function normalizeGuide(
+export const normalizeGuide = (...args: Parameters<typeof reviewGuide>): Guide =>
+  reviewGuide(...args).guide;
+
+export function reviewGuide(
   raw: unknown,
   model: string,
   character: GuideSubject,
   userText = '',
   language: Language = 'en',
   steps: ComputedStep[] = [],
-): Guide {
+): { guide: Guide; quality: GuideQuality } {
   const parsed = (steps.length ? computedGuideOutputSchema : guideOutputSchema).parse(raw);
   const guideSources = guideSourcesFor(character, language);
   const trainers = trainersFor(character).map((t) => t.name.toLowerCase());
@@ -110,16 +118,38 @@ export function normalizeGuide(
       sourceIds: a.sourceIds.filter((id) => ids.has(id)),
     }),
   );
+  const { actions, dropped, skipped } = steps.length
+    ? withComputedSteps(written, steps)
+    : { actions: written, dropped: 0, skipped: 0 };
+  const missingInformation = parsed.missingInformation.filter(
+    (info) => !steps.some(({ topic }) => topic.test(info)),
+  );
+  const changed = (differs: (before: GuideAction, after: GuideAction) => boolean) =>
+    parsed.actions.filter((before, index) => differs(before, written[index])).length;
+  const citations = (list: GuideAction[]) =>
+    list.reduce((total, { sourceIds }) => total + sourceIds.length, 0);
   return {
-    ...parsed,
-    actions: steps.length ? withComputedSteps(written, steps) : written,
-    missingInformation: parsed.missingInformation.filter(
-      (info) => !steps.some(({ topic }) => topic.test(info)),
-    ),
-    source: 'openrouter',
-    model,
-    generatedAt: new Date().toISOString(),
-    sources: guideSources,
+    guide: {
+      ...parsed,
+      actions,
+      missingInformation,
+      source: 'openrouter',
+      model,
+      generatedAt: new Date().toISOString(),
+      sources: guideSources,
+    },
+    quality: {
+      delivered: 1,
+      failed: 0,
+      actionsWritten: written.length,
+      actionsDropped: dropped,
+      stepsExpected: steps.length,
+      stepsSkipped: skipped,
+      evidenceCorrected: changed((before, after) => before.evidence !== after.evidence),
+      trainersRemoved: changed((before, after) => before.trainer !== after.trainer),
+      sourcesRemoved: citations(parsed.actions) - citations(written),
+      gapsRemoved: parsed.missingInformation.length - missingInformation.length,
+    },
   };
 }
 
@@ -208,6 +238,7 @@ export async function generateGuide(
   character: Character,
   key: string | undefined,
   model: string,
+  recordQuality: RecordGuideQuality = async () => undefined,
 ): Promise<Guide> {
   if (!key)
     throw new AppError(
@@ -217,6 +248,13 @@ export async function generateGuide(
     );
   const context = buildGuideContext(input, character);
   const steps = computedSteps(character, input.goal, input.language);
+  const record = (counters: GuideQuality) =>
+    recordQuality({
+      model,
+      goal: input.goal,
+      maxLevel: isMaxLevel(character.level),
+      counters,
+    });
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 45000);
   timeout.unref();
@@ -233,7 +271,7 @@ export async function generateGuide(
       abortController: controller,
       modelOptions: { temperature: 0.2, maxCompletionTokens: 3500 },
     });
-    return normalizeGuide(
+    const { guide, quality } = reviewGuide(
       result,
       model,
       character,
@@ -241,7 +279,10 @@ export async function generateGuide(
       input.language,
       steps,
     );
+    await record(quality);
+    return guide;
   } catch (error) {
+    await record(failedGuide());
     console.error(
       'guide generation failed',
       error instanceof Error ? `${error.name}: ${error.message.slice(0, 300)}` : 'unknown',

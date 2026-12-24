@@ -76,10 +76,17 @@ export function createApp(
   const app = express();
   const model = env.OPENROUTER_MODEL || 'openai/gpt-4.1-mini';
   const limiter = new RateLimiter(store);
-  // With lasting storage a plan is reused for a month: the key changes as soon
-  // as anything it was built from changes.
   const guides = persistence
-    ? new GuideService(persistence.guides, generateGuide, GUIDE_STORE_TTL_SECONDS)
+    ? new GuideService(
+        persistence.guides,
+        (input, character, key, model) =>
+          generateGuide(input, character, key, model, (record) =>
+            persistence
+              .recordGuideQuality(record)
+              .catch(() => console.warn('could not record plan quality')),
+          ),
+        GUIDE_STORE_TTL_SECONDS,
+      )
     : new GuideService(store);
   const limit = (...rules: LimitRule[]) => rateLimit(limiter, env, ...rules);
   const guideDailyLimit: LimitRule = {

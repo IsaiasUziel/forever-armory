@@ -73,6 +73,7 @@ function memoryPersistence(fail = false) {
         },
       );
     },
+    recordGuideQuality: async () => undefined,
     guides: { get: async () => undefined, set: async () => undefined },
   };
   return { persistence, saved };
