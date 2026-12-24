@@ -8,14 +8,16 @@ import {
 } from 'react';
 import { ArrowRight, ChevronDown, LoaderCircle, RefreshCw, Shield } from 'lucide-react';
 import {
+  collectedDrops,
   enemyLand,
   improvedSlots,
   inReach,
   mayVary,
   openSlots,
-  rankDungeons,
-  reviewDungeon,
+  reviewLoot,
   slotSource,
+  wearCollected,
+  type CollectedDrop,
   type DungeonReview,
   type LootItem,
   type LootSet,
@@ -35,7 +37,7 @@ import { lootEquipment } from '../../shared/loot-equipment';
 import { likelyPlaystyle, playstylesFor } from '../../shared/playstyles';
 import type { Character, EquipmentItem } from '../../shared/types';
 import { useI18n } from '../i18n';
-import { readPlaystyle, writePlaystyle } from '../lib/storage';
+import { readCollected, readPlaystyle, writeCollected, writePlaystyle } from '../lib/storage';
 import { useLootCatalog } from '../lib/use-loot-catalog';
 import { ItemDialog } from './ItemDialog';
 import { useItemTooltip } from './ItemTooltip';
@@ -128,6 +130,7 @@ interface ItemCards {
   character: Character;
   sets: Record<string, LootSet>;
   open: (item: EquipmentItem) => void;
+  mark: (item: number, collected: boolean) => void;
 }
 
 const ItemCardsContext = createContext<ItemCards | null>(null);
@@ -203,15 +206,24 @@ function Worn({ item }: { item: EquipmentItem }) {
   );
 }
 
+function useAdvice() {
+  const { t } = useI18n();
+  return ({ slot, replaces, advice, verdict }: RatedDrop) =>
+    slot === 'OFF_HAND' && replaces[0]?.slot === 'MAIN_HAND'
+      ? t.dungeons.needsOneHander
+      : advice
+        ? t.dungeons.advice[advice]
+        : t.dungeons.verdicts[verdict];
+}
+
 function Changes({ drop }: { drop: RatedDrop }) {
   const { t } = useI18n();
+  const { mark } = useItemCards();
+  const advice = useAdvice();
   const statText = useStatText();
-  const needsOneHander = drop.slot === 'OFF_HAND' && drop.replaces[0]?.slot === 'MAIN_HAND';
   return (
     <div className="loot-result">
-      <strong className={`loot-verdict is-${drop.verdict}`}>
-        {needsOneHander ? t.dungeons.needsOneHander : t.dungeons.verdicts[drop.verdict]}
-      </strong>
+      <strong className={`loot-verdict is-${drop.advice ?? drop.verdict}`}>{advice(drop)}</strong>
       {drop.replaces.length > 0 && drop.verdict !== 'worn' && (
         <ul className="loot-changes" aria-label={t.dungeons.change}>
           {merged(drop.changes).map(({ key, value }) => (
@@ -221,7 +233,57 @@ function Changes({ drop }: { drop: RatedDrop }) {
           ))}
         </ul>
       )}
+      {drop.verdict !== 'worn' && (
+        <label className="loot-mark">
+          <input
+            type="checkbox"
+            checked={drop.collected}
+            aria-label={`${t.dungeons.collected}: ${drop.piece.name}`}
+            onChange={(event) => mark(drop.item, event.target.checked)}
+          />
+          {t.dungeons.collected}
+        </label>
+      )}
     </div>
+  );
+}
+
+function CollectedList({
+  drops,
+  onPick,
+}: {
+  drops: CollectedDrop[];
+  onPick: (id: string) => void;
+}) {
+  const { t } = useI18n();
+  const advice = useAdvice();
+  if (!drops.length) return null;
+  return (
+    <section className="loot-open" aria-labelledby="loot-collected-title">
+      <h3 id="loot-collected-title">
+        {t.dungeons.collectedTitle} ({drops.length})
+      </h3>
+      <ul>
+        {drops.map(({ dungeon, drop }) => (
+          <li key={drop.item}>
+            <span>{t.slots[drop.slot]}</span>
+            <div className="loot-kept">
+              <span lang="en" className={`quality-text-${drop.piece.quality.toLowerCase()}`}>
+                {drop.piece.name}
+              </span>
+              <span className="muted">
+                {drop.fromLevel === null ? advice(drop) : t.dungeons.fromLevel(drop.fromLevel)}
+              </span>
+              <button className="text-button" onClick={() => onPick(dungeon.id)}>
+                {dungeon.name}
+                <ArrowRight size={15} aria-hidden="true" />
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="hint">{t.dungeons.collectedHint}</p>
+    </section>
   );
 }
 
@@ -303,20 +365,15 @@ export function DungeonsTab({
   const heading = useRef<HTMLHeadingElement>(null);
   const styles = playstylesFor(character.class);
   const [styleId, setStyleId] = useState(() => readPlaystyle(character));
+  const [collected, setCollected] = useState<ReadonlySet<number>>(
+    () => new Set(readCollected(character)),
+  );
   const [opened, setOpened] = useState<EquipmentItem | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const style = styles.find(({ id }) => id === styleId) ?? likelyPlaystyle(character);
   const ranked = useMemo(
-    () =>
-      catalog && style
-        ? rankDungeons(
-            catalog.dungeons.map((dungeon) =>
-              reviewDungeon(dungeon, catalog.items, character, style),
-            ),
-            character.level,
-          )
-        : [],
-    [catalog, character, style],
+    () => (catalog && style ? reviewLoot(catalog, character, style, collected) : []),
+    [catalog, character, style, collected],
   );
 
   if (failed)
@@ -353,11 +410,21 @@ export function DungeonsTab({
     )
     .slice(0, QUICK_PICKS);
   const covered = new Set(suited.map(({ slot }) => slot));
-  const missing = openSlots(character).filter((slot) => !covered.has(slot));
+  const missing = openSlots(
+    wearCollected(character, catalog.items, style, collected),
+  ).filter((slot) => !covered.has(slot));
   const byLevel = [...ranked].sort((a, b) => a.dungeon.levels[0] - b.dungeon.levels[0]);
-  const openFromSlot = (id: string) => {
+  const openDungeon = (id: string) => {
     setPicked(id);
     heading.current?.focus();
+  };
+  const mark = (item: number, isCollected: boolean) => {
+    const marked = new Set(collected);
+    if (isCollected) marked.add(item);
+    else marked.delete(item);
+    writeCollected(character, marked);
+    setCollected(marked);
+    setPicked(dungeon.id);
   };
   const option = (entry: DungeonReview) => (
     <option key={entry.dungeon.id} value={entry.dungeon.id}>
@@ -367,7 +434,7 @@ export function DungeonsTab({
   );
 
   return (
-    <ItemCardsContext value={{ character, sets: catalog.sets, open: setOpened }}>
+    <ItemCardsContext value={{ character, sets: catalog.sets, open: setOpened, mark }}>
       <section className="panel padded" aria-labelledby="dungeons-title">
         <header className="section-head">
           <h2 id="dungeons-title" ref={heading} tabIndex={-1}>{t.dungeons.title}</h2>
@@ -433,7 +500,7 @@ export function DungeonsTab({
             <p className="muted">{t.dungeons.noneSuited}</p>
           )}
         </div>
-        <EmptySlotSources slots={missing} reviews={ranked} onPick={openFromSlot} />
+        <EmptySlotSources slots={missing} reviews={ranked} onPick={openDungeon} />
         {others.length > 0 && (
           <details className="disclosure loot-others" key={dungeon.id}>
             <summary>
@@ -442,6 +509,7 @@ export function DungeonsTab({
             <LootList drops={others} />
           </details>
         )}
+        <CollectedList drops={collectedDrops(ranked)} onPick={openDungeon} />
         <p className="hint">{t.dungeons.note}</p>
       </section>
       <ItemDialog item={opened} onClose={() => setOpened(null)} />

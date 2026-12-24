@@ -2,12 +2,17 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   canUse,
+  collectedDrops,
+  collectionOf,
   enemyLand,
   improvedSlots,
   LOOT_SLOTS,
+  openSlots,
   rankDungeons,
   reviewDungeon,
+  reviewLoot,
   slotSource,
+  wearCollected,
   type Dungeon,
   type LootCatalog,
   type LootItem,
@@ -19,6 +24,7 @@ import { likelyPlaystyle, plannedPlaystyle, playstylesFor } from '../shared/play
 import type { Character, EquipmentItem } from '../shared/types';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ItemTooltipBody } from '../src/components/ItemTooltip';
+import { readCollected, writeCollected } from '../src/lib/storage';
 import { en } from '../src/locales/en';
 import { es } from '../src/locales/es';
 
@@ -173,6 +179,104 @@ test('an empty slot points to the dungeon that can fill it soonest', () => {
   const ring = { 1: piece({ slot: 'Finger', type: 'Miscellaneous' }) };
   const rings = [reviewDungeon(dungeon('rings', [15, 25], [1]), ring, hero(), style('Shaman', 'elemental'))];
   assert.equal(slotSource(rings, 'FINGER_2')?.dungeon.id, 'rings');
+});
+
+const collecting = (
+  items: Record<number, LootItem>, collected: number[], character: Character, id: string,
+) => {
+  const played = style(character.class, id);
+  const { suited, others } = reviewDungeon(
+    dungeon('test', [15, 25], Object.keys(items).map(Number)), items, character, played,
+    collectionOf(character, items, played, new Set(collected)),
+  );
+  return new Map([...suited, ...others].map((drop) => [drop.item, drop]));
+};
+
+test('a collected piece is one to equip and stops counting as a reason to go', () => {
+  const items = { 1: piece(), 2: piece({ slot: 'Legs' }) };
+  const elemental = style('Shaman', 'elemental');
+  const result = reviewDungeon(
+    dungeon('test', [15, 25], [1, 2]), items, hero(), elemental,
+    collectionOf(hero(), items, elemental, new Set([1])),
+  );
+  assert.deepEqual(result.suited.map(({ item, collected, advice }) => [item, collected, advice]), [
+    [1, true, 'equip'], [2, false, null],
+  ]);
+  assert.deepEqual(improvedSlots(result), ['LEGS']);
+  assert.equal(slotSource([result], 'HEAD'), null);
+  assert.equal(slotSource([result], 'LEGS')?.dungeon.id, 'test');
+  assert.ok(!openSlots(wearCollected(hero(), items, elemental, new Set([1]))).includes('HEAD'));
+});
+
+test('only drops that beat the collected piece are still worth the trip', () => {
+  const items = {
+    1: piece({ stats: { intellect: 10 } }), 2: piece({ stats: { intellect: 5 } }),
+    3: piece({ stats: { intellect: 20 } }),
+  };
+  const one = collecting(items, [1], hero(), 'elemental');
+  assert.deepEqual([1, 2, 3].map((id) => one.get(id)!.advice), ['equip', 'covered', null]);
+  const both = collecting(items, [1, 3], hero(), 'elemental');
+  assert.deepEqual([1, 2, 3].map((id) => both.get(id)!.advice), ['covered', 'covered', 'equip']);
+});
+
+test('one collected ring leaves room for a second one', () => {
+  const ring = (intellect: number) =>
+    piece({ slot: 'Finger', type: 'Miscellaneous', stats: { intellect } });
+  const items = { 1: ring(10), 2: ring(5), 3: ring(4) };
+  assert.equal(collecting(items, [1], hero(), 'elemental').get(2)!.advice, null);
+  const two = collecting(items, [1, 2], hero(), 'elemental');
+  assert.deepEqual([1, 2, 3].map((id) => two.get(id)!.advice), ['equip', 'equip', 'covered']);
+});
+
+test('a collected two-hander takes both hands', () => {
+  const axe = (slot: string, type: string, dps: number) => piece({ slot, type, stats: { dps } });
+  const items = { 11: axe('Two-Hand', 'Two-Handed Axes', 40), 12: axe('One-Hand', 'One-Handed Axes', 12) };
+  const warrior = hero({
+    class: 'Warrior', equipment: [weapon('MAIN_HAND', 10), weapon('OFF_HAND', 8)],
+  });
+  const drops = collecting(items, [11], warrior, 'damage');
+  assert.deepEqual([drops.get(11)!.advice, drops.get(12)!.advice], ['equip', 'covered']);
+  const { equipment } = wearCollected(warrior, items, style('Warrior', 'damage'), new Set([11]));
+  assert.deepEqual(equipment.map(({ slot, twoHanded }) => [slot, twoHanded]), [['MAIN_HAND', true]]);
+});
+
+test('a collected piece for a later level does not cover the ones usable now', () => {
+  const later = piece({ requiredLevel: 24, stats: { intellect: 20 } });
+  const drops = collecting({ 1: later, 2: piece(), 3: { ...later, stats: { intellect: 6 } } }, [1], hero(), 'elemental');
+  assert.deepEqual([1, 2, 3].map((id) => drops.get(id)!.advice), [null, null, 'covered']);
+});
+
+test('collected pieces are listed once, and unknown or unusable ones are ignored', () => {
+  const items = { 1: piece({ name: 'Hood' }), 2: piece({ type: 'Plate' }) };
+  const reviews = reviewLoot(
+    { build: '', sets: {}, items, dungeons: [dungeon('a', [15, 25], [1, 2]), dungeon('b', [15, 25], [1])] },
+    hero(), style('Shaman', 'elemental'), new Set([1, 2, 999]),
+  );
+  assert.deepEqual(collectedDrops(reviews).map(({ drop }) => drop.piece.name), ['Hood']);
+});
+
+test('collected pieces are remembered for each character', () => {
+  const saved = new Map<string, string>();
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: (key: string, value: string) => saved.set(key, value),
+    },
+  });
+  try {
+    const first = { region: 'us', slug: 'one' } as Character;
+    const second = { region: 'us', slug: 'two' } as Character;
+    writeCollected(first, [7, 3]);
+    writeCollected(second, [5]);
+    assert.deepEqual([readCollected(first), readCollected(second)], [[3, 7], [5]]);
+    saved.set('forever-armory.collected.v1', '{"us|one":["x",2.5,4,-1],"us|two":"no"}');
+    assert.deepEqual([readCollected(first), readCollected(second)], [[4], []]);
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else Reflect.deleteProperty(globalThis, 'localStorage');
+  }
 });
 
 test('dungeons in the land of the other faction are known', () => {

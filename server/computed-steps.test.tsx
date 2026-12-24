@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import lootCatalog from '../shared/loot-catalog.json';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { computedSteps, talentsComplete } from '../shared/computed-steps';
 import { reviewLevelingQuests } from '../shared/quest-catalog';
@@ -431,6 +432,17 @@ test('the loot step names the dungeon that improves the most slots', () => {
   assert.equal(loot.evidence, 'needs-verification');
   assert.deepEqual(loot.sourceIds, ['forever-api', 'forever-loot']);
   assert.ok(!step({ ...character, faction: 'Horde' }, 'dungeon-loot')!.nextStep.includes('opposing'));
+});
+
+test('the loot step leaves out what the player already collected', () => {
+  const character = leveler({
+    questsInProgress: [], equipment: without('SHOULDER', 'WAIST', 'CHEST', 'LEGS', 'WRIST'),
+  });
+  const [belt] = Object.entries(lootCatalog.items).find(([, { name }]) => name === 'Belt of Arugal')!;
+  const loot = computedSteps(character, 'leveling', 'en', [], null, [Number(belt)])
+    .find(({ id }) => id === 'dungeon-loot')!.action;
+  assert.equal(loot.title, 'Run Shadowfang Keep for gear in 4 slots');
+  assert.ok(!loot.nextStep.includes('Belt of Arugal'));
 });
 
 test('the loot step needs a playstyle, gear to compare, and more than one slot', () => {

@@ -218,6 +218,29 @@ export const writePlaystyle = (
 ) =>
   write(PLAYSTYLES_KEY, { ...readPlaystyles(), [characterKey(character)]: playstyle });
 
+const COLLECTED_KEY = 'forever-armory.collected.v1';
+
+function readCollectedStore(): Record<string, unknown> {
+  const parsed = read(COLLECTED_KEY);
+  return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
+}
+
+export function readCollected(character: Pick<Character, 'region' | 'slug'>): number[] {
+  const saved = readCollectedStore()[characterKey(character)];
+  return Array.isArray(saved)
+    ? saved.filter((item): item is number => Number.isInteger(item) && item > 0)
+    : [];
+}
+
+export const writeCollected = (
+  character: Pick<Character, 'region' | 'slug'>,
+  items: Iterable<number>,
+) =>
+  write(COLLECTED_KEY, {
+    ...readCollectedStore(),
+    [characterKey(character)]: [...items].sort((a, b) => a - b),
+  });
+
 /* Language */
 
 const LANGUAGE_KEY = 'forever-armory.language.v1';

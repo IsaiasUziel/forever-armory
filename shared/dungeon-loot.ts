@@ -1,6 +1,7 @@
 import { armorWeight, heaviestArmor } from './armor';
 import { reviewGear } from './endgame';
 import { addStat, wornStats, type ItemStats, type StatKey } from './item-stats';
+import { lootEquipment } from './loot-equipment';
 import { coreWorth, worth, type Playstyle } from './playstyles';
 import type { Character, EquipmentItem, ItemDetails } from './types';
 
@@ -59,7 +60,11 @@ export interface StatChange {
   value: number;
 }
 
+export type Advice = 'equip' | 'covered';
+
 export interface RatedDrop extends Drop {
+  collected: boolean;
+  advice: Advice | null;
   piece: LootItem;
   slot: string;
   verdict: Verdict;
@@ -145,12 +150,14 @@ function changesBetween(next: ItemStats, current: ItemStats): StatChange[] {
     .filter(({ value }) => value !== 0);
 }
 
+type Rating = Omit<RatedDrop, 'collected' | 'advice'>;
+
 function rate(
   drop: Drop,
   piece: LootItem,
   character: Character,
   style: Playstyle,
-): RatedDrop {
+): Rating {
   const worn = new Map(character.equipment.map((item) => [item.slot, item]));
   const mainHand = worn.get('MAIN_HAND');
   const usesTwoHands = mainHand?.twoHanded === true;
@@ -212,18 +219,88 @@ function rate(
 }
 
 const slotRank = (slot: string) => SLOT_ORDER.indexOf(slot);
-const isSuited = ({ verdict }: RatedDrop) => verdict === 'empty' || verdict === 'better';
+const isSuited = ({ verdict }: Pick<RatedDrop, 'verdict'>) =>
+  verdict === 'empty' || verdict === 'better';
+
+function equip(character: Character, { item, piece, slot, replaces }: Rating): Character {
+  const freed = new Set([slot, ...replaces.map((worn) => worn.slot)]);
+  return {
+    ...character,
+    equipment: [
+      ...character.equipment.filter((worn) => !freed.has(worn.slot)),
+      {
+        ...lootEquipment({ item, piece, slot }, {}, character, ''),
+        twoHanded: piece.slot === TWO_HAND,
+      },
+    ],
+  };
+}
+
+export function wearCollected(
+  character: Character,
+  items: LootCatalog['items'],
+  style: Playstyle,
+  collected: ReadonlySet<number>,
+  level = Infinity,
+): Character {
+  return [...collected]
+    .flatMap((item) => {
+      const piece = items[item];
+      return piece && piece.requiredLevel <= level && canUse(piece, character)
+        ? [rate({ item, boss: null }, piece, character, style)]
+        : [];
+    })
+    .sort((a, b) => b.gain - a.gain || a.item - b.item)
+    .reduce((outfit, { item, piece }) => {
+      const rating = rate({ item, boss: null }, piece, outfit, style);
+      return isSuited(rating) ? equip(outfit, rating) : outfit;
+    }, character);
+}
+
+export interface Collection {
+  items: ReadonlySet<number>;
+  outfitAt: (level: number) => Character;
+}
+
+export function collectionOf(
+  character: Character,
+  items: LootCatalog['items'],
+  style: Playstyle,
+  collected: ReadonlySet<number>,
+): Collection {
+  const outfits = new Map<number, Character>();
+  return {
+    items: collected,
+    outfitAt: (level) => {
+      const outfit =
+        outfits.get(level) ?? wearCollected(character, items, style, collected, level);
+      outfits.set(level, outfit);
+      return outfit;
+    },
+  };
+}
 
 export function reviewDungeon(
   dungeon: Dungeon,
   items: LootCatalog['items'],
   character: Character,
   style: Playstyle,
+  collection?: Collection,
 ): DungeonReview {
+  const advise = (rating: Rating): Advice | null => {
+    if (!collection?.items.size || !isSuited(rating)) return null;
+    const outfit = collection.outfitAt(Math.max(character.level, rating.piece.requiredLevel));
+    if (outfit.equipment.some(({ id }) => id === rating.item))
+      return rating.fromLevel === null ? 'equip' : null;
+    return isSuited(rate(rating, rating.piece, outfit, style)) ? null : 'covered';
+  };
   const rated = dungeon.drops
     .flatMap((drop) => {
       const piece = items[drop.item];
-      return piece && canUse(piece, character) ? [rate(drop, piece, character, style)] : [];
+      if (!piece || !canUse(piece, character)) return [];
+      const rating = rate(drop, piece, character, style);
+      const collected = collection?.items.has(drop.item) ?? false;
+      return [{ ...rating, collected, advice: advise(rating) }];
     })
     .sort(
       (a, b) =>
@@ -239,8 +316,13 @@ export function reviewDungeon(
   };
 }
 
-export const improvedSlots = ({ suited }: DungeonReview): string[] => [
-  ...new Set(suited.filter(({ fromLevel }) => fromLevel === null).map(({ slot }) => slot)),
+const isWanted = ({ collected, advice }: RatedDrop) => !collected && advice === null;
+
+export const wantedNow = ({ suited }: DungeonReview): RatedDrop[] =>
+  suited.filter((drop) => drop.fromLevel === null && isWanted(drop));
+
+export const improvedSlots = (review: DungeonReview): string[] => [
+  ...new Set(wantedNow(review).map(({ slot }) => slot)),
 ];
 
 export const inReach = ({ levels }: Dungeon, level: number): boolean =>
@@ -271,6 +353,36 @@ export function rankDungeons(reviews: DungeonReview[], level: number): DungeonRe
   );
 }
 
+export function reviewLoot(
+  { dungeons, items }: LootCatalog,
+  character: Character,
+  style: Playstyle,
+  collected: ReadonlySet<number>,
+): DungeonReview[] {
+  const collection = collectionOf(character, items, style, collected);
+  return rankDungeons(
+    dungeons.map((dungeon) => reviewDungeon(dungeon, items, character, style, collection)),
+    character.level,
+  );
+}
+
+export interface CollectedDrop {
+  dungeon: Dungeon;
+  drop: RatedDrop;
+}
+
+export function collectedDrops(reviews: DungeonReview[]): CollectedDrop[] {
+  const found = new Map<number, CollectedDrop>();
+  for (const { dungeon, suited, others } of reviews)
+    for (const drop of [...suited, ...others])
+      if (drop.collected && !found.has(drop.item)) found.set(drop.item, { dungeon, drop });
+  return [...found.values()].sort(
+    (a, b) =>
+      slotRank(a.drop.slot) - slotRank(b.drop.slot) ||
+      a.drop.piece.name.localeCompare(b.drop.piece.name),
+  );
+}
+
 export const openSlots = (character: Pick<Character, 'equipment'>): string[] =>
   reviewGear(character.equipment).emptySlots;
 
@@ -284,7 +396,10 @@ const slotKind = (slot: string) => slot.replace(/_\d$/, '');
 export function slotSource(reviews: DungeonReview[], slot: string): SlotSource | null {
   const options = reviews.flatMap(({ dungeon, suited }) =>
     suited
-      .filter(({ slot: filled, verdict }) => verdict === 'empty' && slotKind(filled) === slotKind(slot))
+      .filter(
+        (drop) =>
+          drop.verdict === 'empty' && isWanted(drop) && slotKind(drop.slot) === slotKind(slot),
+      )
       .map(({ fromLevel }): SlotSource => ({ dungeon, fromLevel })),
   );
   return options.reduce<SlotSource | null>(

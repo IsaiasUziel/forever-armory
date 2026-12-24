@@ -272,6 +272,13 @@ export const es: Messages = {
     failed: 'No se pudo cargar el botín de las mazmorras.',
     retry: 'Reintentar',
     noStyle: 'Todavía no hay una referencia de estilos para esta clase.',
+    collected: 'Recogida',
+    collectedTitle: 'Lo que ya recogiste',
+    collectedHint:
+      'Lo marcado se guarda en este navegador, y tu próximo plan ya no te mandará a buscarlo.',
+    advice: {
+      equip: 'Equípala: mejora lo que llevas', covered: 'Ya recogiste algo parecido o mejor',
+    },
     note: 'El botín y los atributos vienen de la referencia comunitaria WCLBox, y las probabilidades son de Classic Era. Las sugerencias suman los atributos que valora cada estilo, con pesos aproximados: no cuentan efectos especiales, encantamientos ni bonos de conjunto, el texto de los efectos puede variar en el juego, y algunas armas para hechizos muestran más daño por segundo del que tienen en el juego.',
   },
   quests: {

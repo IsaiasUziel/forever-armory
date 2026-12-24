@@ -306,6 +306,7 @@ export interface GuideRequest {
   budgetGold: number | null;
   question: string;
   playstyle?: string | null;
+  collectedLoot?: number[];
   language: Language;
 }
 

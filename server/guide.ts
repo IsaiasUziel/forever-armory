@@ -175,7 +175,7 @@ export function buildGuideContext(input: GuideRequest, character: Character) {
   const reported = selections.filter((spell) => spell.source === 'player-reported');
   const suggested = selections.filter((spell) => spell.source === 'level-suggestion');
   const steps = computedSteps(
-    character, input.goal, input.language, reported, input.playstyle,
+    character, input.goal, input.language, reported, input.playstyle, input.collectedLoot,
   );
   return {
     character: {
@@ -268,6 +268,7 @@ export async function generateGuide(
     input.language,
     context.playerReported.selectedSpellRanks ?? [],
     input.playstyle,
+    input.collectedLoot,
   );
   const record = (counters: GuideQuality) =>
     recordQuality({

@@ -1,6 +1,6 @@
 import {
-  rankDungeons,
-  reviewDungeon,
+  reviewLoot,
+  wantedNow,
   type DungeonReview,
   type LootCatalog,
   type RatedDrop,
@@ -11,16 +11,15 @@ import type { Character } from './types';
 
 const catalog = data as unknown as LootCatalog;
 
-export const rankedLoot = (character: Character, style: Playstyle): DungeonReview[] =>
-  rankDungeons(
-    catalog.dungeons.map((dungeon) => reviewDungeon(dungeon, catalog.items, character, style)),
-    character.level,
-  );
+export const rankedLoot = (
+  character: Character,
+  style: Playstyle,
+  collected: number[],
+): DungeonReview[] => reviewLoot(catalog, character, style, new Set(collected));
 
-export function bestDrops({ suited }: DungeonReview): RatedDrop[] {
+export function bestDrops(review: DungeonReview): RatedDrop[] {
   const best = new Map<string, RatedDrop>();
-  for (const drop of suited)
-    if (drop.fromLevel === null && drop.gain > (best.get(drop.slot)?.gain ?? 0))
-      best.set(drop.slot, drop);
+  for (const drop of wantedNow(review))
+    if (drop.gain > (best.get(drop.slot)?.gain ?? 0)) best.set(drop.slot, drop);
   return [...best.values()].sort((a, b) => b.gain - a.gain);
 }
