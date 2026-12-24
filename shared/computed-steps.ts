@@ -10,7 +10,7 @@ import {
 import { slotNames } from './slot-names';
 import type { Character, Goal, GuideAction, Language } from './types';
 
-export type ComputedStepId = 'enchant' | 'upgrade' | 'attunement' | 'first-raid';
+export type ComputedStepId = 'talents' | 'enchant' | 'upgrade' | 'attunement' | 'first-raid';
 
 export interface ComputedStep {
   id: ComputedStepId;
@@ -20,6 +20,12 @@ export interface ComputedStep {
 
 const text = {
   en: {
+    talentsTitle: (points: number) =>
+      points === 1 ? 'Spend 1 talent point' : `Spend ${points} talent points`,
+    talentsBuild: (branches: string) => `Current build: ${branches}.`,
+    talentsNext:
+      'The Talents tab of this app marks the talents that can take a point now. The total is estimated from your level, so confirm it in game.',
+    talentsReason: 'You have fewer points spent than your level allows.',
     enchantTitle: (count: number) =>
       count === 1 ? 'Enchant 1 piece of gear' : `Enchant ${count} pieces of gear`,
     enchant: (slots: string) => `Without an enchantment: ${slots}.`,
@@ -46,6 +52,12 @@ const text = {
       `It is the smallest open raid, with ${bosses} bosses. Blizzard has not published an access requirement for it.`,
   },
   es: {
+    talentsTitle: (points: number) =>
+      points === 1 ? 'Gasta 1 punto de talento' : `Gasta ${points} puntos de talento`,
+    talentsBuild: (branches: string) => `Reparto actual: ${branches}.`,
+    talentsNext:
+      'La pestaña Talentos de esta app marca los talentos que ya admiten un punto. El total se estima según tu nivel, así que confírmalo en el juego.',
+    talentsReason: 'Tienes menos puntos gastados de los que permite tu nivel.',
     enchantTitle: (count: number) =>
       count === 1 ? 'Encanta 1 pieza de equipo' : `Encanta ${count} piezas de equipo`,
     enchant: (slots: string) => `Sin encantamiento: ${slots}.`,
@@ -84,6 +96,32 @@ const action = (
   computed: true,
   ...fields,
 });
+
+export const talentsComplete = ({
+  level,
+  specialization,
+}: Pick<Character, 'level' | 'specialization'>): boolean =>
+  isMaxLevel(level) && specialization?.unspentPoints === 0;
+
+function talentStep(build: Character['specialization'], language: Language): ComputedStep[] {
+  if (!build?.unspentPoints) return [];
+  const t = text[language];
+  const branches = build.branches
+    .filter(({ spentPoints }) => spentPoints > 0)
+    .map(({ name, spentPoints }) => `${name} ${spentPoints}`)
+    .join(', ');
+  return [{
+    id: 'talents',
+    topic: /talent/i,
+    action: action({
+      title: t.talentsTitle(build.unspentPoints),
+      category: 'talents',
+      priority: 'high',
+      reason: t.talentsReason,
+      nextStep: [branches && t.talentsBuild(branches), t.talentsNext].filter(Boolean).join(' '),
+    }),
+  }];
+}
 
 function gearSteps(character: Character, language: Language): ComputedStep[] {
   if (!character.equipment.length) return [];
@@ -189,6 +227,7 @@ export function computedSteps(
 ): ComputedStep[] {
   if (!isMaxLevel(character.level)) return [];
   return [
+    ...talentStep(character.specialization, language),
     ...gearSteps(character, language),
     ...(goal === 'raids'
       ? [

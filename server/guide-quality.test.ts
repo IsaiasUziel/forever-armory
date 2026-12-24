@@ -55,14 +55,14 @@ test('a plan that needs no corrections counts none', () => {
   });
 });
 
-const modelAnswer = () => {
+const modelAnswer = (content: object = answer) => {
   const chunk = (delta: object, finish: string | null) =>
     `data: ${JSON.stringify({
       id: 'x', object: 'chat.completion.chunk', created: 1, model: 'm',
       choices: [{ index: 0, delta, finish_reason: finish }],
     })}\n\n`;
   return new Response(
-    `${chunk({ role: 'assistant', content: JSON.stringify(answer) }, null)}${chunk({}, 'stop')}data: [DONE]\n\n`,
+    `${chunk({ role: 'assistant', content: JSON.stringify(content) }, null)}${chunk({}, 'stop')}data: [DONE]\n\n`,
     { headers: { 'Content-Type': 'text/event-stream' } },
   );
 };
@@ -71,6 +71,7 @@ async function askPlan(
   respond: () => Response,
   recordGuideQuality: Persistence['recordGuideQuality'],
   stored?: unknown,
+  { character = hero, question = 'Private question' } = {},
 ) {
   const persistence: Persistence = {
     saveCharacter: async () => undefined,
@@ -79,7 +80,7 @@ async function askPlan(
     recordGuideQuality,
     guides: { get: async () => stored, set: async () => undefined },
   };
-  const client = { character: async () => hero } as unknown as BlizzardClient;
+  const client = { character: async () => character } as unknown as BlizzardClient;
   const server = createApp({ OPENROUTER_API_KEY: 'test' }, client, undefined, persistence)
     .listen(0, '127.0.0.1');
   await new Promise<void>((resolve) => server.on('listening', resolve));
@@ -96,7 +97,7 @@ async function askPlan(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         character: { region: 'us', name: 'Test', surname: 'Hero' },
-        goal: 'raids', location: 'Secret Place', budgetGold: null, question: 'Private question',
+        goal: 'raids', location: 'Secret Place', budgetGold: null, question,
       }),
     });
   } finally {
@@ -113,6 +114,28 @@ test('a delivered plan is recorded without anything about the player', async () 
     { model: 'openai/gpt-4.1-mini', goal: 'raids', maxLevel: true, counters: expected },
   ]);
   assert.ok(!(await response.text()).includes('stepsSkipped'));
+});
+
+test('talent advice for a finished build is dropped unless the player asked something', async () => {
+  const character = {
+    ...hero,
+    specialization: {
+      name: 'Holy', spentPoints: 51, totalPoints: 51, unspentPoints: 0, branches: [], talents: [],
+    },
+  };
+  const talentAnswer = () =>
+    modelAnswer({
+      ...answer,
+      actions: [written({ title: 'Review your talents', category: 'talents' })],
+    });
+  for (const [question, dropped] of [['', 1], ['Should I move to Protection?', 0]] as const) {
+    const records: GuideQualityRecord[] = [];
+    const response = await askPlan(
+      talentAnswer, async (record) => void records.push(record), undefined, { character, question },
+    );
+    assert.equal((await response.text()).includes('Review your talents'), !dropped);
+    assert.equal(records[0].counters.actionsDropped, dropped);
+  }
 });
 
 test('a failed model call is recorded once and a reused plan is not', async () => {

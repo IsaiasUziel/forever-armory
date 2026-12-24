@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { computedSteps } from '../shared/computed-steps';
+import { computedSteps, talentsComplete } from '../shared/computed-steps';
 import { attunementProgress } from '../shared/endgame';
-import type { Character, EquipmentItem, GuideAction, GuideRequest } from '../shared/types';
+import type { Character, EquipmentItem, GuideAction, GuideRequest, Specialization } from '../shared/types';
 import { PlanView } from '../src/components/PlanView';
 import { buildGuideContext, normalizeGuide } from './guide';
 
@@ -15,6 +15,16 @@ const gear = (change: (slot: string) => Partial<EquipmentItem> = () => ({})) =>
   GEAR.map((slot) => ({
     slot, name: `${slot} item`, quality: 'RARE', enchantments: ['Enchanted'], ...change(slot),
   })) as unknown as EquipmentItem[];
+
+const build = (extra: Partial<Specialization> = {}): Specialization => ({
+  name: 'Holy', spentPoints: 48, totalPoints: 51, unspentPoints: 3, talents: [],
+  branches: [
+    { name: 'Holy', spentPoints: 31, talents: [] },
+    { name: 'Protection', spentPoints: 0, talents: [] },
+    { name: 'Retribution', spentPoints: 17, talents: [] },
+  ],
+  ...extra,
+});
 
 const hero = (extra: Partial<Character> = {}): Character => ({
   id: 1, slug: 'test-hero', name: 'Test', surname: 'Hero',
@@ -74,6 +84,51 @@ test('steps are skipped when there is nothing to do or nothing is known', () => 
     ids(hero({ equipment: gear(), endgame: { reputations: null, pvp: null, attunement } })),
     ['first-raid'],
   );
+});
+
+test('free talent points become a step for every goal', () => {
+  const [step] = computedSteps(hero({ specialization: build() }), 'pvp', 'es');
+  assert.equal(step.id, 'talents');
+  assert.equal(step.action.title, 'Gasta 3 puntos de talento');
+  assert.match(step.action.nextStep, /^Reparto actual: Holy 31, Retribution 17\. La pestaña Talentos/);
+  assert.match(step.action.nextStep, /confírmalo en el juego/);
+  const [single] = computedSteps(
+    hero({ specialization: build({ unspentPoints: 1, branches: [] }) }), 'raids', 'en',
+  );
+  assert.equal(single.action.title, 'Spend 1 talent point');
+  assert.match(single.action.nextStep, /^The Talents tab/);
+});
+
+test('there is no talent step when points are spent, unknown, or below the cap', () => {
+  for (const extra of [
+    { specialization: build({ unspentPoints: 0 }) },
+    { specialization: build({ unspentPoints: null }) },
+    { specialization: null },
+    { specialization: build(), level: 59 },
+  ])
+    assert.ok(!ids(hero(extra)).includes('talents'));
+});
+
+test('only a known, fully spent build at the cap settles talents', () => {
+  const settled = (extra: Partial<Character>) => talentsComplete(hero(extra));
+  assert.equal(settled({ specialization: build({ unspentPoints: 0 }) }), true);
+  assert.equal(settled({ specialization: build({ unspentPoints: 0 }), level: 59 }), false);
+  assert.equal(settled({ specialization: build({ unspentPoints: null }) }), false);
+  assert.equal(settled({ specialization: build() }), false);
+  assert.equal(settled({ specialization: null }), false);
+});
+
+test('settled talents drop generic advice without leaving the plan empty', () => {
+  const character = hero({ equipment: gear() });
+  const review = (actions: unknown[], withoutTalents: boolean) =>
+    normalizeGuide(
+      { summary: 'Summary', actions, missingInformation: [] },
+      'model', character, '', 'en', [], withoutTalents,
+    ).actions.map(({ title }) => title);
+  const talents = written({ title: 'Review your build', category: 'talents' });
+  assert.deepEqual(review([talents, written({})], true), ['Something else']);
+  assert.deepEqual(review([talents, written({})], false), ['Review your build', 'Something else']);
+  assert.deepEqual(review([talents], true), ['Review your build']);
 });
 
 test('AI may order and explain computed steps but not change their facts', () => {
