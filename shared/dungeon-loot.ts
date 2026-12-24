@@ -1,0 +1,263 @@
+import { armorWeight, heaviestArmor } from './armor';
+import { reviewGear } from './endgame';
+import { addStat, wornStats, type ItemStats, type StatKey } from './item-stats';
+import { coreWorth, worth, type Playstyle } from './playstyles';
+import type { Character, EquipmentItem } from './types';
+
+export interface LootItem {
+  name: string;
+  quality: EquipmentItem['quality'];
+  itemLevel: number;
+  requiredLevel: number;
+  slot: string;
+  type: string;
+  icon: string;
+  stats: ItemStats;
+  effects?: string[];
+  classes?: string[];
+}
+
+export interface Drop {
+  item: number;
+  boss: string | null;
+  chance?: string;
+}
+
+export interface Dungeon {
+  id: string;
+  name: string;
+  levels: [number, number];
+  drops: Drop[];
+}
+
+export interface LootCatalog {
+  build: string;
+  dungeons: Dungeon[];
+  items: Record<string, LootItem>;
+}
+
+export type Verdict = 'empty' | 'better' | 'sturdier' | 'similar' | 'worse' | 'check' | 'worn';
+
+export interface StatChange {
+  key: StatKey;
+  value: number;
+}
+
+export interface RatedDrop extends Drop {
+  piece: LootItem;
+  slot: string;
+  verdict: Verdict;
+  gain: number;
+  replaces: EquipmentItem[];
+  changes: StatChange[];
+  fromLevel: number | null;
+}
+
+export interface DungeonReview {
+  dungeon: Dungeon;
+  suited: RatedDrop[];
+  others: RatedDrop[];
+}
+
+const TWO_HAND = 'Two-Hand';
+const OFF_HAND_ONLY = new Set(['Shield', 'Held In Off-hand', 'Off Hand']);
+const SLOTS: Record<string, string[]> = {
+  Head: ['HEAD'], Neck: ['NECK'], Shoulder: ['SHOULDER'], Back: ['BACK'], Chest: ['CHEST'],
+  Wrist: ['WRIST'], Hands: ['HANDS'], Waist: ['WAIST'], Legs: ['LEGS'], Feet: ['FEET'],
+  Finger: ['FINGER_1', 'FINGER_2'], Trinket: ['TRINKET_1', 'TRINKET_2'],
+  'Main Hand': ['MAIN_HAND'], 'One-Hand': ['MAIN_HAND'], [TWO_HAND]: ['MAIN_HAND'],
+  Shield: ['OFF_HAND'], 'Held In Off-hand': ['OFF_HAND'], 'Off Hand': ['OFF_HAND'],
+  Ranged: ['RANGED'], Thrown: ['RANGED'], Relic: ['RANGED'],
+};
+export const LOOT_SLOTS = new Set(Object.keys(SLOTS));
+const SLOT_ORDER = [
+  'HEAD', 'NECK', 'SHOULDER', 'BACK', 'CHEST', 'WRIST', 'HANDS', 'WAIST', 'LEGS', 'FEET',
+  'FINGER_1', 'FINGER_2', 'TRINKET_1', 'TRINKET_2', 'MAIN_HAND', 'OFF_HAND', 'RANGED',
+];
+
+const SWORDS = ['One-Handed Swords', 'Two-Handed Swords'];
+const AXES = ['One-Handed Axes', 'Two-Handed Axes'];
+const MACES = ['One-Handed Maces', 'Two-Handed Maces'];
+const BOWS = ['Bow', 'Gun', 'Crossbow', 'Thrown'];
+const CLASS_WEAPONS: Record<string, string[]> = {
+  Warrior: [...SWORDS, ...AXES, ...MACES, ...BOWS, 'Dagger', 'Fist Weapon', 'Polearm', 'Staff', 'Shield'],
+  Paladin: [...SWORDS, ...AXES, ...MACES, 'Polearm', 'Shield', 'Libram'],
+  Hunter: [...SWORDS, ...AXES, ...BOWS, 'Dagger', 'Fist Weapon', 'Polearm', 'Staff'],
+  Rogue: ['One-Handed Swords', 'One-Handed Maces', ...BOWS, 'Dagger', 'Fist Weapon'],
+  Priest: ['One-Handed Maces', 'Dagger', 'Staff', 'Wand'],
+  Shaman: [...AXES, ...MACES, 'Dagger', 'Fist Weapon', 'Staff', 'Shield', 'Totem'],
+  Mage: ['One-Handed Swords', 'Dagger', 'Staff', 'Wand'],
+  Warlock: ['One-Handed Swords', 'Dagger', 'Staff', 'Wand'],
+  Druid: [...MACES, 'Dagger', 'Fist Weapon', 'Staff', 'Idol'],
+};
+const DUAL_WIELD = new Set(['Warrior', 'Hunter', 'Rogue']);
+const WEARABLE_BY_ALL = new Set(['Miscellaneous', 'Cloth']);
+
+const CLEARLY_BETTER = 1.1;
+const LEAST_GAIN = 1;
+
+export function canUse(
+  { type, slot, classes }: LootItem,
+  { class: characterClass, level }: Pick<Character, 'class' | 'level'>,
+): boolean {
+  if (classes && !classes.includes(characterClass)) return false;
+  if (slot === 'Off Hand' && !DUAL_WIELD.has(characterClass)) return false;
+  if (WEARABLE_BY_ALL.has(type)) return true;
+  const weight = armorWeight(type);
+  return weight >= 0
+    ? weight <= armorWeight(heaviestArmor(characterClass, level) ?? undefined)
+    : (CLASS_WEAPONS[characterClass]?.includes(type) ?? false);
+}
+
+export const mayVary = ({ stats, effects }: LootItem): boolean =>
+  !effects && Object.keys(stats).every((key) => key === 'armor' || key === 'dps');
+
+function total(pieces: ItemStats[]): ItemStats {
+  const sum: ItemStats = {};
+  for (const stats of pieces)
+    for (const [key, value] of Object.entries(stats)) addStat(sum, key as StatKey, value);
+  return sum;
+}
+
+function changesBetween(next: ItemStats, current: ItemStats): StatChange[] {
+  const keys = new Set([...Object.keys(next), ...Object.keys(current)] as StatKey[]);
+  return [...keys]
+    .map((key) => ({
+      key,
+      value: Math.round(((next[key] ?? 0) - (current[key] ?? 0)) * 10) / 10,
+    }))
+    .filter(({ value }) => value !== 0);
+}
+
+function rate(
+  drop: Drop,
+  piece: LootItem,
+  character: Character,
+  style: Playstyle,
+): RatedDrop {
+  const worn = new Map(character.equipment.map((item) => [item.slot, item]));
+  const mainHand = worn.get('MAIN_HAND');
+  const usesTwoHands = mainHand?.twoHanded === true;
+  const wornIn = (slot: string): EquipmentItem[] => {
+    const slots =
+      piece.slot === TWO_HAND
+        ? ['MAIN_HAND', 'OFF_HAND']
+        : slot === 'OFF_HAND' && usesTwoHands
+          ? ['MAIN_HAND']
+          : [slot];
+    return slots.flatMap((entry) => worn.get(entry) ?? []);
+  };
+  const value = (pieces: ItemStats[], slot: string) => worth(total(pieces), style, slot);
+  const offHand = worn.get('OFF_HAND');
+  const fitsOffHand =
+    piece.slot === 'One-Hand' &&
+    DUAL_WIELD.has(character.class) &&
+    mainHand !== undefined &&
+    !usesTwoHands &&
+    (!offHand || offHand.details?.dps !== undefined);
+  const [slot] = [...SLOTS[piece.slot], ...(fitsOffHand ? ['OFF_HAND'] : [])].sort(
+    (a, b) => value(wornIn(a).map(wornStats), a) - value(wornIn(b).map(wornStats), b),
+  );
+  const replaces = wornIn(slot);
+  const current = replaces.map(wornStats);
+  const next = value([piece.stats], slot);
+  const before = value(current, slot);
+  const gain = next - before;
+  const improvesRole =
+    coreWorth(piece.stats, style, slot) > coreWorth(total(current), style, slot);
+  const needsOneHander = OFF_HAND_ONLY.has(piece.slot) && usesTwoHands;
+  const verdict = (): Verdict => {
+    if (character.equipment.some(({ id }) => id === drop.item)) return 'worn';
+    if (needsOneHander) return 'check';
+    if (!replaces.length && next > 0) return 'empty';
+    const clearlyBetter = gain >= LEAST_GAIN && next >= before * CLEARLY_BETTER;
+    if (clearlyBetter && improvesRole) return 'better';
+    if (
+      piece.effects ||
+      mayVary(piece) ||
+      replaces.some(({ details }) => details?.spells.length)
+    )
+      return 'check';
+    if (clearlyBetter) return 'sturdier';
+    return Math.abs(gain) < Math.max(LEAST_GAIN, before * (CLEARLY_BETTER - 1))
+      ? 'similar'
+      : 'worse';
+  };
+  return {
+    ...drop,
+    piece,
+    slot,
+    verdict: verdict(),
+    gain,
+    replaces,
+    changes: changesBetween(piece.stats, total(current)),
+    fromLevel: piece.requiredLevel > character.level ? piece.requiredLevel : null,
+  };
+}
+
+const slotRank = (slot: string) => SLOT_ORDER.indexOf(slot);
+const isSuited = ({ verdict }: RatedDrop) => verdict === 'empty' || verdict === 'better';
+
+export function reviewDungeon(
+  dungeon: Dungeon,
+  items: LootCatalog['items'],
+  character: Character,
+  style: Playstyle,
+): DungeonReview {
+  const rated = dungeon.drops
+    .flatMap((drop) => {
+      const piece = items[drop.item];
+      return piece && canUse(piece, character) ? [rate(drop, piece, character, style)] : [];
+    })
+    .sort(
+      (a, b) =>
+        Number(a.fromLevel !== null) - Number(b.fromLevel !== null) ||
+        slotRank(a.slot) - slotRank(b.slot) ||
+        b.gain - a.gain ||
+        a.piece.name.localeCompare(b.piece.name),
+    );
+  return {
+    dungeon,
+    suited: rated.filter(isSuited),
+    others: rated.filter((drop) => !isSuited(drop)),
+  };
+}
+
+export const improvedSlots = ({ suited }: DungeonReview): string[] => [
+  ...new Set(suited.filter(({ fromLevel }) => fromLevel === null).map(({ slot }) => slot)),
+];
+
+export const inReach = ({ levels }: Dungeon, level: number): boolean =>
+  levels[0] <= level && level <= levels[1];
+
+export function rankDungeons(reviews: DungeonReview[], level: number): DungeonReview[] {
+  return [...reviews].sort(
+    (a, b) =>
+      Number(inReach(b.dungeon, level)) - Number(inReach(a.dungeon, level)) ||
+      improvedSlots(b).length - improvedSlots(a).length ||
+      a.dungeon.levels[0] - b.dungeon.levels[0],
+  );
+}
+
+export const openSlots = (character: Pick<Character, 'equipment'>): string[] =>
+  reviewGear(character.equipment).emptySlots;
+
+export interface SlotSource {
+  dungeon: Dungeon;
+  fromLevel: number | null;
+}
+
+const slotKind = (slot: string) => slot.replace(/_\d$/, '');
+
+export function slotSource(reviews: DungeonReview[], slot: string): SlotSource | null {
+  const options = reviews.flatMap(({ dungeon, suited }) =>
+    suited
+      .filter(({ slot: filled, verdict }) => verdict === 'empty' && slotKind(filled) === slotKind(slot))
+      .map(({ fromLevel }): SlotSource => ({ dungeon, fromLevel })),
+  );
+  return options.reduce<SlotSource | null>(
+    (first, option) =>
+      !first || (option.fromLevel ?? 0) < (first.fromLevel ?? 0) ? option : first,
+    null,
+  );
+}

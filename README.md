@@ -24,6 +24,8 @@ The most searched list and stored plans need Convex. Without it the armory works
 4. **Guide**: choose a goal (raids replace leveling at 60) and **Build my plan**. **Refine my plan** is optional: a question, current zone, gold, and the spell ranks you have learned, grouped as Core, Situational, and Can wait. Without a single leading talent branch no build guidance is shown. Plans are saved in the browser with their ticked steps. **Coming up** lists core ranks that unlock in the next six levels. At level 60, **Level 60 preparation** shows open raids, the Onyxia attunement, gear to prepare, PvP rank and reputations.
 5. **Professions** and **Quests**: skills, recipes, the Leatherworking route, and the active log grouped by zone.
 
+The **Dungeons** tab shows, for the chosen dungeon and playstyle, the loot the character can use, with its stats and drop chance, compared with the piece worn in that slot or marked as filling an empty one.
+
 The interface and the plans are available in English and Spanish. In-game names stay in English because Blizzard data, the spell catalog, and the policies all match on it.
 
 Credentials stay on the Bun server. Bun loads `.env` automatically. Live guides send the fetched character data and the context you enter to the configured OpenRouter model. With Convex configured, the server stores:
@@ -56,6 +58,7 @@ The list on the landing page comes through the CDN and can trail by up to a minu
 | AI plan | Real server-side `chat()` from `@tanstack/ai` with `createOpenRouterText()` and validated Zod structured output. There is no live web retrieval or simulation. |
 | Training advice | The API exposes no spellbook. Only explicitly confirmed ranks are player-reported; suggestions do not prove a spell is learned, unlearned, trainable, or quest-unlocked. The guide receives the full active build, current goal, and training priorities as reference heuristics. Priorities are not a price-aware optimizer: trainer prices, prerequisites, and learned ranks still need confirmation. Spellbook tabs do not restrict which abilities a build should learn. Trainers come from a Classic list filtered by class and faction; pairs Classic never had, such as Dwarf Shaman or Undead Paladin, get none. NPC names outside that list are removed from plans unless the player supplied them. |
 | Level 60 | Raids, resets, the Onyxia chain and PvP rewards come from Blizzard's Forever articles, kept by hand in `shared/endgame.ts` with the date they were checked (`ENDGAME_CHECKED_AT`). Personal progress comes from `/reputations`, `/pvp-summary` and `/quests/completed`, requested only at the cap; anything Blizzard does not return is shown as unknown. Blizzard's raid and dungeon encounter endpoints returned nothing for Forever in December 2026, so boss kills are not shown. |
+| Dungeon loot | Bosses, items, stats and drop chances come from WCLBox (`shared/loot-catalog.json`); the chances are the Classic Era ones and are labelled that way, and nine Forever dungeons have no equippable loot in the source yet. `shared/dungeon-loot.ts` keeps the pieces the class can use and compares them with the equipped ones by the approximate stat weights of each playstyle (`shared/playstyles.ts`). The playstyle starts from the leading talent branch and the player's choice is saved in the browser. A piece counts as better only with at least 10% more value; special effects, enchantments and set bonuses are not scored. Quest rewards are not included. |
 | Computed plan steps | The app works out part of every plan (`shared/computed-steps.ts`); the model only orders and explains those steps, and steps it skips are added. At 60: free talent points, gear, attunement, and first raid. Below 60: free talent points, the main spell ranks to check at the trainer (from the spell reference, minus ranks the player confirmed), the gear furthest behind (item level suited to a character 10 or more levels lower, plus empty slots once pieces for them are common) with the known armor recipes that beat it by 5 item levels, and, when leveling, the zone and the dungeon where the active quests give the most experience (the dungeon also for the dungeons goal). Blizzard's quest data as read here has no quest level, so level and place come from the quest reference: quests that are grey or five or more levels above the character do not count, experience drops for quests more than five levels below as it did in Classic, and elite and grey quests in the chosen place are named but not added up. When every talent point is spent and the player asks no question, talent advice from the model is dropped. |
 | Evidence | Classic advice is labeled as a reference requiring Forever confirmation. Links are contextual reference metadata, not claims of retrieved proof. Unknown model-generated source IDs are removed. |
 
@@ -83,6 +86,8 @@ GitHub Actions runs the type check, the tests and the build on every pull reques
 `bun run catalog:gear` regenerates `shared/gear-catalog.json`: item levels from WCLBox's open item API, because Blizzard's Forever equipment has none, and the armor each profession recipe makes, from the game client tables on Wago Tools. It reads each crafted piece separately to respect the API's rate limit, so it takes about 15 minutes.
 
 `bun run catalog:quests` regenerates `shared/quest-catalog.json` from the WCLBox Forever quest database: level, experience, whether it needs a group, and the place where the work happens, which is not always the zone of the quest log. It reads each quest separately, so it takes about 30 minutes.
+
+`bun run catalog:loot` regenerates `shared/loot-catalog.json` from the WCLBox dungeon pages and item API.
 
 The production server serves `dist/` and the API at **http://127.0.0.1:3001**. Both servers bind to loopback. If changing `PORT`, also update the development proxy target in `vite.config.ts`.
 
@@ -124,6 +129,6 @@ Tests cover Forever paths/namespaces, OAuth refresh/cache, partial endpoint fail
 - `server/rate-limit.ts`, `server/shared-store.ts`: rate limiter and its Vercel Runtime Cache store.
 - `server/persistence.ts`, `convex/`: lasting storage for the most searched list and plans. Only the server calls these functions.
 - `api/index.ts`, `vercel.json`: Vercel entrypoint, routing, and security headers.
-- `shared/`: client/server contracts, displayed reference sources, and the generated spell, gear, and quest catalogs.
+- `shared/`: client/server contracts, displayed reference sources, and the generated spell, gear, quest, and loot catalogs.
 - `shared/endgame.ts`: level 60 reference and progress rules.
 - `shared/training-policies.ts`, `shared/trainers.ts`: per-branch priorities and trainer references, as data.
