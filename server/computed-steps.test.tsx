@@ -445,6 +445,52 @@ test('the loot step leaves out what the player already collected', () => {
   assert.ok(!loot.nextStep.includes('Belt of Arugal'));
 });
 
+const lootId = (name: string) =>
+  Number(Object.entries(lootCatalog.items).find(([, item]) => item.name === name)![0]);
+
+test('collected pieces become a step to equip them and their slots stop being pending', () => {
+  const character = leveler({ questsInProgress: [], equipment: without('SHOULDER') });
+  const steps = (collected: number[], extra: Partial<Character> = {}, language: 'en' | 'es' = 'en') =>
+    new Map(
+      computedSteps({ ...character, ...extra }, 'dungeons', language, [], null, collected)
+        .map(({ id, action }) => [id as string, action]),
+    );
+  const mantle = lootId('Feline Mantle');
+  assert.match(steps([]).get('upgrade')!.nextStep, /^Empty: Shoulders\./);
+  assert.equal(steps([]).get('equip-collected'), undefined);
+
+  const equipped = steps([mantle]);
+  const equip = equipped.get('equip-collected')!;
+  assert.equal(equip.title, 'Equip 1 piece you collected');
+  assert.match(equip.nextStep, /: Shoulders \(Feline Mantle\)\. If you no longer have/);
+  assert.ok(!equipped.get('upgrade')?.nextStep.includes('Shoulders'));
+  assert.equal(steps([mantle], {}, 'es').get('equip-collected')!.title, 'Equípate 1 pieza que ya recogiste');
+
+  assert.equal(steps([mantle], { specialization: null }).get('equip-collected'), undefined);
+  assert.equal(steps([mantle], { level: 10 }).get('equip-collected'), undefined);
+});
+
+test('the equip step replaces other advice about the same pieces', () => {
+  const character = leveler({ questsInProgress: [], equipment: without('SHOULDER') });
+  const steps = computedSteps(character, 'dungeons', 'es', [], null, [lootId('Feline Mantle')]);
+  const guide = normalizeGuide(
+    {
+      summary: 'Summary', missingInformation: [],
+      actions: [
+        written({ title: 'Equipa las piezas que ya tienes en la bolsa' }),
+        written({ title: 'Ponte Feline Mantle' }),
+        written({ title: 'Repara tus piezas dañadas' }),
+      ],
+    },
+    'model', character, '', 'es', steps,
+  );
+  assert.deepEqual(
+    guide.actions.filter(({ computed }) => !computed).map(({ title }) => title),
+    ['Repara tus piezas dañadas'],
+  );
+  assert.ok(guide.actions.some(({ title }) => title === 'Equípate 1 pieza que ya recogiste'));
+});
+
 test('the loot step needs a playstyle, gear to compare, and more than one slot', () => {
   const equipment = without('SHOULDER', 'WAIST');
   assert.ok(step(leveler({ equipment }), 'dungeon-loot'));

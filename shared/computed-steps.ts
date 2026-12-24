@@ -9,7 +9,7 @@ import {
 } from './endgame';
 import { enemyLand, improvedSlots, inReach, type DungeonReview } from './dungeon-loot';
 import { reviewLevelingGear, type RatedPiece } from './gear-catalog';
-import { bestDrops, rankedLoot } from './loot-reference';
+import { bestDrops, dressCollected, rankedLoot } from './loot-reference';
 import { plannedPlaystyle, type Playstyle } from './playstyles';
 import { reviewLevelingQuests, type QuestPlace } from './quest-catalog';
 import { slotNames } from './slot-names';
@@ -19,8 +19,8 @@ import { trainingPrioritiesFor, upcomingCoreRanks } from './training-priorities'
 import type { Character, Goal, GuideAction, Language, SelectedSpell } from './types';
 
 export const COMPUTED_STEP_IDS = [
-  'talents', 'training', 'quests', 'dungeon-quests', 'enchant', 'upgrade', 'dungeon-loot',
-  'attunement', 'first-raid',
+  'talents', 'training', 'equip-collected', 'quests', 'dungeon-quests', 'enchant', 'upgrade',
+  'dungeon-loot', 'attunement', 'first-raid',
 ] as const;
 export type ComputedStepId = (typeof COMPUTED_STEP_IDS)[number];
 
@@ -48,6 +48,8 @@ const NEW_GEAR_TOPIC =
   /(upgrade|improve|replace|update|mejor|reemplaz|cambi|actualiz).*(gear|armor|piece|slot|equip|pieza|espacio|armadura)|craft|fabric|\bcrea/i;
 const DUNGEON_TOPIC = /dungeon|mazmorra|calabozo/i;
 const LOOT_TOPIC = /gear|loot|upgrade|drop|equip|bot[ií]n|mejor|pieza/i;
+const COLLECTED_TOPIC =
+  /(equip|equíp|wear|put on|p[oó]nte|usa).*(collected|already have|\bbags?\b|recogi|ya tienes|bolsa)/i;
 const QUEST_LOG_TOPIC =
   /(active|current|pending) quests|quest log|misiones (activas|actuales|pendientes|en curso)|registro de misiones/i;
 
@@ -93,6 +95,12 @@ const text = {
     lootReason: 'Of the dungeons at your level, none improves more slots with its known loot.',
     questLoot: (dungeon: string, style: string, drops: string) =>
       `${dungeon} also drops gear for your playstyle, ${style}: ${drops}.`,
+    equipTitle: (count: number) =>
+      count === 1 ? 'Equip 1 piece you collected' : `Equip ${count} pieces you collected`,
+    equip: (pieces: string) =>
+      `Marked as collected and better than what you wear: ${pieces}. If you no longer have one, clear its mark in the Dungeons tab of this app.`,
+    equipReason: (style: string) =>
+      `You already have an upgrade for your playstyle, ${style}, without another trip.`,
     enchantTitle: (count: number) =>
       count === 1 ? 'Enchant 1 piece of gear' : `Enchant ${count} pieces of gear`,
     enchant: (slots: string) => `Without an enchantment: ${slots}.`,
@@ -173,6 +181,12 @@ const text = {
       'Entre las mazmorras de tu nivel, ninguna mejora más espacios con el botín que se conoce.',
     questLoot: (dungeon: string, style: string, drops: string) =>
       `${dungeon} también suelta equipo para tu estilo de juego, ${style}: ${drops}.`,
+    equipTitle: (count: number) =>
+      count === 1 ? 'Equípate 1 pieza que ya recogiste' : `Equípate ${count} piezas que ya recogiste`,
+    equip: (pieces: string) =>
+      `Marcado como recogido y mejor que lo que llevas: ${pieces}. Si ya no tienes alguna, desmárcala en la pestaña Mazmorras de esta app.`,
+    equipReason: (style: string) =>
+      `Ya tienes una mejora para tu estilo de juego, ${style}, sin hacer otro viaje.`,
     enchantTitle: (count: number) =>
       count === 1 ? 'Encanta 1 pieza de equipo' : `Encanta ${count} piezas de equipo`,
     enchant: (slots: string) => `Sin encantamiento: ${slots}.`,
@@ -487,6 +501,47 @@ function levelingGearStep(character: Character, language: Language): ComputedSte
   }];
 }
 
+function collectedStep(
+  character: Character,
+  language: Language,
+  playstyle: string | null | undefined,
+  collected: number[],
+): { step: ComputedStep[]; dressed: Character } {
+  const style =
+    collected.length && character.equipment.length
+      ? plannedPlaystyle(character, playstyle)
+      : undefined;
+  const dressed = style ? dressCollected(character, style, collected) : character;
+  const worn = new Set(character.equipment.map(({ id }) => id));
+  const pieces = dressed.equipment.filter(({ id }) => !worn.has(id));
+  if (!style || !pieces.length) return { step: [], dressed: character };
+  const t = text[language];
+  const names = pieces.map(({ name }) => name.toLowerCase());
+  return {
+    dressed,
+    step: [{
+      id: 'equip-collected',
+      covers: ({ title, category }) =>
+        category === 'gear' &&
+        (COLLECTED_TOPIC.test(title) || names.some((name) => title.toLowerCase().includes(name))),
+      settles: null,
+      action: action({
+        title: t.equipTitle(pieces.length),
+        category: 'gear',
+        priority: 'high',
+        reason: t.equipReason(style.name[language]),
+        nextStep: t.equip(
+          pieces
+            .map(({ slot, name }) => `${slotNames[language][slot] ?? slot} (${name})`)
+            .join(', '),
+        ),
+        evidence: 'needs-verification',
+        sourceIds: ['forever-api', 'forever-loot'],
+      }),
+    }],
+  };
+}
+
 function gearSteps(character: Character, language: Language): ComputedStep[] {
   if (!character.equipment.length) return [];
   const t = text[language];
@@ -592,16 +647,19 @@ export function computedSteps(
   playstyle?: string | null,
   collected: number[] = [],
 ): ComputedStep[] {
+  const { step: equipStep, dressed } = collectedStep(character, language, playstyle, collected);
   if (!isMaxLevel(character.level))
     return [
       ...talentStep(character.specialization, language),
       ...trainingStep(character, goal, language, reported),
-      ...levelingGearStep(character, language),
+      ...equipStep,
+      ...levelingGearStep(dressed, language),
       ...placeSteps(character, goal, language, playstyle, collected),
     ];
   return [
     ...talentStep(character.specialization, language),
-    ...gearSteps(character, language),
+    ...equipStep,
+    ...gearSteps(dressed, language),
     ...dungeonSteps(character, goal, language, playstyle, collected, null).loot,
     ...(goal === 'raids'
       ? [

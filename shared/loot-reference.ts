@@ -1,6 +1,7 @@
 import {
   reviewLoot,
   wantedNow,
+  wearCollected,
   type DungeonReview,
   type LootCatalog,
   type RatedDrop,
@@ -16,6 +17,13 @@ export const rankedLoot = (
   style: Playstyle,
   collected: number[],
 ): DungeonReview[] => reviewLoot(catalog, character, style, new Set(collected));
+
+export const dressCollected = (
+  character: Character,
+  style: Playstyle,
+  collected: number[],
+): Character =>
+  wearCollected(character, catalog.items, style, new Set(collected), character.level);
 
 export function bestDrops(review: DungeonReview): RatedDrop[] {
   const best = new Map<string, RatedDrop>();
