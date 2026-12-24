@@ -8,15 +8,32 @@ import {
   type RaidReference,
 } from './endgame';
 import { slotNames } from './slot-names';
-import type { Character, Goal, GuideAction, Language } from './types';
+import { spellCatalogFor } from './spell-catalog';
+import { trainersFor } from './trainers';
+import { trainingPrioritiesFor, upcomingCoreRanks } from './training-priorities';
+import type { Character, Goal, GuideAction, Language, SelectedSpell } from './types';
 
-export type ComputedStepId = 'talents' | 'enchant' | 'upgrade' | 'attunement' | 'first-raid';
+export const COMPUTED_STEP_IDS = [
+  'talents', 'training', 'quests', 'enchant', 'upgrade', 'attunement', 'first-raid',
+] as const;
+export type ComputedStepId = (typeof COMPUTED_STEP_IDS)[number];
 
 export interface ComputedStep {
   id: ComputedStepId;
-  topic: RegExp;
+  covers: (action: Pick<GuideAction, 'title' | 'category'>) => boolean;
+  settles: RegExp | null;
   action: GuideAction;
 }
+
+const about = (topic: RegExp): Pick<ComputedStep, 'covers' | 'settles'> => ({
+  covers: ({ title }) => topic.test(title),
+  settles: topic,
+});
+
+const UPCOMING_RANKS = 3;
+const SPELL_TOPIC = /spell|abilit|\brank|t[oó]tem|trainer|hechizo|habilidad|\brango|entrenador|instructor/i;
+const QUEST_LOG_TOPIC =
+  /(active|current|pending) quests|quest log|misiones (activas|actuales|pendientes|en curso)|registro de misiones/i;
 
 const text = {
   en: {
@@ -26,6 +43,19 @@ const text = {
     talentsNext:
       'The Talents tab of this app marks the talents that can take a point now. The total is estimated from your level, so confirm it in game.',
     talentsReason: 'You have fewer points spent than your level allows.',
+    trainingTitle: (level: number) => `Check your main spells for level ${level}`,
+    rank: (name: string, rank: number) => `${name} rank ${rank}`,
+    training: (ranks: string) =>
+      `Look in your spellbook for these ranks, newest first: ${ranks}. If one is missing, ask your class trainer.`,
+    upcomingRank: (name: string, rank: number, level: number) =>
+      `${name} rank ${rank} (level ${level})`,
+    upcoming: (ranks: string) => `Not available yet: ${ranks}.`,
+    trainingReason: (build: string) =>
+      `The spell reference lists these as the main ranks for ${build} at your level.`,
+    questsTitle: (count: number, zone: string) => `Work on your ${count} quests in ${zone}`,
+    quests: (names: string) =>
+      `Active there: ${names}. Check their color in your quest log first, because the app does not know their level.`,
+    questsReason: 'No other zone has more active quests in your log.',
     enchantTitle: (count: number) =>
       count === 1 ? 'Enchant 1 piece of gear' : `Enchant ${count} pieces of gear`,
     enchant: (slots: string) => `Without an enchantment: ${slots}.`,
@@ -58,6 +88,19 @@ const text = {
     talentsNext:
       'La pestaña Talentos de esta app marca los talentos que ya admiten un punto. El total se estima según tu nivel, así que confírmalo en el juego.',
     talentsReason: 'Tienes menos puntos gastados de los que permite tu nivel.',
+    trainingTitle: (level: number) => `Revisa tus hechizos principales de nivel ${level}`,
+    rank: (name: string, rank: number) => `${name} rango ${rank}`,
+    training: (ranks: string) =>
+      `Busca estos rangos en tu libro de hechizos, del más reciente al más antiguo: ${ranks}. Si falta alguno, consulta al instructor de tu clase.`,
+    upcomingRank: (name: string, rank: number, level: number) =>
+      `${name} rango ${rank} (nivel ${level})`,
+    upcoming: (ranks: string) => `Todavía no disponibles: ${ranks}.`,
+    trainingReason: (build: string) =>
+      `La referencia de hechizos los señala como los rangos principales de ${build} para tu nivel.`,
+    questsTitle: (count: number, zone: string) => `Avanza tus ${count} misiones de ${zone}`,
+    quests: (names: string) =>
+      `Activas en esa zona: ${names}. Mira antes su color en tu registro, porque la app no conoce su nivel.`,
+    questsReason: 'Ninguna otra zona tiene más misiones activas en tu registro.',
     enchantTitle: (count: number) =>
       count === 1 ? 'Encanta 1 pieza de equipo' : `Encanta ${count} piezas de equipo`,
     enchant: (slots: string) => `Sin encantamiento: ${slots}.`,
@@ -97,11 +140,8 @@ const action = (
   ...fields,
 });
 
-export const talentsComplete = ({
-  level,
-  specialization,
-}: Pick<Character, 'level' | 'specialization'>): boolean =>
-  isMaxLevel(level) && specialization?.unspentPoints === 0;
+export const talentsComplete = ({ specialization }: Pick<Character, 'specialization'>): boolean =>
+  specialization?.unspentPoints === 0;
 
 function talentStep(build: Character['specialization'], language: Language): ComputedStep[] {
   if (!build?.unspentPoints) return [];
@@ -112,13 +152,97 @@ function talentStep(build: Character['specialization'], language: Language): Com
     .join(', ');
   return [{
     id: 'talents',
-    topic: /talent/i,
+    ...about(/talent/i),
     action: action({
       title: t.talentsTitle(build.unspentPoints),
       category: 'talents',
       priority: 'high',
       reason: t.talentsReason,
       nextStep: [branches && t.talentsBuild(branches), t.talentsNext].filter(Boolean).join(' '),
+    }),
+  }];
+}
+
+function trainingStep(
+  character: Character,
+  goal: Goal,
+  language: Language,
+  reported: SelectedSpell[],
+): ComputedStep[] {
+  const spells = spellCatalogFor(character.class, character.race)?.spells ?? [];
+  const plan = trainingPrioritiesFor(character, goal, spells);
+  const known = new Map(reported.map(({ key, rank }) => [key, rank]));
+  const checks = plan.spells
+    .flatMap(({ key, priority, suggestedRank }) => {
+      const spell = spells.find((entry) => entry.key === key);
+      const rank = spell?.ranks.find((entry) => entry.rank === suggestedRank);
+      return spell && rank && priority === 'core' && (known.get(key) ?? 0) < rank.rank
+        ? [{ name: spell.name, rank: rank.rank, level: rank.level }]
+        : [];
+    })
+    .sort((a, b) => b.level - a.level || a.name.localeCompare(b.name));
+  if (!checks.length || !plan.build) return [];
+  const t = text[language];
+  const upcoming = upcomingCoreRanks(plan, spells, character.level)
+    .slice(0, UPCOMING_RANKS)
+    .map(({ name, rank, unlocksAtLevel }) => t.upcomingRank(name, rank, unlocksAtLevel))
+    .join(', ');
+  const [trainer] = trainersFor(character);
+  const professions = character.professions.map(({ name }) => name.toLowerCase());
+  return [{
+    id: 'training',
+    covers: ({ title, category }) =>
+      category === 'training' &&
+      SPELL_TOPIC.test(title) &&
+      !professions.some((name) => title.toLowerCase().includes(name)),
+    settles: null,
+    action: action({
+      title: t.trainingTitle(character.level),
+      category: 'training',
+      priority: 'high',
+      reason: t.trainingReason(plan.build),
+      nextStep: [
+        t.training(checks.map(({ name, rank }) => t.rank(name, rank)).join(', ')),
+        upcoming && t.upcoming(upcoming),
+      ]
+        .filter(Boolean)
+        .join(' '),
+      trainer: trainer?.name ?? null,
+      location: trainer?.city ?? null,
+      evidence: 'needs-verification',
+      sourceIds: ['forever-spellbook', ...(trainer ? [trainer.id] : [])],
+    }),
+  }];
+}
+
+function questStep(character: Character, language: Language): ComputedStep[] {
+  const zones = new Map<string, Character['questsInProgress']>();
+  for (const quest of character.questsInProgress)
+    if (quest.area) zones.set(quest.area, [...(zones.get(quest.area) ?? []), quest]);
+  const experience = (quests: Character['questsInProgress']) =>
+    quests.reduce((total, quest) => total + (quest.experience ?? 0), 0);
+  const [busiest] = [...zones].sort(
+    ([a, first], [b, second]) =>
+      second.length - first.length ||
+      experience(second) - experience(first) ||
+      a.localeCompare(b),
+  );
+  if (!busiest || busiest[1].length < 2) return [];
+  const t = text[language];
+  const [zone, quests] = busiest;
+  return [{
+    id: 'quests',
+    covers: ({ title, category }) =>
+      category === 'route' &&
+      (title.toLowerCase().includes(zone.toLowerCase()) || QUEST_LOG_TOPIC.test(title)),
+    settles: null,
+    action: action({
+      title: t.questsTitle(quests.length, zone),
+      category: 'route',
+      priority: 'medium',
+      reason: t.questsReason,
+      nextStep: t.quests(quests.map(({ name }) => name).join(', ')),
+      location: zone,
     }),
   }];
 }
@@ -137,7 +261,7 @@ function gearSteps(character: Character, language: Language): ComputedStep[] {
   if (keep.length)
     steps.push({
       id: 'enchant',
-      topic: /enchant|encant/i,
+      ...about(/enchant|encant/i),
       action: action({
         title: t.enchantTitle(keep.length),
         category: 'gear',
@@ -151,7 +275,9 @@ function gearSteps(character: Character, language: Language): ComputedStep[] {
   if (emptySlots.length || upgradeFirst.length)
     steps.push({
       id: 'upgrade',
-      topic: /(upgrade|improve|replace|mejor|reemplaz|cambi).*(gear|piece|slot|equip|pieza|espacio)/i,
+      ...about(
+        /(upgrade|improve|replace|mejor|reemplaz|cambi).*(gear|piece|slot|equip|pieza|espacio)/i,
+      ),
       action: action({
         title: t.upgradeTitle(emptySlots.length + upgradeFirst.length),
         category: 'gear',
@@ -178,7 +304,7 @@ function attunementStep(
   const { quest, place } = progress.next;
   return [{
     id: 'attunement',
-    topic: /onyxia|attunement|drakefire/i,
+    ...about(/onyxia|attunement|drakefire/i),
     action: action({
       title: t.attunementTitle(quest),
       category: 'route',
@@ -201,7 +327,7 @@ function firstRaidStep(character: Character, language: Language): ComputedStep[]
   const t = text[language];
   return [{
     id: 'first-raid',
-    topic: new RegExp(raid.name.replace(/^The /, ''), 'i'),
+    ...about(new RegExp(raid.name.replace(/^The /, ''), 'i')),
     action: action({
       title: t.raidTitle(raid.name),
       category: 'route',
@@ -224,8 +350,14 @@ export function computedSteps(
   character: Character,
   goal: Goal,
   language: Language,
+  reported: SelectedSpell[] = [],
 ): ComputedStep[] {
-  if (!isMaxLevel(character.level)) return [];
+  if (!isMaxLevel(character.level))
+    return [
+      ...talentStep(character.specialization, language),
+      ...trainingStep(character, goal, language, reported),
+      ...(goal === 'leveling' ? questStep(character, language) : []),
+    ];
   return [
     ...talentStep(character.specialization, language),
     ...gearSteps(character, language),

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { COMPUTED_STEP_IDS } from '../shared/computed-steps';
 
 const name = z
   .string()
@@ -80,7 +81,7 @@ export const computedGuideOutputSchema = guideOutputSchema.extend({
     .array(
       guideOutputSchema.shape.actions.element.extend({
         computedStepId: z
-          .enum(['talents', 'enchant', 'upgrade', 'attunement', 'first-raid'])
+          .enum(COMPUTED_STEP_IDS)
           .nullable(),
       }),
     )

@@ -99,20 +99,18 @@ test('free talent points become a step for every goal', () => {
   assert.match(single.action.nextStep, /^The Talents tab/);
 });
 
-test('there is no talent step when points are spent, unknown, or below the cap', () => {
+test('there is no talent step when points are spent or unknown', () => {
   for (const extra of [
     { specialization: build({ unspentPoints: 0 }) },
     { specialization: build({ unspentPoints: null }) },
     { specialization: null },
-    { specialization: build(), level: 59 },
   ])
     assert.ok(!ids(hero(extra)).includes('talents'));
 });
 
-test('only a known, fully spent build at the cap settles talents', () => {
+test('only a known, fully spent build settles talents', () => {
   const settled = (extra: Partial<Character>) => talentsComplete(hero(extra));
   assert.equal(settled({ specialization: build({ unspentPoints: 0 }) }), true);
-  assert.equal(settled({ specialization: build({ unspentPoints: 0 }), level: 59 }), false);
   assert.equal(settled({ specialization: build({ unspentPoints: null }) }), false);
   assert.equal(settled({ specialization: build() }), false);
   assert.equal(settled({ specialization: null }), false);
@@ -129,6 +127,108 @@ test('settled talents drop generic advice without leaving the plan empty', () =>
   assert.deepEqual(review([talents, written({})], true), ['Something else']);
   assert.deepEqual(review([talents, written({})], false), ['Review your build', 'Something else']);
   assert.deepEqual(review([talents], true), ['Review your build']);
+});
+
+const leveler = (extra: Partial<Character> = {}) =>
+  hero({
+    level: 25, race: 'Dwarf', class: 'Shaman', faction: 'Alliance', endgame: undefined,
+    specialization: {
+      name: 'Elemental Combat', spentPoints: 16, totalPoints: 16, unspentPoints: 0, talents: [],
+      branches: [{ name: 'Elemental Combat', spentPoints: 16, talents: [] }],
+    },
+    questsInProgress: [
+      { id: 1, name: 'The Defias Brotherhood', area: 'The Deadmines', experience: 6200 },
+      { id: 2, name: 'Blackrock Bounty', area: 'Redridge Mountains', experience: 2000 },
+      { id: 3, name: "Solomon's Law", area: 'Redridge Mountains', experience: 1850 },
+      { id: 4, name: 'Call of Water' },
+    ],
+    ...extra,
+  });
+const step = (character: Character, id: string, goal: GuideRequest['goal'] = 'leveling') =>
+  computedSteps(character, goal, 'en').find((entry) => entry.id === id)?.action;
+
+test('leveling steps name only ranks and quests the data supports', () => {
+  assert.deepEqual(ids(leveler(), 'leveling'), ['training', 'quests']);
+  const training = step(leveler(), 'training')!;
+  assert.match(training.nextStep, /newest first: Earth Shock rank 4, .*Lightning Bolt rank 4/);
+  assert.match(training.nextStep, /Not available yet: Lightning Bolt rank 5 \(level 26\)/);
+  assert.ok(!training.nextStep.includes('Chain Lightning'));
+  assert.equal(training.evidence, 'needs-verification');
+  assert.equal(training.trainer, null);
+  const quests = step(leveler(), 'quests')!;
+  assert.equal(quests.title, 'Work on your 2 quests in Redridge Mountains');
+  assert.match(quests.nextStep, /Blackrock Bounty, Solomon's Law\./);
+  assert.ok(!quests.nextStep.includes('Defias'));
+  assert.equal(quests.location, 'Redridge Mountains');
+});
+
+test('leveling steps depend on the goal and on having something to say', () => {
+  assert.deepEqual(ids(leveler(), 'dungeons'), ['training']);
+  assert.deepEqual(ids(leveler({ specialization: null, questsInProgress: [] }), 'leveling'), []);
+  const single = [{ id: 1, name: 'Alone', area: 'Westfall' }];
+  assert.ok(!ids(leveler({ questsInProgress: single }), 'leveling').includes('quests'));
+  const free = { ...leveler().specialization!, spentPoints: 14, unspentPoints: 2 };
+  assert.deepEqual(ids(leveler({ specialization: free }), 'leveling'), ['talents', 'training', 'quests']);
+});
+
+test('zones with as many quests are settled by experience', () => {
+  const questsInProgress = ['Westfall', 'Westfall', 'Darkshore', 'Darkshore'].map((area, id) => ({
+    id, name: `Quest ${id}`, area, experience: area === 'Darkshore' ? 900 : 100,
+  }));
+  assert.equal(step(leveler({ questsInProgress }), 'quests')?.location, 'Darkshore');
+});
+
+test('ranks the player confirmed are not checked again', () => {
+  const next = (rank: number) =>
+    computedSteps(leveler(), 'leveling', 'en', [
+      { key: 'shaman-earth-shock', name: 'Earth Shock', rank, source: 'player-reported' },
+    ])[0].action.nextStep;
+  assert.ok(!next(4).includes('Earth Shock rank 4'));
+  assert.ok(next(3).includes('Earth Shock rank 4'));
+});
+
+test('the training step names the reference trainer when there is one', () => {
+  const paladin = leveler({
+    class: 'Paladin',
+    specialization: {
+      name: 'Holy', spentPoints: 16, totalPoints: 16, unspentPoints: 0, talents: [],
+      branches: [{ name: 'Holy', spentPoints: 16, talents: [] }],
+    },
+  });
+  const training = step(paladin, 'training')!;
+  assert.equal(training.trainer, 'Brandur Ironhammer');
+  assert.equal(training.location, 'Ironforge');
+  assert.deepEqual(training.sourceIds, ['forever-spellbook', 'trainer-5149']);
+});
+
+test('below the cap only advice on the same subject is dropped', () => {
+  const character = leveler({
+    professions: [{ id: 1, name: 'Leatherworking', kind: 'primary', tiers: [] }],
+  });
+  const guide = normalizeGuide(
+    {
+      summary: 'Summary',
+      actions: [
+        { title: 'Verificar y entrenar rangos de hechizos principales', category: 'training' },
+        { title: 'Completar misiones en Redridge Mountains y zonas cercanas', category: 'route' },
+        { title: 'Entrenar el siguiente rango de Leatherworking', category: 'training' },
+        { title: 'Termina The Defias Brotherhood en The Deadmines', category: 'route' },
+        { title: 'Mejorar equipo con poder con hechizos', category: 'gear' },
+      ].map((extra) => written(extra as Partial<GuideAction>)),
+      missingInformation: [
+        'Rangos de hechizos ya aprendidos.', 'Confirmar que no hay puntos de talento libres.',
+      ],
+    },
+    'model', character, '', 'es', computedSteps(character, 'leveling', 'es'), true,
+  );
+  assert.deepEqual(guide.actions.map(({ title }) => title), [
+    'Revisa tus hechizos principales de nivel 25',
+    'Entrenar el siguiente rango de Leatherworking',
+    'Termina The Defias Brotherhood en The Deadmines',
+    'Mejorar equipo con poder con hechizos',
+    'Avanza tus 2 misiones de Redridge Mountains',
+  ]);
+  assert.deepEqual(guide.missingInformation, ['Rangos de hechizos ya aprendidos.']);
 });
 
 test('AI may order and explain computed steps but not change their facts', () => {
