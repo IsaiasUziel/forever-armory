@@ -8,6 +8,7 @@ import {
   type RaidReference,
 } from './endgame';
 import { reviewLevelingGear, type RatedPiece } from './gear-catalog';
+import { reviewLevelingQuests, type QuestPlace } from './quest-catalog';
 import { slotNames } from './slot-names';
 import { spellCatalogFor } from './spell-catalog';
 import { trainersFor } from './trainers';
@@ -15,7 +16,7 @@ import { trainingPrioritiesFor, upcomingCoreRanks } from './training-priorities'
 import type { Character, Goal, GuideAction, Language, SelectedSpell } from './types';
 
 export const COMPUTED_STEP_IDS = [
-  'talents', 'training', 'quests', 'enchant', 'upgrade', 'attunement', 'first-raid',
+  'talents', 'training', 'quests', 'dungeon-quests', 'enchant', 'upgrade', 'attunement', 'first-raid',
 ] as const;
 export type ComputedStepId = (typeof COMPUTED_STEP_IDS)[number];
 
@@ -58,10 +59,20 @@ const text = {
     upcoming: (ranks: string) => `Not available yet: ${ranks}.`,
     trainingReason: (build: string) =>
       `The spell reference lists these as the main ranks for ${build} at your level.`,
-    questsTitle: (count: number, zone: string) => `Work on your ${count} quests in ${zone}`,
-    quests: (names: string) =>
-      `Active there: ${names}. Check their color in your quest log first, because the app does not know their level.`,
-    questsReason: 'No other zone has more active quests in your log.',
+    questsTitle: (count: number, zone: string) =>
+      count === 1 ? `Finish your quest in ${zone}` : `Work on your ${count} quests in ${zone}`,
+    dungeonTitle: (count: number, dungeon: string) =>
+      count === 1
+        ? `Finish your quest in ${dungeon} with a group`
+        : `Finish your ${count} quests in ${dungeon} with a group`,
+    quests: (experience: string, names: string) =>
+      `They add up to about ${experience} experience at your level, highest first: ${names}.`,
+    quest: (experience: string, name: string) =>
+      `${name} gives about ${experience} experience at your level.`,
+    eliteQuests: (names: string) => `Elite, better with help: ${names}.`,
+    easyQuests: (names: string) => `Also there, but for little or no experience: ${names}.`,
+    questsReason: 'In no other zone do your active quests give more experience at your level.',
+    dungeonReason: 'In no other dungeon do your active quests give more experience at your level.',
     enchantTitle: (count: number) =>
       count === 1 ? 'Enchant 1 piece of gear' : `Enchant ${count} pieces of gear`,
     enchant: (slots: string) => `Without an enchantment: ${slots}.`,
@@ -114,10 +125,20 @@ const text = {
     upcoming: (ranks: string) => `Todavía no disponibles: ${ranks}.`,
     trainingReason: (build: string) =>
       `La referencia de hechizos los señala como los rangos principales de ${build} para tu nivel.`,
-    questsTitle: (count: number, zone: string) => `Avanza tus ${count} misiones de ${zone}`,
-    quests: (names: string) =>
-      `Activas en esa zona: ${names}. Mira antes su color en tu registro, porque la app no conoce su nivel.`,
-    questsReason: 'Ninguna otra zona tiene más misiones activas en tu registro.',
+    questsTitle: (count: number, zone: string) =>
+      count === 1 ? `Completa tu misión de ${zone}` : `Avanza tus ${count} misiones de ${zone}`,
+    dungeonTitle: (count: number, dungeon: string) =>
+      count === 1
+        ? `Completa en grupo tu misión de ${dungeon}`
+        : `Completa en grupo tus ${count} misiones de ${dungeon}`,
+    quests: (experience: string, names: string) =>
+      `Suman unos ${experience} puntos de experiencia a tu nivel, de mayor a menor: ${names}.`,
+    quest: (experience: string, name: string) =>
+      `${name} da unos ${experience} puntos de experiencia a tu nivel.`,
+    eliteQuests: (names: string) => `De élite, mejor con ayuda: ${names}.`,
+    easyQuests: (names: string) => `También allí, pero casi sin experiencia: ${names}.`,
+    questsReason: 'En ninguna otra zona tus misiones activas dan más experiencia a tu nivel.',
+    dungeonReason: 'En ninguna otra mazmorra tus misiones activas dan más experiencia a tu nivel.',
     enchantTitle: (count: number) =>
       count === 1 ? 'Encanta 1 pieza de equipo' : `Encanta ${count} piezas de equipo`,
     enchant: (slots: string) => `Sin encantamiento: ${slots}.`,
@@ -244,36 +265,51 @@ function trainingStep(
   }];
 }
 
-function questStep(character: Character, language: Language): ComputedStep[] {
-  const zones = new Map<string, Character['questsInProgress']>();
-  for (const quest of character.questsInProgress)
-    if (quest.area) zones.set(quest.area, [...(zones.get(quest.area) ?? []), quest]);
-  const experience = (quests: Character['questsInProgress']) =>
-    quests.reduce((total, quest) => total + (quest.experience ?? 0), 0);
-  const [busiest] = [...zones].sort(
-    ([a, first], [b, second]) =>
-      second.length - first.length ||
-      experience(second) - experience(first) ||
-      a.localeCompare(b),
-  );
-  if (!busiest || busiest[1].length < 2) return [];
+function placeStep(
+  id: 'quests' | 'dungeon-quests',
+  { name, experience, quests, elite, easy }: QuestPlace,
+  language: Language,
+): ComputedStep {
   const t = text[language];
-  const [zone, quests] = busiest;
-  return [{
-    id: 'quests',
+  const inDungeon = id === 'dungeon-quests';
+  const place = name.replace(/^The /, '').toLowerCase();
+  const total = experience.toLocaleString(language);
+  return {
+    id,
     covers: ({ title, category }) =>
       category === 'route' &&
-      (title.toLowerCase().includes(zone.toLowerCase()) || QUEST_LOG_TOPIC.test(title)),
+      (title.toLowerCase().includes(place) || (!inDungeon && QUEST_LOG_TOPIC.test(title))),
     settles: null,
     action: action({
-      title: t.questsTitle(quests.length, zone),
+      title: (inDungeon ? t.dungeonTitle : t.questsTitle)(quests.length + elite.length, name),
       category: 'route',
       priority: 'medium',
-      reason: t.questsReason,
-      nextStep: t.quests(quests.map(({ name }) => name).join(', ')),
-      location: zone,
+      reason: inDungeon ? t.dungeonReason : t.questsReason,
+      nextStep: [
+        quests.length === 1 ? t.quest(total, quests[0]) : t.quests(total, quests.join(', ')),
+        elite.length && t.eliteQuests(elite.join(', ')),
+        easy.length && t.easyQuests(easy.join(', ')),
+      ]
+        .filter(Boolean)
+        .join(' '),
+      location: name,
+      evidence: 'needs-verification',
+      sourceIds: ['forever-api', 'forever-quests'],
     }),
-  }];
+  };
+}
+
+function questSteps(character: Character, goal: Goal, language: Language): ComputedStep[] {
+  const { zone, dungeon } = reviewLevelingQuests(character);
+  const inZone = goal === 'leveling' && zone;
+  const inDungeon = (goal === 'leveling' || goal === 'dungeons') && dungeon;
+  const steps = [
+    ...(inZone ? [placeStep('quests', inZone, language)] : []),
+    ...(inDungeon ? [placeStep('dungeon-quests', inDungeon, language)] : []),
+  ];
+  return inZone && inDungeon && inDungeon.experience > inZone.experience
+    ? steps.reverse()
+    : steps;
 }
 
 function levelingGearStep(character: Character, language: Language): ComputedStep[] {
@@ -429,7 +465,7 @@ export function computedSteps(
       ...talentStep(character.specialization, language),
       ...trainingStep(character, goal, language, reported),
       ...levelingGearStep(character, language),
-      ...(goal === 'leveling' ? questStep(character, language) : []),
+      ...questSteps(character, goal, language),
     ];
   return [
     ...talentStep(character.specialization, language),
