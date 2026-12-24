@@ -9,7 +9,7 @@ const BASE_STATS = new Set<StatKey>([
 
 const signed = (value: number) => (value < 0 ? `${value}` : `+${value}`);
 
-function statLines(stats: ItemStats): ItemStatLine[] {
+export function statLines(stats: ItemStats): ItemStatLine[] {
   const spellPower = stats.spellDamage !== undefined && stats.spellDamage === stats.healing;
   return STAT_KEYS.flatMap((key) => {
     const value = stats[key];

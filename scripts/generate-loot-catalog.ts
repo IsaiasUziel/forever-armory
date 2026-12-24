@@ -1,5 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { readClientWeapons } from './client-weapons';
 import {
   LOOT_SLOTS,
   type Dungeon,
@@ -185,6 +186,7 @@ const listed = await need<{ d: Record<string, unknown> }>(`${data}/dungeon-loot.
 const sources = await need<Record<string, { s: string; d: string }[]>>(`${data}/item-drops.json`);
 const names = new Map(Object.values(sources).flat().map(({ s, d }) => [s, d]));
 
+const { weapons } = await readClientWeapons();
 const items: Record<string, LootItem> = {};
 const rejected = new Set<number>();
 const setTexts = new Map<number, string[]>();
@@ -197,6 +199,13 @@ async function keep(id: number): Promise<boolean> {
     return false;
   }
   const { stats, effects, details, setEffects } = readTooltip(item.tooltipEn, item.slot);
+  const weapon = weapons.get(id);
+  if (weapon) {
+    stats.dps = weapon.dps;
+    details.damage = weapon.damage;
+    if (weapon.spellDamage) stats.spellDamage = weapon.spellDamage;
+    if (weapon.healing) stats.healing = weapon.healing;
+  }
   if (item.set) setTexts.set(item.set.id, setEffects);
   items[id] = {
     name: item.nameEn,
@@ -254,7 +263,7 @@ const target = join(import.meta.dir, '..', 'shared', 'loot-catalog.json');
 await writeFile(
   target,
   `${JSON.stringify({
-    source: 'WCLBox WoW Forever Database',
+    source: 'WCLBox WoW Forever Database; weapon damage and spell power from wowsims/forever (MIT)',
     build,
     generatedAt: new Date().toISOString(),
     dungeons,

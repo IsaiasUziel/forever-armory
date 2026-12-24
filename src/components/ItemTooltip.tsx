@@ -131,6 +131,7 @@ export function ItemTooltipBody({
           {t.character.sellPrice} <Coins copper={details.sellPrice} />
         </p>
       )}
+      {details.addedWeaponPower && <p className="tip-dim">{t.character.addedWeaponPower}</p>}
       {item.modelMissing && <p className="tip-dim">{t.character.modelMissing}</p>}
     </div>
   );

@@ -85,6 +85,8 @@ export const es: Messages = {
     modelLimit: 'Los objetos sin modelo conocido pueden faltar en la vista 3D.',
     close: 'Cerrar detalles del objeto',
     noItemStats: 'No hay más estadísticas de este objeto.',
+    addedWeaponPower:
+      'La API de Blizzard no incluye el daño ni la sanación con hechizos de esta arma. Salen de los datos del juego.',
     modelMissing: 'El modelo de este objeto no está disponible en la vista 3D.',
     nextLabel: 'Tu siguiente paso',
     noPlan: (name) => `Convierte el perfil de ${name} en un plan para los próximos niveles.`,
@@ -279,7 +281,7 @@ export const es: Messages = {
     advice: {
       equip: 'Equípala: mejora lo que llevas', covered: 'Ya recogiste algo parecido o mejor',
     },
-    note: 'El botín y los atributos vienen de la referencia comunitaria WCLBox, y las probabilidades son de Classic Era. Las sugerencias suman los atributos que valora cada estilo, con pesos aproximados: no cuentan efectos especiales, encantamientos ni bonos de conjunto, el texto de los efectos puede variar en el juego, y algunas armas para hechizos muestran más daño por segundo del que tienen en el juego.',
+    note: 'El botín y los atributos vienen de la referencia comunitaria WCLBox, y las probabilidades son de Classic Era. Las sugerencias suman los atributos que valora cada estilo, con pesos aproximados: no cuentan efectos especiales, encantamientos ni bonos de conjunto, y el texto de los efectos puede variar en el juego.',
   },
   quests: {
     title: 'Registro de misiones',

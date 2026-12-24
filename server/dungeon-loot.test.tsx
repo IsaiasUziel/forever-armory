@@ -22,6 +22,7 @@ import data from '../shared/loot-catalog.json';
 import { lootEquipment } from '../shared/loot-equipment';
 import { likelyPlaystyle, plannedPlaystyle, playstylesFor } from '../shared/playstyles';
 import type { Character, EquipmentItem } from '../shared/types';
+import { withWeaponPower } from '../shared/weapon-power';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ItemTooltipBody } from '../src/components/ItemTooltip';
 import { readCollected, writeCollected } from '../src/lib/storage';
@@ -368,6 +369,49 @@ test('the tooltip of every drop reads back as the stats it is compared by', () =
     );
     assert.deepEqual(wornStats(shown), item.stats, item.name);
     assert.ok(item.set === undefined || shown.details?.set, item.name);
+  }
+});
+
+const TASKMASTER_AXE = 5194;
+const ARBITERS_BLADE = 11784;
+const listing = (id: number, ...lines: string[]) =>
+  worn('MAIN_HAND', lines, {
+    id,
+    details: {
+      lines: lines.map((text) => ({ text })), spells: [], requirements: [],
+      dps: '(14.6 damage per second)',
+    },
+  });
+
+test('a caster weapon gets the spell power the API leaves out', () => {
+  const axe = withWeaponPower(listing(TASKMASTER_AXE, '+8 Stamina', '+8 Spirit'));
+  assert.deepEqual(axe.details!.lines.map(({ text }) => text), [
+    '+8 Stamina', '+8 Spirit', '+15 Spell Damage', '+45 Spell Healing',
+  ]);
+  assert.deepEqual(axe.stats.slice(-2), ['+15 Spell Damage', '+45 Spell Healing']);
+  assert.match(renderToStaticMarkup(<ItemTooltipBody item={axe} />), /API leaves out/);
+  const blade = withWeaponPower(listing(ARBITERS_BLADE, '+5 Intellect'));
+  assert.equal(blade.details!.lines.at(-1)!.text, '+60 Spell Power');
+});
+
+test('spell power the API already lists is not added twice', () => {
+  const complete = listing(ARBITERS_BLADE, '+60 Spell Power');
+  assert.equal(withWeaponPower(complete), complete);
+  const partial = withWeaponPower(listing(ARBITERS_BLADE, '+10 Spell Power'));
+  assert.equal(wornStats(partial).spellDamage, 60);
+  const other = listing(1, '+8 Stamina');
+  assert.equal(withWeaponPower(other), other);
+});
+
+test('a caster weapon has the same power worn and in the loot catalog', () => {
+  const { stats, details } = catalog.items[TASKMASTER_AXE];
+  assert.deepEqual(stats, { dps: 14.6, spirit: 8, stamina: 8, spellDamage: 15, healing: 45 });
+  assert.equal(details.damage, '31 - 48 Damage');
+  for (const [id, item] of Object.entries(catalog.items)) {
+    if (item.stats.dps === undefined) continue;
+    const { spellDamage, healing } = wornStats(withWeaponPower(listing(Number(id))));
+    if (spellDamage || healing)
+      assert.deepEqual([item.stats.spellDamage, item.stats.healing], [spellDamage, healing], item.name);
   }
 });
 
