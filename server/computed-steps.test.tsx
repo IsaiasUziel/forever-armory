@@ -231,6 +231,119 @@ test('below the cap only advice on the same subject is dropped', () => {
   assert.deepEqual(guide.missingInformation, ['Rangos de hechizos ya aprendidos.']);
 });
 
+const worn = (slot: string, id: number, subclass?: string) =>
+  ({ id, slot, name: `${slot} item`, quality: 'UNCOMMON', enchantments: [], details: { subclass } });
+const wearing = (...pieces: ReturnType<typeof worn>[]) => [
+  ...gear().filter(({ slot }) => !pieces.some((piece) => piece.slot === slot)),
+  ...pieces,
+] as unknown as EquipmentItem[];
+const knowing = (...ids: number[]): Character['professions'] => [{
+  id: 165, name: 'Leatherworking', kind: 'primary',
+  tiers: [{
+    name: 'Leatherworking', level: 150, max: 150,
+    recipes: ids.map((id) => ({ id, name: `Recipe ${id}` })),
+  }],
+}];
+const NOMAD_TROUSERS = 9756;
+const DRYWEED_BELT = 15399;
+const DISJOINTED_SHOES = 277226;
+const FINE_LEATHER_BELT = 2172;
+const FINE_LEATHER_BOOTS = 1359;
+const DARK_LEATHER_BELT = 2175;
+const TOUGHENED_LEATHER_GLOVES = 2179;
+const AZURE_SILK_HOOD = 4850;
+const HILLMANS_SHOULDERS = 2177;
+
+test('the leveling gear step lists the pieces furthest behind by item level', () => {
+  const upgrade = step(
+    leveler({
+      equipment: wearing(
+        worn('LEGS', NOMAD_TROUSERS, 'Leather'),
+        worn('WAIST', DRYWEED_BELT, 'Leather'),
+        worn('FEET', DISJOINTED_SHOES, 'Leather'),
+      ),
+      professions: knowing(FINE_LEATHER_BELT, FINE_LEATHER_BOOTS),
+    }),
+    'upgrade',
+  )!;
+  assert.equal(upgrade.title, 'Improve 2 gear slots');
+  assert.equal(
+    upgrade.nextStep,
+    'Furthest behind: Legs (LEGS item, item level 14), Waist (WAIST item, item level 14). No armor you can craft and wear now clearly beats the item level of what you have on. Compare the stats before replacing a piece.',
+  );
+  assert.equal(upgrade.evidence, 'needs-verification');
+  assert.deepEqual(upgrade.sourceIds, ['forever-api', 'forever-items']);
+});
+
+test('the leveling gear step counts only the pieces it names', () => {
+  const equipment = wearing(
+    ...['CHEST', 'WRIST', 'HANDS', 'WAIST', 'LEGS'].map((slot) => worn(slot, NOMAD_TROUSERS)),
+  );
+  const upgrade = step(leveler({ equipment }), 'upgrade')!;
+  assert.equal(upgrade.title, 'Improve 3 gear slots');
+  assert.equal(upgrade.nextStep.split('item level 14').length - 1, 3);
+});
+
+test('only recipes the character can use and that clearly help are named', () => {
+  const next = (extra: Partial<Character>) =>
+    step(
+      leveler({ equipment: wearing(worn('WAIST', DRYWEED_BELT, 'Leather')), ...extra }), 'upgrade',
+    )!.nextStep;
+  const belt = knowing(FINE_LEATHER_BELT, DARK_LEATHER_BELT);
+  assert.match(
+    next({ professions: belt }),
+    /recipes with a higher item level: Waist \(Dark Leather Belt, item level 25\)\./,
+  );
+  assert.ok(!next({ professions: belt, class: 'Mage' }).includes('Dark Leather Belt'));
+  assert.ok(
+    !next({
+      professions: belt, equipment: wearing(worn('WAIST', DRYWEED_BELT, 'Mail')),
+    }).includes('Dark Leather Belt'),
+  );
+  assert.ok(!next({ professions: [] }).includes('craft'));
+  const unknownGloves = next({ professions: knowing(TOUGHENED_LEATHER_GLOVES) });
+  assert.ok(!/Toughened|craft/.test(unknownGloves));
+});
+
+test('empty slots count only once pieces for them are common', () => {
+  const equipment = gear().filter(
+    ({ slot }) => !['HEAD', 'SHOULDER', 'NECK', 'TRINKET_1'].includes(slot),
+  );
+  assert.equal(step(leveler({ level: 20, equipment }), 'upgrade'), undefined);
+  assert.match(step(leveler({ equipment }), 'upgrade')!.nextStep, /^Empty: Shoulders\. Compare/);
+  const recipes = knowing(AZURE_SILK_HOOD, HILLMANS_SHOULDERS);
+  assert.match(
+    step(leveler({ equipment, professions: recipes }), 'upgrade')!.nextStep,
+    /^Empty: Head, Shoulders\..*empty slots: Head \(Azure Silk Hood, item level 29\), Shoulders \(Hillman's Shoulders, item level 26\)\./,
+  );
+  assert.match(
+    step(leveler({ level: 35, equipment, professions: recipes }), 'upgrade')!.nextStep,
+    /^Empty: Head, Neck, Shoulders\..*Head \(Azure Silk Hood, item level 29\), Shoulders/,
+  );
+});
+
+test('the leveling gear step replaces generic advice about new gear', () => {
+  const character = leveler({ equipment: wearing(worn('LEGS', NOMAD_TROUSERS, 'Leather')) });
+  const guide = normalizeGuide(
+    {
+      summary: 'Summary', missingInformation: [],
+      actions: [
+        written({ title: 'Mejora tu equipo con cuero y pieles recolectadas' }),
+        written({ title: 'Fabrica guantes de cuero' }),
+        written({ title: 'Repara tus piezas dañadas' }),
+        written({ title: 'Sube Leatherworking para mejorar tu equipo', category: 'training' }),
+      ],
+    },
+    'model', character, '', 'es', computedSteps(character, 'dungeons', 'es'),
+  );
+  assert.deepEqual(guide.actions.map(({ title }) => title), [
+    'Revisa tus hechizos principales de nivel 25',
+    'Repara tus piezas dañadas',
+    'Sube Leatherworking para mejorar tu equipo',
+    'Mejora 1 espacio de equipo',
+  ]);
+});
+
 test('AI may order and explain computed steps but not change their facts', () => {
   const guide = plan([
     written({ computedStepId: 'first-raid', title: 'Molten Core', location: 'Elsewhere', priority: 'low' }),

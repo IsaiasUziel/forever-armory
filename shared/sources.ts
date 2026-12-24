@@ -9,6 +9,9 @@ const text = {
     spellbookTitle: 'WCLBox Forever spellbook',
     spellbookNote:
       'Community spellbook reference for all classes; trainer availability still needs in-game verification.',
+    itemsTitle: 'WCLBox Forever items',
+    itemsNote:
+      'Community reference for item levels and crafted armor, read from the game client. Hotfixes can change them.',
     blizzardTitles: {
       raids: 'Blizzard: raids now live',
       onyxia: 'Blizzard: raid overview and Onyxia attunement',
@@ -29,6 +32,9 @@ const text = {
     spellbookTitle: 'Libro de hechizos de Forever en WCLBox',
     spellbookNote:
       'Referencia comunitaria de hechizos de todas las clases; confirma en el juego qué enseña cada instructor.',
+    itemsTitle: 'Objetos de Forever en WCLBox',
+    itemsNote:
+      'Referencia comunitaria de niveles de objeto y armaduras fabricables, leída del cliente del juego. Los ajustes pueden cambiarlos.',
     blizzardTitles: {
       raids: 'Blizzard: bandas ya disponibles',
       onyxia: 'Blizzard: resumen de bandas y acceso a Onyxia',
@@ -64,6 +70,16 @@ export function guideSourcesFor(
       url: 'https://wowforever.wclbox.com',
       note: t.spellbookNote,
     },
+    ...(isMaxLevel(character.level ?? 0)
+      ? []
+      : [
+          {
+            id: 'forever-items',
+            title: t.itemsTitle,
+            url: 'https://wowforever.wclbox.com/en/wupin',
+            note: t.itemsNote,
+          },
+        ]),
     ...(isMaxLevel(character.level ?? 0)
       ? (Object.keys(ENDGAME_SOURCES) as (keyof typeof ENDGAME_SOURCES)[]).map(
           (id) => ({

@@ -1,23 +1,22 @@
-type Armor = 'cloth' | 'leather' | 'mail' | 'plate';
+const ARMOR_WEIGHT = ['cloth', 'leather', 'mail', 'plate'] as const;
+type Armor = (typeof ARMOR_WEIGHT)[number];
 
-/** Classic proficiencies: [heaviest from level 1, heaviest from level 40]. */
-const PROFICIENCY: Record<string, [Armor, Armor]> = {
-  Warrior: ['mail', 'plate'],
-  Paladin: ['mail', 'plate'],
-  Hunter: ['leather', 'mail'],
-  Shaman: ['leather', 'mail'],
-  Rogue: ['leather', 'leather'],
-  Druid: ['leather', 'leather'],
-  Priest: ['cloth', 'cloth'],
-  Mage: ['cloth', 'cloth'],
-  Warlock: ['cloth', 'cloth'],
+const CLASSIC_PROFICIENCY: Record<string, { fromLevel1: Armor; fromLevel40: Armor }> = {
+  Warrior: { fromLevel1: 'mail', fromLevel40: 'plate' },
+  Paladin: { fromLevel1: 'mail', fromLevel40: 'plate' },
+  Hunter: { fromLevel1: 'leather', fromLevel40: 'mail' },
+  Shaman: { fromLevel1: 'leather', fromLevel40: 'mail' },
+  Rogue: { fromLevel1: 'leather', fromLevel40: 'leather' },
+  Druid: { fromLevel1: 'leather', fromLevel40: 'leather' },
+  Priest: { fromLevel1: 'cloth', fromLevel40: 'cloth' },
+  Mage: { fromLevel1: 'cloth', fromLevel40: 'cloth' },
+  Warlock: { fromLevel1: 'cloth', fromLevel40: 'cloth' },
 };
 
-/** Null for classes without a Classic reference. */
-export function heaviestArmor(
-  characterClass: string,
-  level: number,
-): Armor | null {
-  const entry = PROFICIENCY[characterClass];
-  return entry ? entry[level >= 40 ? 1 : 0] : null;
+export function heaviestArmor(characterClass: string, level: number): Armor | null {
+  const entry = CLASSIC_PROFICIENCY[characterClass];
+  return entry ? (level >= 40 ? entry.fromLevel40 : entry.fromLevel1) : null;
 }
+
+export const armorWeight = (type: string | undefined): number =>
+  ARMOR_WEIGHT.indexOf(type?.toLowerCase() as Armor);

@@ -7,6 +7,7 @@ import {
   type AttunementProgress,
   type RaidReference,
 } from './endgame';
+import { reviewLevelingGear, type RatedPiece } from './gear-catalog';
 import { slotNames } from './slot-names';
 import { spellCatalogFor } from './spell-catalog';
 import { trainersFor } from './trainers';
@@ -31,7 +32,12 @@ const about = (topic: RegExp): Pick<ComputedStep, 'covers' | 'settles'> => ({
 });
 
 const UPCOMING_RANKS = 3;
+const LISTED_PIECES = 3;
 const SPELL_TOPIC = /spell|abilit|\brank|t[oó]tem|trainer|hechizo|habilidad|\brango|entrenador|instructor/i;
+const REPLACE_GEAR_TOPIC =
+  /(upgrade|improve|replace|mejor|reemplaz|cambi).*(gear|piece|slot|equip|pieza|espacio)/i;
+const NEW_GEAR_TOPIC =
+  /(upgrade|improve|replace|update|mejor|reemplaz|cambi|actualiz).*(gear|armor|piece|slot|equip|pieza|espacio|armadura)|craft|fabric|\bcrea/i;
 const QUEST_LOG_TOPIC =
   /(active|current|pending) quests|quest log|misiones (activas|actuales|pendientes|en curso)|registro de misiones/i;
 
@@ -68,6 +74,17 @@ const text = {
     weak: (slots: string) => `Below rare quality: ${slots}.`,
     compare: 'Compare the stats before replacing a piece.',
     upgradeReason: 'These are the weakest slots on your profile by quality.',
+    ratedPiece: (slot: string, name: string, itemLevel: number) =>
+      `${slot} (${name}, item level ${itemLevel})`,
+    outdated: (pieces: string) => `Furthest behind: ${pieces}.`,
+    craftable: (pieces: string) =>
+      `You already know recipes with a higher item level: ${pieces}.`,
+    craftableEmpty: (pieces: string) => `You already know recipes for empty slots: ${pieces}.`,
+    nothingToCraft: 'No armor you can craft and wear now clearly beats the item level of what you have on.',
+    outdatedReason: (level: number) =>
+      `By item level, the pieces furthest behind suit a character at least 10 levels below your level ${level}.`,
+    emptyReason: 'Any piece you can wear adds something to an empty slot.',
+    craftableReason: 'You can make a piece with a higher item level yourself.',
     attunementTitle: (quest: string) => `Continue toward Onyxia's Lair: ${quest}`,
     active: (quest: string, place: string) =>
       `${quest} is already in your quest log. Continue it here: ${place}.`,
@@ -113,6 +130,18 @@ const text = {
     weak: (slots: string) => `Por debajo de calidad rara: ${slots}.`,
     compare: 'Compara los atributos antes de reemplazar una pieza.',
     upgradeReason: 'Son los espacios más débiles de tu perfil según su calidad.',
+    ratedPiece: (slot: string, name: string, itemLevel: number) =>
+      `${slot} (${name}, nivel de objeto ${itemLevel})`,
+    outdated: (pieces: string) => `Más atrasados: ${pieces}.`,
+    craftable: (pieces: string) =>
+      `Ya conoces recetas con mayor nivel de objeto: ${pieces}.`,
+    craftableEmpty: (pieces: string) => `Ya conoces recetas para espacios vacíos: ${pieces}.`,
+    nothingToCraft:
+      'Ninguna armadura que sabes fabricar y ya puedes usar supera con claridad el nivel de objeto de lo que llevas.',
+    outdatedReason: (level: number) =>
+      `Por su nivel de objeto, las piezas más atrasadas corresponden a un personaje al menos 10 niveles por debajo de tu nivel ${level}.`,
+    emptyReason: 'Cualquier pieza que puedas usar aporta algo a un espacio vacío.',
+    craftableReason: 'Puedes fabricar tú una pieza con mayor nivel de objeto.',
     attunementTitle: (quest: string) => `Avanza hacia Onyxia's Lair: ${quest}`,
     active: (quest: string, place: string) =>
       `Ya tienes ${quest} en tu registro. Continúala aquí: ${place}.`,
@@ -247,6 +276,51 @@ function questStep(character: Character, language: Language): ComputedStep[] {
   }];
 }
 
+function levelingGearStep(character: Character, language: Language): ComputedStep[] {
+  if (!character.equipment.length) return [];
+  const { emptySlots, nothingToCraft, ...review } = reviewLevelingGear(character);
+  const outdated = review.outdated.slice(0, LISTED_PIECES);
+  const craftable = review.craftable.slice(0, LISTED_PIECES);
+  const slots = new Set([...emptySlots, ...[...outdated, ...craftable].map(({ slot }) => slot)]);
+  if (!slots.size) return [];
+  const t = text[language];
+  const slotName = (slot: string) => slotNames[language][slot] ?? slot;
+  const list = (pieces: RatedPiece[]) =>
+    pieces
+      .map(({ slot, name, itemLevel }) => t.ratedPiece(slotName(slot), name, itemLevel))
+      .join(', ');
+  const worn = new Set(character.equipment.map(({ slot }) => slot));
+  const better = craftable.filter(({ slot }) => worn.has(slot));
+  const fillers = craftable.filter(({ slot }) => !worn.has(slot));
+  return [{
+    id: 'upgrade',
+    covers: ({ title, category }) => category === 'gear' && NEW_GEAR_TOPIC.test(title),
+    settles: null,
+    action: action({
+      title: t.upgradeTitle(slots.size),
+      category: 'gear',
+      priority: 'medium',
+      reason: outdated.length
+        ? t.outdatedReason(character.level)
+        : emptySlots.length
+          ? t.emptyReason
+          : t.craftableReason,
+      nextStep: [
+        emptySlots.length && t.empty(emptySlots.map(slotName).join(', ')),
+        outdated.length && t.outdated(list(outdated)),
+        better.length && t.craftable(list(better)),
+        fillers.length && t.craftableEmpty(list(fillers)),
+        nothingToCraft && t.nothingToCraft,
+        t.compare,
+      ]
+        .filter(Boolean)
+        .join(' '),
+      evidence: 'needs-verification',
+      sourceIds: ['forever-api', 'forever-items'],
+    }),
+  }];
+}
+
 function gearSteps(character: Character, language: Language): ComputedStep[] {
   if (!character.equipment.length) return [];
   const t = text[language];
@@ -275,9 +349,7 @@ function gearSteps(character: Character, language: Language): ComputedStep[] {
   if (emptySlots.length || upgradeFirst.length)
     steps.push({
       id: 'upgrade',
-      ...about(
-        /(upgrade|improve|replace|mejor|reemplaz|cambi).*(gear|piece|slot|equip|pieza|espacio)/i,
-      ),
+      ...about(REPLACE_GEAR_TOPIC),
       action: action({
         title: t.upgradeTitle(emptySlots.length + upgradeFirst.length),
         category: 'gear',
@@ -356,6 +428,7 @@ export function computedSteps(
     return [
       ...talentStep(character.specialization, language),
       ...trainingStep(character, goal, language, reported),
+      ...levelingGearStep(character, language),
       ...(goal === 'leveling' ? questStep(character, language) : []),
     ];
   return [

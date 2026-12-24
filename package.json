@@ -17,7 +17,8 @@
     "convex:dev": "convex dev",
     "start": "bun server/index.ts",
     "test": "bun test server",
-    "catalog:spells": "bun scripts/generate-spell-catalog.ts"
+    "catalog:spells": "bun scripts/generate-spell-catalog.ts",
+    "catalog:gear": "bun scripts/generate-gear-catalog.ts"
   },
   "dependencies": {
     "@tanstack/ai": "1.3.0",

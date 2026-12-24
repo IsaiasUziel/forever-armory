@@ -285,7 +285,7 @@ export const es: Messages = {
     sources: 'Fuentes',
     computed: 'Calculado por la app',
     computedTrust:
-      'La app calcula los pasos marcados con tu perfil, los artículos de Blizzard y su referencia de hechizos. La IA los ordena, explica el porqué y escribe el resto.',
+      'La app calcula los pasos marcados con tu perfil, los artículos de Blizzard y sus referencias de hechizos y objetos. La IA los ordena, explica el porqué y escribe el resto.',
     trust:
       'Escrito por IA a partir de tu perfil. Blizzard no publica instructores, precios ni hechizos aprendidos: confírmalos en el juego.',
   },

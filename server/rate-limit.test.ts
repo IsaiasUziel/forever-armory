@@ -157,7 +157,7 @@ test('an unchanged plan is reused and changed input is not', async () => {
   };
   const charge = async () => void charged++;
   const character = {
-    class: 'Paladin', race: 'Dwarf', level: 17, specialization: null, questsInProgress: [],
+    class: 'Paladin', race: 'Dwarf', level: 17, specialization: null, questsInProgress: [], equipment: [],
     fetchedAt: '2026-01-01',
   } as unknown as Character;
   const input: GuideRequest = {
