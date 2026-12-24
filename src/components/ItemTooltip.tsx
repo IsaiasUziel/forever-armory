@@ -1,7 +1,10 @@
 import {
+  useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
+  type MouseEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
@@ -183,4 +186,49 @@ export function FloatingTooltip({
     </div>,
     document.body,
   );
+}
+
+const canHover = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+export function useItemTooltip(
+  item: EquipmentItem | undefined,
+  side: TooltipSide,
+  onOpen: (item: EquipmentItem) => void,
+) {
+  const id = useId();
+  const anchor = useRef<HTMLSpanElement>(null);
+  const [hovered, setHovered] = useState(false);
+  const show = () => {
+    if (item && canHover()) setHovered(true);
+  };
+  const hide = () => setHovered(false);
+  useEffect(() => {
+    if (!hovered) return;
+    const escape = (event: KeyboardEvent) => event.key === 'Escape' && setHovered(false);
+    const scrolled = () => setHovered(false);
+    window.addEventListener('scroll', scrolled, true);
+    window.addEventListener('keydown', escape);
+    return () => {
+      window.removeEventListener('scroll', scrolled, true);
+      window.removeEventListener('keydown', escape);
+    };
+  }, [hovered]);
+  return {
+    anchor,
+    triggerProps: {
+      onClick: (event: MouseEvent) => {
+        if (item && (event.detail === 0 || !canHover())) onOpen(item);
+      },
+      onMouseEnter: show,
+      onMouseLeave: hide,
+      onFocus: show,
+      onBlur: hide,
+      'aria-describedby': hovered ? id : undefined,
+    },
+    tooltip: hovered && item && (
+      <FloatingTooltip anchor={anchor} side={side} id={id}>
+        <ItemTooltipBody item={item} />
+      </FloatingTooltip>
+    ),
+  };
 }

@@ -14,8 +14,11 @@ import {
 } from '../shared/dungeon-loot';
 import { STAT_KEYS, wornStats, type StatKey } from '../shared/item-stats';
 import data from '../shared/loot-catalog.json';
+import { lootEquipment } from '../shared/loot-equipment';
 import { likelyPlaystyle, plannedPlaystyle, playstylesFor } from '../shared/playstyles';
 import type { Character, EquipmentItem } from '../shared/types';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { ItemTooltipBody } from '../src/components/ItemTooltip';
 import { en } from '../src/locales/en';
 import { es } from '../src/locales/es';
 
@@ -35,7 +38,7 @@ const hero = (extra: Partial<Character> = {}) =>
   ({ class: 'Shaman', level: 20, equipment: [], specialization: null, ...extra }) as Character;
 const piece = (extra: Partial<LootItem> = {}): LootItem => ({
   name: 'Piece', quality: 'RARE', itemLevel: 20, requiredLevel: 15, slot: 'Head', type: 'Cloth',
-  icon: 'x.jpg', stats: { intellect: 5 }, ...extra,
+  icon: 'x.jpg', stats: { intellect: 5 }, details: {}, ...extra,
 });
 const style = (characterClass: string, id: string) =>
   playstylesFor(characterClass).find((entry) => entry.id === id)!;
@@ -218,6 +221,49 @@ test('the loot reference is complete enough to show', () => {
       CLASSES.some((name) => canUse(item, { class: name, level: 60 })),
       `${id} ${item.name}: nobody can use ${item.type}`,
     );
+  }
+});
+
+const card = (name: string, equipment: EquipmentItem[] = []) => {
+  const [id, item] = Object.entries(catalog.items).find(([, entry]) => entry.name === name)!;
+  return lootEquipment(
+    { item: Number(id), piece: item, slot: 'HEAD' }, catalog.sets, { equipment }, 'icons',
+  );
+};
+
+test('a drop has the same tooltip as a worn piece', () => {
+  const html = renderToStaticMarkup(<ItemTooltipBody item={card("Rhahk'Zor's Hammer")} />)
+    .replace(/<\/(p|strong)>/g, '|').replace(/<[^>]+>/g, ' ').replace(/ +/g, ' ');
+  assert.match(html, /Item level 21 ?\|/);
+  for (const line of [
+    'Binds when picked up', 'Two-Hand Mace', 'Damage Speed', '\\(18.4 damage per second\\)',
+    '\\+8 Stamina', '\\+8 Spell Power', 'Requires Level 16',
+  ])
+    assert.match(html, new RegExp(line), html);
+});
+
+test('the card names the weapon or armor type as the game does', () => {
+  assert.equal(card('Amplifying Cloak').details?.subclass, undefined);
+  assert.equal(card("Smite's Mighty Hammer").details?.subclass, 'Mace');
+});
+
+test('the set of a drop counts the pieces already worn', () => {
+  const none = card('Dreadmist Mask').details!.set!;
+  assert.deepEqual([none.name, none.equipped, none.items.length], ['Dreadmist Raiment', 0, 8]);
+  assert.ok(none.effects.every(({ active }) => !active));
+  const pieces = catalog.sets[183].pieces.slice(0, 3).map(({ id }) => worn('BACK', [], { id }));
+  const three = card('Dreadmist Mask', pieces).details!.set!;
+  assert.equal(three.equipped, 3);
+  assert.deepEqual(three.effects.map(({ active }) => active), [true, true, false, false, false]);
+});
+
+test('the tooltip of every drop reads back as the stats it is compared by', () => {
+  for (const [id, item] of Object.entries(catalog.items)) {
+    const shown = lootEquipment(
+      { item: Number(id), piece: item, slot: 'HEAD' }, catalog.sets, { equipment: [] }, 'icons',
+    );
+    assert.deepEqual(wornStats(shown), item.stats, item.name);
+    assert.ok(item.set === undefined || shown.details?.set, item.name);
   }
 });
 

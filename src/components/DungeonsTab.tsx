@@ -1,4 +1,11 @@
-import { useMemo, useRef, useState } from 'react';
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import { ArrowRight, ChevronDown, LoaderCircle, RefreshCw, Shield } from 'lucide-react';
 import {
   enemyLand,
@@ -11,6 +18,7 @@ import {
   slotSource,
   type DungeonReview,
   type LootItem,
+  type LootSet,
   type RatedDrop,
   type StatChange,
 } from '../../shared/dungeon-loot';
@@ -23,11 +31,14 @@ import {
   type ItemStats,
   type StatKey,
 } from '../../shared/item-stats';
+import { lootEquipment } from '../../shared/loot-equipment';
 import { likelyPlaystyle, playstylesFor } from '../../shared/playstyles';
 import type { Character, EquipmentItem } from '../../shared/types';
 import { useI18n } from '../i18n';
 import { readPlaystyle, writePlaystyle } from '../lib/storage';
 import { useLootCatalog } from '../lib/use-loot-catalog';
+import { ItemDialog } from './ItemDialog';
+import { useItemTooltip } from './ItemTooltip';
 
 const ICONS = 'https://render.worldofwarcraft.com/classic-us/icons/56';
 const QUICK_PICKS = 3;
@@ -94,9 +105,9 @@ function StatLine({ stats, none }: { stats: ItemStats; none: string }) {
   );
 }
 
-function Icon({ src }: { src?: string }) {
+function Icon({ src, anchor }: { src?: string; anchor?: RefObject<HTMLSpanElement | null> }) {
   return (
-    <span className="item-icon">
+    <span className="item-icon" ref={anchor}>
       {src ? (
         <img
           src={src}
@@ -113,12 +124,32 @@ function Icon({ src }: { src?: string }) {
   );
 }
 
+interface ItemCards {
+  character: Character;
+  sets: Record<string, LootSet>;
+  open: (item: EquipmentItem) => void;
+}
+
+const ItemCardsContext = createContext<ItemCards | null>(null);
+
+function useItemCards(): ItemCards {
+  const cards = useContext(ItemCardsContext);
+  if (!cards) throw new Error('Item cards need their provider');
+  return cards;
+}
+
 function Piece({ drop }: { drop: RatedDrop }) {
   const { t } = useI18n();
+  const { character, sets, open } = useItemCards();
   const { piece, slot, boss, chance, fromLevel } = drop;
+  const item = useMemo(
+    () => lootEquipment(drop, sets, character, ICONS),
+    [drop, sets, character],
+  );
+  const { anchor, triggerProps, tooltip } = useItemTooltip(item, 'right', open);
   return (
     <div className={`loot-piece quality-${piece.quality.toLowerCase()}`}>
-      <Icon src={`${ICONS}/${piece.icon}`} />
+      <Icon src={item.icon} anchor={anchor} />
       <div className="loot-copy">
         <small>
           {[t.slots[slot], pieceType(piece)].filter(Boolean).join(' · ')}
@@ -126,9 +157,9 @@ function Piece({ drop }: { drop: RatedDrop }) {
             <span className="loot-level">{t.dungeons.fromLevel(fromLevel)}</span>
           )}
         </small>
-        <strong className="item-name" lang="en">
+        <button className="item-name loot-name" lang="en" {...triggerProps}>
           {piece.name}
-        </strong>
+        </button>
         <StatLine stats={piece.stats} none={t.dungeons.noStats} />
         {mayVary(piece) && <p className="loot-effect">{t.dungeons.mayVary}</p>}
         {piece.effects?.map((effect) => (
@@ -141,6 +172,7 @@ function Piece({ drop }: { drop: RatedDrop }) {
           <span>{chance ? t.dungeons.chance(chance) : t.dungeons.noChance}</span>
         </p>
       </div>
+      {tooltip}
     </div>
   );
 }
@@ -149,14 +181,16 @@ const pieceType = ({ type }: LootItem) => (type === 'Miscellaneous' ? '' : type)
 
 function Worn({ item }: { item: EquipmentItem }) {
   const { t } = useI18n();
+  const { open } = useItemCards();
+  const { anchor, triggerProps, tooltip } = useItemTooltip(item, 'right', open);
   return (
     <div className={`loot-worn quality-${item.quality.toLowerCase()}`}>
-      <Icon src={item.icon} />
+      <Icon src={item.icon} anchor={anchor} />
       <div className="loot-copy">
         <small>{t.dungeons.wearing}</small>
-        <span className="item-name" lang="en">
+        <button className="item-name loot-name" lang="en" {...triggerProps}>
           {item.name}
-        </span>
+        </button>
         <StatLine stats={wornStats(item)} none={t.dungeons.noStats} />
         {item.details?.spells.map((effect) => (
           <p className="loot-effect" lang="en" key={effect}>
@@ -164,6 +198,7 @@ function Worn({ item }: { item: EquipmentItem }) {
           </p>
         ))}
       </div>
+      {tooltip}
     </div>
   );
 }
@@ -268,6 +303,7 @@ export function DungeonsTab({
   const heading = useRef<HTMLHeadingElement>(null);
   const styles = playstylesFor(character.class);
   const [styleId, setStyleId] = useState(() => readPlaystyle(character));
+  const [opened, setOpened] = useState<EquipmentItem | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const style = styles.find(({ id }) => id === styleId) ?? likelyPlaystyle(character);
   const ranked = useMemo(
@@ -331,77 +367,84 @@ export function DungeonsTab({
   );
 
   return (
-    <section className="panel padded" aria-labelledby="dungeons-title">
-      <header className="section-head">
-        <h2 id="dungeons-title" ref={heading} tabIndex={-1}>{t.dungeons.title}</h2>
-      </header>
-      <div className="loot-controls">
-        <label>
-          {t.dungeons.dungeon}
-          <select value={dungeon.id} onChange={(event) => setPicked(event.target.value)}>
-            {near.length > 0 && (
-              <optgroup label={t.dungeons.near}>
-                {byLevel.filter((entry) => near.includes(entry)).map(option)}
+    <ItemCardsContext value={{ character, sets: catalog.sets, open: setOpened }}>
+      <section className="panel padded" aria-labelledby="dungeons-title">
+        <header className="section-head">
+          <h2 id="dungeons-title" ref={heading} tabIndex={-1}>{t.dungeons.title}</h2>
+          <p className="muted">
+            <span className="hint-hover">{t.character.inspectHover}</span>
+            <span className="hint-touch">{t.character.inspect}</span>
+          </p>
+        </header>
+        <div className="loot-controls">
+          <label>
+            {t.dungeons.dungeon}
+            <select value={dungeon.id} onChange={(event) => setPicked(event.target.value)}>
+              {near.length > 0 && (
+                <optgroup label={t.dungeons.near}>
+                  {byLevel.filter((entry) => near.includes(entry)).map(option)}
+                </optgroup>
+              )}
+              <optgroup label={t.dungeons.far}>
+                {byLevel.filter((entry) => !near.includes(entry)).map(option)}
               </optgroup>
-            )}
-            <optgroup label={t.dungeons.far}>
-              {byLevel.filter((entry) => !near.includes(entry)).map(option)}
-            </optgroup>
-          </select>
-        </label>
-        <label>
-          {t.dungeons.style}
-          <select
-            value={style.id}
-            onChange={(event) => {
-              setStyleId(event.target.value);
-              writePlaystyle(character, event.target.value);
-            }}
-          >
-            {styles.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name[lang]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {picks.length > 0 && (
-        <div className="loot-picks" role="group" aria-label={t.dungeons.picks}>
-          <span className="muted">{t.dungeons.picks}</span>
-          {picks.map((entry) => (
-            <button
-              key={entry.dungeon.id}
-              className="button quiet"
-              aria-pressed={entry === review}
-              onClick={() => setPicked(entry.dungeon.id)}
+            </select>
+          </label>
+          <label>
+            {t.dungeons.style}
+            <select
+              value={style.id}
+              onChange={(event) => {
+                setStyleId(event.target.value);
+                writePlaystyle(character, event.target.value);
+              }}
             >
-              {entry.dungeon.name}
-              <span>{t.dungeons.slots(improvedSlots(entry).length)}</span>
-            </button>
-          ))}
+              {styles.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name[lang]}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
-      )}
-      <div aria-live="polite">
-        <h3 className="group-title loot-title">{t.dungeons.suited(dungeon.name)}</h3>
-        {!dungeon.drops.length ? (
-          <p className="notice">{t.dungeons.noData}</p>
-        ) : suited.length ? (
-          <LootList drops={suited} />
-        ) : (
-          <p className="muted">{t.dungeons.noneSuited}</p>
+        {picks.length > 0 && (
+          <div className="loot-picks" role="group" aria-label={t.dungeons.picks}>
+            <span className="muted">{t.dungeons.picks}</span>
+            {picks.map((entry) => (
+              <button
+                key={entry.dungeon.id}
+                className="button quiet"
+                aria-pressed={entry === review}
+                onClick={() => setPicked(entry.dungeon.id)}
+              >
+                {entry.dungeon.name}
+                <span>{t.dungeons.slots(improvedSlots(entry).length)}</span>
+              </button>
+            ))}
+          </div>
         )}
-      </div>
-      <EmptySlotSources slots={missing} reviews={ranked} onPick={openFromSlot} />
-      {others.length > 0 && (
-        <details className="disclosure loot-others" key={dungeon.id}>
-          <summary>
-            {t.dungeons.others(others.length)} <ChevronDown size={15} aria-hidden="true" />
-          </summary>
-          <LootList drops={others} />
-        </details>
-      )}
-      <p className="hint">{t.dungeons.note}</p>
-    </section>
+        <div aria-live="polite">
+          <h3 className="group-title loot-title">{t.dungeons.suited(dungeon.name)}</h3>
+          {!dungeon.drops.length ? (
+            <p className="notice">{t.dungeons.noData}</p>
+          ) : suited.length ? (
+            <LootList drops={suited} />
+          ) : (
+            <p className="muted">{t.dungeons.noneSuited}</p>
+          )}
+        </div>
+        <EmptySlotSources slots={missing} reviews={ranked} onPick={openFromSlot} />
+        {others.length > 0 && (
+          <details className="disclosure loot-others" key={dungeon.id}>
+            <summary>
+              {t.dungeons.others(others.length)} <ChevronDown size={15} aria-hidden="true" />
+            </summary>
+            <LootList drops={others} />
+          </details>
+        )}
+        <p className="hint">{t.dungeons.note}</p>
+      </section>
+      <ItemDialog item={opened} onClose={() => setOpened(null)} />
+    </ItemCardsContext>
   );
 }
