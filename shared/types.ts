@@ -305,6 +305,7 @@ export interface GuideRequest {
   location: string;
   budgetGold: number | null;
   question: string;
+  playstyle?: string | null;
   language: Language;
 }
 

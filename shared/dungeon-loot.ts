@@ -230,6 +230,22 @@ export const improvedSlots = ({ suited }: DungeonReview): string[] => [
 export const inReach = ({ levels }: Dungeon, level: number): boolean =>
   levels[0] <= level && level <= levels[1];
 
+const FACTION_LAND: Record<string, { faction: string; place: 'city' | 'zone' }> = {
+  'the-stockade': { faction: 'Alliance', place: 'city' },
+  'the-deadmines': { faction: 'Alliance', place: 'zone' },
+  'ragefire-chasm': { faction: 'Horde', place: 'city' },
+  'wailing-caverns': { faction: 'Horde', place: 'zone' },
+  'shadowfang-keep': { faction: 'Horde', place: 'zone' },
+};
+
+export function enemyLand(
+  { id }: Pick<Dungeon, 'id'>,
+  { faction }: Pick<Character, 'faction'>,
+): 'city' | 'zone' | null {
+  const land = FACTION_LAND[id];
+  return land && land.faction !== faction ? land.place : null;
+}
+
 export function rankDungeons(reviews: DungeonReview[], level: number): DungeonReview[] {
   return [...reviews].sort(
     (a, b) =>
