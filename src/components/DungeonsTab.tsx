@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, LoaderCircle, RefreshCw, Shield } from 'lucide-react';
 import {
+  enemyLand,
   improvedSlots,
   inReach,
   mayVary,
@@ -309,7 +310,12 @@ export function DungeonsTab({
   const review = ranked.find(({ dungeon }) => dungeon.id === picked) ?? ranked[0];
   const { dungeon, suited, others } = review;
   const near = ranked.filter((entry) => inReach(entry.dungeon, character.level));
-  const picks = near.filter((entry) => improvedSlots(entry).length).slice(0, QUICK_PICKS);
+  const picks = near
+    .filter(
+      (entry) =>
+        improvedSlots(entry).length && enemyLand(entry.dungeon, character) !== 'city',
+    )
+    .slice(0, QUICK_PICKS);
   const covered = new Set(suited.map(({ slot }) => slot));
   const missing = openSlots(character).filter((slot) => !covered.has(slot));
   const byLevel = [...ranked].sort((a, b) => a.dungeon.levels[0] - b.dungeon.levels[0]);

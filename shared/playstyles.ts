@@ -116,6 +116,19 @@ export function likelyPlaystyle(
   return styles.find(({ branches }) => lead && branches.includes(lead.name)) ?? styles[0];
 }
 
+export function plannedPlaystyle(
+  character: Pick<Character, 'class' | 'specialization'>,
+  picked?: string | null,
+): Playstyle | undefined {
+  const styles = playstylesFor(character.class);
+  const chosen = styles.find(({ id }) => id === picked);
+  if (chosen || styles.length === 1) return chosen ?? styles[0];
+  const [lead = 0, second = 0] = (character.specialization?.branches ?? [])
+    .map(({ spentPoints }) => spentPoints)
+    .sort((a, b) => b - a);
+  return lead > second ? likelyPlaystyle(character) : undefined;
+}
+
 export function worth(stats: ItemStats, { value, weaponSlot }: Playstyle, slot: string): number {
   const weaponCounts = (slot === 'RANGED') === (weaponSlot === 'RANGED');
   return Object.entries(stats).reduce(

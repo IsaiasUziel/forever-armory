@@ -12,9 +12,11 @@ const GEAR = [
   'HEAD', 'NECK', 'SHOULDER', 'BACK', 'CHEST', 'WRIST', 'HANDS', 'WAIST', 'LEGS', 'FEET',
   'FINGER_1', 'FINGER_2', 'TRINKET_1', 'TRINKET_2', 'MAIN_HAND', 'OFF_HAND',
 ];
+const UNBEATABLE = ['+500 Intellect', '+500 Strength', '+500 Spell Power'];
 const gear = (change: (slot: string) => Partial<EquipmentItem> = () => ({})) =>
   GEAR.map((slot) => ({
-    slot, name: `${slot} item`, quality: 'RARE', enchantments: ['Enchanted'], ...change(slot),
+    slot, name: `${slot} item`, quality: 'RARE', enchantments: ['Enchanted'], stats: UNBEATABLE,
+    ...change(slot),
   })) as unknown as EquipmentItem[];
 
 const build = (extra: Partial<Specialization> = {}): Specialization => ({
@@ -299,7 +301,9 @@ test('below the cap only advice on the same subject is dropped', () => {
 });
 
 const worn = (slot: string, id: number, subclass?: string) =>
-  ({ id, slot, name: `${slot} item`, quality: 'UNCOMMON', enchantments: [], details: { subclass } });
+  ({ id, slot, name: `${slot} item`, quality: 'UNCOMMON', enchantments: [], stats: UNBEATABLE,
+    details: { subclass, lines: UNBEATABLE.map((text) => ({ text })), spells: [] },
+  });
 const wearing = (...pieces: ReturnType<typeof worn>[]) => [
   ...gear().filter(({ slot }) => !pieces.some((piece) => piece.slot === slot)),
   ...pieces,
@@ -410,6 +414,70 @@ test('the leveling gear step replaces generic advice about new gear', () => {
     'Mejora 1 espacio de equipo',
     'Completa en grupo tu misión de The Deadmines',
   ]);
+});
+
+const without = (...slots: string[]) => gear().filter(({ slot }) => !slots.includes(slot));
+
+test('the loot step names the dungeon that improves the most slots', () => {
+  const character = leveler({
+    questsInProgress: [], equipment: without('SHOULDER', 'WAIST', 'CHEST', 'LEGS', 'WRIST'),
+  });
+  const loot = step(character, 'dungeon-loot')!;
+  assert.equal(loot.title, 'Run Shadowfang Keep for gear in 5 slots');
+  assert.match(loot.nextStep, /^Best drop per slot for your playstyle, Elemental: /);
+  assert.match(loot.nextStep, /Waist: Belt of Arugal \(Archmage Arugal, 40% in Classic\)/);
+  assert.match(loot.nextStep, /It improves 1 more slot\. The entrance is in a zone of the opposing/);
+  assert.equal(loot.location, 'Shadowfang Keep');
+  assert.equal(loot.evidence, 'needs-verification');
+  assert.deepEqual(loot.sourceIds, ['forever-api', 'forever-loot']);
+  assert.ok(!step({ ...character, faction: 'Horde' }, 'dungeon-loot')!.nextStep.includes('opposing'));
+});
+
+test('the loot step needs a playstyle, gear to compare, and more than one slot', () => {
+  const equipment = without('SHOULDER', 'WAIST');
+  assert.ok(step(leveler({ equipment }), 'dungeon-loot'));
+  assert.equal(step(leveler({ equipment }), 'dungeon-loot', 'pvp'), undefined);
+  assert.equal(step(leveler({ equipment, specialization: null }), 'dungeon-loot'), undefined);
+  assert.equal(step(leveler({ equipment: [] }), 'dungeon-loot'), undefined);
+  assert.equal(step(leveler({ equipment: without('SHOULDER') }), 'dungeon-loot'), undefined);
+  const picked = computedSteps(
+    leveler({ equipment, specialization: null }), 'leveling', 'en', [], 'restoration',
+  ).find(({ id }) => id === 'dungeon-loot')?.action;
+  assert.match(picked!.nextStep, /your playstyle, Restoration:/);
+});
+
+test('loot of the quest dungeon is added to its step instead of a second trip', () => {
+  const uldaman = {
+    id: 0, name: 'The Platinum Discs', area: 'Uldaman', experience: 5000,
+  };
+  const character = leveler({
+    level: 45, class: 'Hunter', questsInProgress: [uldaman], specialization: null,
+    equipment: without('RANGED', 'LEGS', 'FEET', 'SHOULDER'),
+  });
+  assert.ok(!ids(character, 'dungeons').includes('dungeon-loot'));
+  const quests = step(character, 'dungeon-quests', 'dungeons')!;
+  assert.match(quests.nextStep, /experience at your level\. Uldaman also drops gear for your playstyle/);
+  assert.ok(quests.sourceIds.includes('forever-loot'));
+});
+
+test('the loot step replaces other advice about dungeon gear', () => {
+  const character = leveler({ questsInProgress: [], equipment: without('SHOULDER', 'WAIST') });
+  const steps = computedSteps(character, 'dungeons', 'es');
+  const guide = normalizeGuide(
+    {
+      summary: 'Summary', missingInformation: [],
+      actions: [
+        written({ title: 'Haz mazmorras para conseguir mejor equipo', category: 'route' }),
+        written({ title: 'Busca hombreras en Shadowfang Keep' }),
+        written({ title: 'Repara tus piezas dañadas' }),
+      ],
+    },
+    'model', character, '', 'es', steps,
+  );
+  assert.deepEqual(
+    guide.actions.filter(({ computed }) => !computed).map(({ title }) => title),
+    ['Repara tus piezas dañadas'],
+  );
 });
 
 test('AI may order and explain computed steps but not change their facts', () => {

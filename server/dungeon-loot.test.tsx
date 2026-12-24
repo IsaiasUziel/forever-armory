@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   canUse,
+  enemyLand,
   improvedSlots,
   LOOT_SLOTS,
   rankDungeons,
@@ -13,7 +14,7 @@ import {
 } from '../shared/dungeon-loot';
 import { STAT_KEYS, wornStats, type StatKey } from '../shared/item-stats';
 import data from '../shared/loot-catalog.json';
-import { likelyPlaystyle, playstylesFor } from '../shared/playstyles';
+import { likelyPlaystyle, plannedPlaystyle, playstylesFor } from '../shared/playstyles';
 import type { Character, EquipmentItem } from '../shared/types';
 import { en } from '../src/locales/en';
 import { es } from '../src/locales/es';
@@ -169,6 +170,29 @@ test('an empty slot points to the dungeon that can fill it soonest', () => {
   const ring = { 1: piece({ slot: 'Finger', type: 'Miscellaneous' }) };
   const rings = [reviewDungeon(dungeon('rings', [15, 25], [1]), ring, hero(), style('Shaman', 'elemental'))];
   assert.equal(slotSource(rings, 'FINGER_2')?.dungeon.id, 'rings');
+});
+
+test('dungeons in the land of the other faction are known', () => {
+  const place = (id: string, faction: string) => enemyLand({ id }, { faction } as Character);
+  assert.equal(place('the-stockade', 'Horde'), 'city');
+  assert.equal(place('the-stockade', 'Alliance'), null);
+  assert.equal(place('the-deadmines', 'Horde'), 'zone');
+  assert.equal(place('uldaman', 'Horde'), null);
+  for (const id of ['the-stockade', 'the-deadmines', 'ragefire-chasm', 'wailing-caverns', 'shadowfang-keep'])
+    assert.ok(catalog.dungeons.some((entry) => entry.id === id), id);
+});
+
+test('the plan uses the chosen playstyle, or a clear talent lead', () => {
+  const build = (...points: number[]) =>
+    ({ branches: ['Holy', 'Protection'].map((name, i) => ({ name, spentPoints: points[i] })) }) as unknown as Character['specialization'];
+  const planned = (specialization: Character['specialization'], picked?: string) =>
+    plannedPlaystyle({ class: 'Paladin', specialization }, picked)?.id;
+  assert.equal(planned(build(1, 9)), 'tank');
+  assert.equal(planned(build(1, 9), 'shockadin'), 'shockadin');
+  assert.equal(planned(build(1, 9), 'elemental'), 'tank');
+  assert.equal(planned(build(5, 5)), undefined);
+  assert.equal(planned(null), undefined);
+  assert.equal(plannedPlaystyle({ class: 'Rogue', specialization: null })?.id, 'damage');
 });
 
 test('the playstyle starts from the leading talent branch', () => {

@@ -15,6 +15,9 @@ const text = {
     questsTitle: 'WCLBox Forever quests',
     questsNote:
       'Community reference for quest levels and places. Experience lost on easier quests follows the Classic rule.',
+    lootTitle: 'WCLBox Forever dungeons',
+    lootNote:
+      'Community reference for dungeon loot. Its drop chances are from Classic Era.',
     blizzardTitles: {
       raids: 'Blizzard: raids now live',
       onyxia: 'Blizzard: raid overview and Onyxia attunement',
@@ -41,6 +44,9 @@ const text = {
     questsTitle: 'Misiones de Forever en WCLBox',
     questsNote:
       'Referencia comunitaria de niveles y lugares de las misiones. La experiencia que pierden las más fáciles sigue la regla de Classic.',
+    lootTitle: 'Mazmorras de Forever en WCLBox',
+    lootNote:
+      'Referencia comunitaria del botín de mazmorras. Sus probabilidades son de Classic Era.',
     blizzardTitles: {
       raids: 'Blizzard: bandas ya disponibles',
       onyxia: 'Blizzard: resumen de bandas y acceso a Onyxia',
@@ -75,6 +81,12 @@ export function guideSourcesFor(
       title: t.spellbookTitle,
       url: 'https://wowforever.wclbox.com',
       note: t.spellbookNote,
+    },
+    {
+      id: 'forever-loot',
+      title: t.lootTitle,
+      url: 'https://wowforever.wclbox.com/en/fuben',
+      note: t.lootNote,
     },
     ...(isMaxLevel(character.level ?? 0)
       ? []
