@@ -41,14 +41,18 @@ endgameReference.raids, onyxiaChain, nextPvpRankReward and battleground were pub
 onyxiaAttunement is read from the completed quests and the quest log: when it is not unknown, name its next quest and place exactly as given. done means the attunement quests are finished, not that the amulet is in the bags. unknown means the state could not be read, never that it is missing. Onyxia's Lair is the only raid with a published attunement; say nothing about hidden requirements for the others.
 endgameReference.gear is computed from the equipped items and is character-data: unenchanted lists slots without any enchantment, upgradeFirst lists items below rare quality. Name the affected slots. Never invent an item to replace them, its drop source, an enchantment name, or its materials.
 Reputations and PvP rank under character.endgame are character-data; null means unknown.
-computedSteps are finished steps the application worked out. Include each one exactly once as an action with its id in computedStepId, choose its priority, and write its reason: why it helps this class, build, and goal, without repeating slots, counts, quest names, or places. The application replaces every other field of those actions. All other actions use computedStepId null and must cover a different subject. For the raids goal, order missing preparation first, then attunement, then the first raid. Never claim the character is ready for a raid.
-Add at most three actions of your own. When unspentPoints is zero, every talent point is spent: write no talents action and do not suggest reviewing talents, unless the player asks about them. When the player's question is about the subject of a computed step, answer it in that step's reason. Call a profession finished only when its level equals its max.
-Address the player directly. Keep the summary to two sentences about what to do first; do not list the profile back. missingInformation holds only what the context really lacks: never gear, enchantments, or attunement when they are present.`;
+For the raids goal, order missing preparation first, then attunement, then the first raid. Never claim the character is ready for a raid.
+missingInformation never holds gear, enchantments, or attunement when they are present.`;
+
+export const computedStepsPrompt = `computedSteps, when present, are finished steps the application worked out. Include each one exactly once as an action with its id in computedStepId, choose its priority, and write its reason: why it helps this class, build, and goal, without repeating slots, counts, spell ranks, quest names, or places. The application replaces every other field of those actions. All other actions use computedStepId null and must cover a different subject. With a training step, write no other action about class spells. With a quests step, name a quest elsewhere only with the area it has in questsInProgress.
+Add at most three actions of your own. When unspentPoints is zero, every talent point is spent: write no talents action and do not suggest reviewing talents, unless the player asks about them. When the player's question is about the subject of a computed step, answer it in that step's reason. Call a profession finished only when its level equals its max, and give its level and max instead of calling it high or low.
+Address the player directly. Keep the summary to two sentences about what to do first; do not list the profile back. missingInformation holds only what the context really lacks.`;
 
 export const guidePromptFor = (language: Language, level = 0) =>
   [
     guideSystemPrompt,
     ...(isMaxLevel(level) ? [endgamePrompt] : []),
+    computedStepsPrompt,
     languageInstruction[language],
   ].join('\n');
 
@@ -67,7 +71,7 @@ function withComputedSteps(
       missing.delete(step.id);
       return { ...step.action, priority: action.priority, reason: action.reason };
     }
-    return computedStepId || steps.some(({ topic }) => topic.test(action.title))
+    return computedStepId || steps.some(({ covers }) => covers(action))
       ? []
       : action;
   });
@@ -128,7 +132,9 @@ export function reviewGuide(
     ? withComputedSteps(kept, steps)
     : { actions: kept, dropped: 0, skipped: 0 };
   const missingInformation = parsed.missingInformation.filter(
-    (info) => !steps.some(({ topic }) => topic.test(info)),
+    (info) =>
+      !(withoutTalents && /talent/i.test(info)) &&
+      !steps.some(({ settles }) => settles?.test(info)),
   );
   const changed = (differs: (before: GuideAction, after: GuideAction) => boolean) =>
     parsed.actions.filter((before, index) => differs(before, written[index])).length;
@@ -167,7 +173,7 @@ export function buildGuideContext(input: GuideRequest, character: Character) {
   );
   const reported = selections.filter((spell) => spell.source === 'player-reported');
   const suggested = selections.filter((spell) => spell.source === 'level-suggestion');
-  const steps = computedSteps(character, input.goal, input.language);
+  const steps = computedSteps(character, input.goal, input.language, reported);
   return {
     character: {
       ...character,
@@ -253,7 +259,12 @@ export async function generateGuide(
       'AI plans are not configured on this server.',
     );
   const context = buildGuideContext(input, character);
-  const steps = computedSteps(character, input.goal, input.language);
+  const steps = computedSteps(
+    character,
+    input.goal,
+    input.language,
+    context.playerReported.selectedSpellRanks ?? [],
+  );
   const record = (counters: GuideQuality) =>
     recordQuality({
       model,
