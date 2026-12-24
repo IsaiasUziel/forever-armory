@@ -259,6 +259,13 @@ export const en = {
     failed: 'The dungeon loot could not be loaded.',
     retry: 'Try again',
     noStyle: 'There is no playstyle reference for this class yet.',
+    collected: 'Collected',
+    collectedTitle: 'What you already collected',
+    collectedHint:
+      'Your marks are saved in this browser, and your next plan will not send you after these pieces.',
+    advice: {
+      equip: 'Equip it: better than what you wear', covered: 'You collected something similar or better',
+    },
     note: 'Loot and stats come from the WCLBox community reference, and the drop chances are from Classic Era. Suggestions add up the stats each playstyle values, with approximate weights: special effects, enchantments and set bonuses are not counted, the wording of effects can differ from the game, and some caster weapons show more damage per second than they have in game.',
   },
   quests: {

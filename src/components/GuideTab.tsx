@@ -12,7 +12,7 @@ import type {
 import { errorText, formatWait, useI18n } from '../i18n';
 import { ApiError, request } from '../lib/api';
 import { goalsFor, initialGoal } from '../lib/goals';
-import { readPlaystyle, readQuota, writeQuota, type SavedPlan } from '../lib/storage';
+import { readCollected, readPlaystyle, readQuota, writeQuota, type SavedPlan } from '../lib/storage';
 import { useNow } from '../lib/use-now';
 import { useSpellCatalog } from '../lib/use-spell-catalog';
 import { EndgamePanel } from './EndgamePanel';
@@ -172,6 +172,7 @@ export function GuideTab({
             budgetGold: budget === '' ? null : Number(budget),
             question,
             playstyle: readPlaystyle(character),
+            collectedLoot: readCollected(character),
             language: lang,
           }),
         },

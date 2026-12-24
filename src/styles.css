@@ -2549,6 +2549,19 @@ footer {
     grid-template-columns: 340px minmax(0, 1fr);
   }
 }
+@media (min-width: 641px) and (max-width: 900px) {
+  .tabs {
+    justify-content: space-between;
+    gap: 0;
+  }
+  .tabs a {
+    gap: 5px;
+    padding: 0 10px;
+  }
+  .tabs a svg {
+    display: none;
+  }
+}
 @media (max-width: 860px) {
   .guide-layout,
   .welcome {
@@ -2955,7 +2968,8 @@ footer {
   font-weight: 600;
 }
 .loot-verdict.is-better,
-.loot-verdict.is-empty {
+.loot-verdict.is-empty,
+.loot-verdict.is-equip {
   color: var(--green);
 }
 .loot-verdict.is-check {
@@ -2979,6 +2993,21 @@ footer {
 .loot-changes .is-loss {
   color: #e2a08e;
 }
+.loot-mark {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.loot-mark input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--gold);
+}
 .loot-open {
   margin: 24px 0;
 }
@@ -2995,6 +3024,13 @@ footer {
 }
 .loot-open li > span:first-child {
   min-width: 110px;
+}
+.loot-kept {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
 }
 .loot-others {
   margin-top: 24px;
@@ -3015,5 +3051,13 @@ footer {
   .loot-current {
     padding-left: 12px;
     border-left: 2px solid var(--line-strong);
+  }
+  .loot-kept {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 6px 0;
+  }
+  .loot-kept .text-button {
+    padding-left: 0;
   }
 }
