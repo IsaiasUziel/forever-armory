@@ -3,7 +3,7 @@ import { chat } from '@tanstack/ai';
 import { createOpenRouterText } from '@tanstack/ai-openrouter';
 import type { Character, Guide, GuideAction, GuideRequest, Language } from '../shared/types';
 import { ENDGAME_REPUTATIONS, endgameReference, isMaxLevel } from '../shared/endgame';
-import { computedSteps, type ComputedStep } from '../shared/computed-steps';
+import { computedSteps, talentsComplete, type ComputedStep } from '../shared/computed-steps';
 import { heaviestArmor } from '../shared/armor';
 import { guideSourcesFor } from '../shared/sources';
 import { trainersFor } from '../shared/trainers';
@@ -42,7 +42,7 @@ onyxiaAttunement is read from the completed quests and the quest log: when it is
 endgameReference.gear is computed from the equipped items and is character-data: unenchanted lists slots without any enchantment, upgradeFirst lists items below rare quality. Name the affected slots. Never invent an item to replace them, its drop source, an enchantment name, or its materials.
 Reputations and PvP rank under character.endgame are character-data; null means unknown.
 computedSteps are finished steps the application worked out. Include each one exactly once as an action with its id in computedStepId, choose its priority, and write its reason: why it helps this class, build, and goal, without repeating slots, counts, quest names, or places. The application replaces every other field of those actions. All other actions use computedStepId null and must cover a different subject. For the raids goal, order missing preparation first, then attunement, then the first raid. Never claim the character is ready for a raid.
-Add at most three actions of your own. Add a talents action only when unspentPoints is above zero or the player asks about talents. Call a profession finished only when its level equals its max.
+Add at most three actions of your own. When unspentPoints is zero, every talent point is spent: write no talents action and do not suggest reviewing talents, unless the player asks about them. When the player's question is about the subject of a computed step, answer it in that step's reason. Call a profession finished only when its level equals its max.
 Address the player directly. Keep the summary to two sentences about what to do first; do not list the profile back. missingInformation holds only what the context really lacks: never gear, enchantments, or attunement when they are present.`;
 
 export const guidePromptFor = (language: Language, level = 0) =>
@@ -90,6 +90,7 @@ export function reviewGuide(
   userText = '',
   language: Language = 'en',
   steps: ComputedStep[] = [],
+  withoutTalents = false,
 ): { guide: Guide; quality: GuideQuality } {
   const parsed = (steps.length ? computedGuideOutputSchema : guideOutputSchema).parse(raw);
   const guideSources = guideSourcesFor(character, language);
@@ -118,9 +119,14 @@ export function reviewGuide(
       sourceIds: a.sourceIds.filter((id) => ids.has(id)),
     }),
   );
+  const useful = written.filter(
+    ({ category, computedStepId }) =>
+      !withoutTalents || category !== 'talents' || computedStepId,
+  );
+  const kept = useful.length || steps.length ? useful : written;
   const { actions, dropped, skipped } = steps.length
-    ? withComputedSteps(written, steps)
-    : { actions: written, dropped: 0, skipped: 0 };
+    ? withComputedSteps(kept, steps)
+    : { actions: kept, dropped: 0, skipped: 0 };
   const missingInformation = parsed.missingInformation.filter(
     (info) => !steps.some(({ topic }) => topic.test(info)),
   );
@@ -142,7 +148,7 @@ export function reviewGuide(
       delivered: 1,
       failed: 0,
       actionsWritten: written.length,
-      actionsDropped: dropped,
+      actionsDropped: written.length - kept.length + dropped,
       stepsExpected: steps.length,
       stepsSkipped: skipped,
       evidenceCorrected: changed((before, after) => before.evidence !== after.evidence),
@@ -278,6 +284,7 @@ export async function generateGuide(
       `${input.question} ${input.location}`,
       input.language,
       steps,
+      !input.question && talentsComplete(character),
     );
     await record(quality);
     return guide;
