@@ -12,6 +12,9 @@ const text = {
     itemsTitle: 'WCLBox Forever items',
     itemsNote:
       'Community reference for item levels and crafted armor, read from the game client. Hotfixes can change them.',
+    questsTitle: 'WCLBox Forever quests',
+    questsNote:
+      'Community reference for quest levels and places. Experience lost on easier quests follows the Classic rule.',
     blizzardTitles: {
       raids: 'Blizzard: raids now live',
       onyxia: 'Blizzard: raid overview and Onyxia attunement',
@@ -35,6 +38,9 @@ const text = {
     itemsTitle: 'Objetos de Forever en WCLBox',
     itemsNote:
       'Referencia comunitaria de niveles de objeto y armaduras fabricables, leída del cliente del juego. Los ajustes pueden cambiarlos.',
+    questsTitle: 'Misiones de Forever en WCLBox',
+    questsNote:
+      'Referencia comunitaria de niveles y lugares de las misiones. La experiencia que pierden las más fáciles sigue la regla de Classic.',
     blizzardTitles: {
       raids: 'Blizzard: bandas ya disponibles',
       onyxia: 'Blizzard: resumen de bandas y acceso a Onyxia',
@@ -78,6 +84,12 @@ export function guideSourcesFor(
             title: t.itemsTitle,
             url: 'https://wowforever.wclbox.com/en/wupin',
             note: t.itemsNote,
+          },
+          {
+            id: 'forever-quests',
+            title: t.questsTitle,
+            url: 'https://wowforever.wclbox.com/en/renwu',
+            note: t.questsNote,
           },
         ]),
     ...(isMaxLevel(character.level ?? 0)

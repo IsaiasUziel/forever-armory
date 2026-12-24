@@ -80,10 +80,10 @@ test('the plan language changes the prompt, the sources, and the cache key', () 
   assert.match(normalizeGuide(raw, 'm', character, '', 'es').sources[0].note, /comunidad/);
 });
 
-test('quest prose stays out of the model context but zones do not', () => {
+test('quest prose stays out of the model context but zones and levels do not', () => {
   const context = buildGuideContext(request, {
     ...character,
-    questsInProgress: [{ id: 1, name: 'Q', area: 'Duskwood', description: 'Long prose', experience: 5 }],
+    questsInProgress: [{ id: 128, name: 'Q', area: 'Duskwood', description: 'Long prose', experience: 5 }],
   });
-  assert.deepEqual(context.character.questsInProgress, [{ id: 1, name: 'Q', area: 'Duskwood', experience: 5 }]);
+  assert.deepEqual(context.character.questsInProgress, [{ id: 128, name: 'Q', area: 'Duskwood', experience: 5, level: 25 }]);
 });

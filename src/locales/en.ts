@@ -271,7 +271,7 @@ export const en = {
     sources: 'Sources',
     computed: 'Worked out by the app',
     computedTrust:
-      'The app works out the marked steps from your profile, Blizzard articles, and its spell and item references. AI orders them, explains why, and writes the rest.',
+      'The app works out the marked steps from your profile, Blizzard articles, and its spell, item, and quest references. AI orders them, explains why, and writes the rest.',
     trust:
       'Written by AI from your profile. Trainers, prices and learned spells are not published by Blizzard, so confirm them in game.',
   },

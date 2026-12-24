@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { computedSteps, talentsComplete } from '../shared/computed-steps';
+import { reviewLevelingQuests } from '../shared/quest-catalog';
 import { attunementProgress } from '../shared/endgame';
 import type { Character, EquipmentItem, GuideAction, GuideRequest, Specialization } from '../shared/types';
 import { PlanView } from '../src/components/PlanView';
@@ -137,9 +138,9 @@ const leveler = (extra: Partial<Character> = {}) =>
       branches: [{ name: 'Elemental Combat', spentPoints: 16, talents: [] }],
     },
     questsInProgress: [
-      { id: 1, name: 'The Defias Brotherhood', area: 'The Deadmines', experience: 6200 },
-      { id: 2, name: 'Blackrock Bounty', area: 'Redridge Mountains', experience: 2000 },
-      { id: 3, name: "Solomon's Law", area: 'Redridge Mountains', experience: 1850 },
+      { id: 166, name: 'The Defias Brotherhood', area: 'The Deadmines', experience: 6200 },
+      { id: 91, name: "Solomon's Law", area: 'Redridge Mountains', experience: 1850 },
+      { id: 128, name: 'Blackrock Bounty', area: 'Redridge Mountains', experience: 2000 },
       { id: 4, name: 'Call of Water' },
     ],
     ...extra,
@@ -148,7 +149,7 @@ const step = (character: Character, id: string, goal: GuideRequest['goal'] = 'le
   computedSteps(character, goal, 'en').find((entry) => entry.id === id)?.action;
 
 test('leveling steps name only ranks and quests the data supports', () => {
-  assert.deepEqual(ids(leveler(), 'leveling'), ['training', 'quests']);
+  assert.deepEqual(ids(leveler(), 'leveling'), ['training', 'dungeon-quests', 'quests']);
   const training = step(leveler(), 'training')!;
   assert.match(training.nextStep, /newest first: Earth Shock rank 4, .*Lightning Bolt rank 4/);
   assert.match(training.nextStep, /Not available yet: Lightning Bolt rank 5 \(level 26\)/);
@@ -157,25 +158,91 @@ test('leveling steps name only ranks and quests the data supports', () => {
   assert.equal(training.trainer, null);
   const quests = step(leveler(), 'quests')!;
   assert.equal(quests.title, 'Work on your 2 quests in Redridge Mountains');
-  assert.match(quests.nextStep, /Blackrock Bounty, Solomon's Law\./);
-  assert.ok(!quests.nextStep.includes('Defias'));
+  assert.equal(
+    quests.nextStep,
+    "They add up to about 3,850 experience at your level, highest first: Blackrock Bounty, Solomon's Law.",
+  );
   assert.equal(quests.location, 'Redridge Mountains');
+  assert.equal(quests.evidence, 'needs-verification');
+  const dungeon = step(leveler(), 'dungeon-quests')!;
+  assert.equal(dungeon.title, 'Finish your quest in The Deadmines with a group');
+  assert.equal(
+    dungeon.nextStep,
+    'The Defias Brotherhood gives about 6,200 experience at your level.',
+  );
 });
 
 test('leveling steps depend on the goal and on having something to say', () => {
-  assert.deepEqual(ids(leveler(), 'dungeons'), ['training']);
+  assert.deepEqual(ids(leveler(), 'dungeons'), ['training', 'dungeon-quests']);
+  assert.deepEqual(ids(leveler(), 'pvp'), ['training']);
   assert.deepEqual(ids(leveler({ specialization: null, questsInProgress: [] }), 'leveling'), []);
-  const single = [{ id: 1, name: 'Alone', area: 'Westfall' }];
-  assert.ok(!ids(leveler({ questsInProgress: single }), 'leveling').includes('quests'));
+  const worthless = [{ id: 0, name: 'Alone', area: 'Westfall' }];
+  assert.ok(!ids(leveler({ questsInProgress: worthless }), 'leveling').includes('quests'));
   const free = { ...leveler().specialization!, spentPoints: 14, unspentPoints: 2 };
-  assert.deepEqual(ids(leveler({ specialization: free }), 'leveling'), ['talents', 'training', 'quests']);
+  assert.deepEqual(
+    ids(leveler({ specialization: free }), 'leveling'),
+    ['talents', 'training', 'dungeon-quests', 'quests'],
+  );
 });
 
-test('zones with as many quests are settled by experience', () => {
-  const questsInProgress = ['Westfall', 'Westfall', 'Darkshore', 'Darkshore'].map((area, id) => ({
-    id, name: `Quest ${id}`, area, experience: area === 'Darkshore' ? 900 : 100,
-  }));
-  assert.equal(step(leveler({ questsInProgress }), 'quests')?.location, 'Darkshore');
+const onQuests = (level: number, ...quests: Character['questsInProgress']) =>
+  reviewLevelingQuests({ level, questsInProgress: quests });
+const unlisted = (name: string, area: string, experience: number) =>
+  ({ id: 0, name, area, experience });
+
+test('the zone with the most experience wins over the one with the most quests', () => {
+  const { zone } = onQuests(
+    25,
+    unlisted('One', 'Westfall', 100), unlisted('Two', 'Westfall', 100),
+    unlisted('Three', 'Darkshore', 900),
+  );
+  assert.deepEqual(zone, { name: 'Darkshore', experience: 900, quests: ['Three'], elite: [], easy: [] });
+});
+
+test('quests too hard or too easy for the character do not count', () => {
+  const bounty = { id: 128, name: 'Blackrock Bounty', area: 'Redridge Mountains', experience: 2000 };
+  const at = (level: number) => onQuests(level, bounty).zone?.experience ?? 0;
+  assert.deepEqual([20, 21, 25, 30, 31, 32, 33].map(at), [0, 2000, 2000, 2000, 1600, 1200, 0]);
+});
+
+test('elite quests are named without adding their experience', () => {
+  const gathilzogg = {
+    id: 169, name: "WANTED: Gath'Ilzogg", area: 'Redridge Mountains', experience: 2650,
+  };
+  assert.equal(onQuests(25, gathilzogg).zone, null);
+  const { zone } = onQuests(25, gathilzogg, ...leveler().questsInProgress);
+  assert.equal(zone?.experience, 3850);
+  assert.deepEqual(zone?.elite, ["WANTED: Gath'Ilzogg"]);
+});
+
+test('easy quests in the chosen place are named without adding their experience', () => {
+  const bandanas = {
+    id: 214, name: 'Red Silk Bandanas', area: 'The Deadmines', experience: 2950,
+  };
+  assert.equal(onQuests(25, bandanas).dungeon, null);
+  const { dungeon } = onQuests(25, bandanas, ...leveler().questsInProgress);
+  assert.equal(dungeon?.experience, 6200);
+  assert.deepEqual(dungeon?.easy, ['Red Silk Bandanas']);
+});
+
+test('a quest counts where its work happens, not where the log files it', () => {
+  const tower = {
+    id: 973, name: 'The Tower of Althalaxx', area: 'Darkshore', experience: 1950,
+  };
+  const journey = {
+    id: 1056, name: 'Journey to Stonetalon Peak', area: 'Ashenvale', experience: 675,
+  };
+  assert.equal(onQuests(22, tower).zone?.name, 'Ashenvale');
+  assert.equal(onQuests(22, journey).zone?.name, 'Stonetalon Mountains');
+});
+
+test('a quest whose Blizzard details are missing still counts', () => {
+  const { zone, dungeon } = onQuests(
+    25, { id: 128, name: 'Blackrock Bounty' }, { id: 166, name: 'The Defias Brotherhood' },
+  );
+  assert.equal(zone?.name, 'Redridge Mountains');
+  assert.equal(zone?.experience, 2000);
+  assert.equal(dungeon?.name, 'The Deadmines');
 });
 
 test('ranks the player confirmed are not checked again', () => {
@@ -224,8 +291,8 @@ test('below the cap only advice on the same subject is dropped', () => {
   assert.deepEqual(guide.actions.map(({ title }) => title), [
     'Revisa tus hechizos principales de nivel 25',
     'Entrenar el siguiente rango de Leatherworking',
-    'Termina The Defias Brotherhood en The Deadmines',
     'Mejorar equipo con poder con hechizos',
+    'Completa en grupo tu misión de The Deadmines',
     'Avanza tus 2 misiones de Redridge Mountains',
   ]);
   assert.deepEqual(guide.missingInformation, ['Rangos de hechizos ya aprendidos.']);
@@ -341,6 +408,7 @@ test('the leveling gear step replaces generic advice about new gear', () => {
     'Repara tus piezas dañadas',
     'Sube Leatherworking para mejorar tu equipo',
     'Mejora 1 espacio de equipo',
+    'Completa en grupo tu misión de The Deadmines',
   ]);
 });
 
