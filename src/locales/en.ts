@@ -495,6 +495,8 @@ export const en = {
     BLIZZARD_NOT_CONFIGURED: 'Character lookup is not configured on this server.',
     AI_BUSY: 'Other plans are being written right now. Try again in a few seconds.',
     AI_NOT_CONFIGURED: 'AI plans are not configured on this server.',
+    AI_PAUSED:
+      'New plans are paused for now. Try again later: this attempt does not count, and your saved plans are still here.',
     AI_GENERATION_FAILED: 'The AI could not return a valid plan. Try again in a moment.',
     CROSS_SITE: 'Plans can only be requested from the armory itself.',
     TALENTS_NOT_FOUND: 'Blizzard has no talent trees for this class.',

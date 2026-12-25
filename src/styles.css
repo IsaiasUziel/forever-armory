@@ -1819,6 +1819,9 @@ footer {
 .guide-result > .visually-hidden {
   margin: 0;
 }
+.plan-problem {
+  scroll-margin-block: 100px;
+}
 .plan-empty {
   padding: 56px 24px;
   border: 1px dashed var(--line-strong);

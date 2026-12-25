@@ -116,6 +116,41 @@ test('failed model calls give the plan back but stay capped per day', async () =
   );
 });
 
+test('running out of AI credits pauses plans without spending any limit', async () => {
+  const refusals = [
+    [402, 'This request would exceed your available credits given your current in-flight requests.'],
+    [402, 'Insufficient credits. Add more using https://openrouter.ai/settings/credits'],
+    [403, 'Key limit exceeded (daily limit).'],
+  ] as const;
+  let calls = 0;
+  await withModel(
+    () => {
+      const [status, message] = refusals[calls++ % refusals.length];
+      return Response.json({ error: { message, code: status } }, { status });
+    },
+    async () => {
+      const realNow = Date.now;
+      const start = Math.ceil(realNow() / 86_400_000) * 86_400_000;
+      let minute = 0;
+      Date.now = () => start + minute * 60_000;
+      try {
+        const limits = { ...env, GUIDE_DAILY_LIMIT: '5' };
+        const app = createApp(limits, blizzard(async () => character), undefined, storage());
+        await withServer(app, async (base) => {
+          for (; minute < 25; minute++) {
+            const response = await askPlan(base);
+            assert.equal(response.status, 503);
+            assert.equal((await response.json()).code, 'AI_PAUSED');
+          }
+        });
+      } finally {
+        Date.now = realNow;
+      }
+    },
+  );
+  assert.equal(calls, 25);
+});
+
 test('plan requests count as character lookups', async () => {
   const app = createApp(env, blizzard(async () => character), undefined, storage({ summary: 'stored' }));
   await withServer(app, async (base) => {

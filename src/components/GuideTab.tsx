@@ -124,6 +124,7 @@ export function GuideTab({
   const abort = useRef<AbortController | null>(null);
   const result = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const problem = useRef<HTMLParagraphElement>(null);
 
   const planning = startedAt !== null;
   const [tickUntil, setTickUntil] = useState(() => quota?.resetAt ?? 0);
@@ -143,7 +144,10 @@ export function GuideTab({
       result.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }, [planning]);
   useEffect(() => {
-    // Keyboard and screen-reader users land on the plan they asked for.
+    if (error !== null)
+      problem.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [error]);
+  useEffect(() => {
     if (justBuilt) heading.current?.focus({ preventScroll: true });
   }, [justBuilt]);
 
@@ -212,6 +216,7 @@ export function GuideTab({
 
   const wait = formatWait((blockedUntil - now) / 1000);
   const limited = error instanceof ApiError && error.code === 'RATE_LIMITED';
+  const paused = error instanceof ApiError && error.code === 'AI_PAUSED';
   const buildButton = (
     <button
       className="button primary plan-button"
@@ -275,7 +280,11 @@ export function GuideTab({
         </p>
         {aiConfigured && <p className="quota">{t.guide.aiNote}</p>}
         {error !== null && (
-          <p className={limited ? 'notice' : 'error-message'} role="alert">
+          <p
+            ref={problem}
+            className={`plan-problem ${limited || paused ? 'notice' : 'error-message'}`}
+            role="alert"
+          >
             {errorText(t, error)}{' '}
             {blockedUntil > 0 &&
               limited &&
