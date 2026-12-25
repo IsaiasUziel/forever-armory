@@ -13,6 +13,7 @@ import {
   Share2,
   Shield,
   Sparkles,
+  Star,
   Swords,
   X,
 } from 'lucide-react';
@@ -29,21 +30,26 @@ import { DungeonsTab } from './components/DungeonsTab';
 import { GuideTab } from './components/GuideTab';
 import { Link, navigate, NAVIGATE_EVENT } from './components/Link';
 import { LookupForm, type LookupTarget } from './components/LookupForm';
-
+import { MyCharacters } from './components/MyCharacters';
 import { ProfessionsTab } from './components/ProfessionsTab';
 import { QuestsTab } from './components/QuestsTab';
 import { TalentsTab } from './components/TalentsTab';
 import { errorText, gameText, identityText, useI18n } from './i18n';
 import { request } from './lib/api';
+import { planProgress } from './lib/plan-progress';
 import { publishTopSearches } from './lib/use-top-searches';
 import {
   characterKey,
+  ownCharacter,
+  readOwnCharacters,
   readPlan,
   readRecent,
   RECENT_LIMIT,
   recentKey,
+  writeOwnCharacters,
   writePlan,
   writeRecent,
+  type OwnCharacter,
   type RecentEntry,
   type SavedPlan,
 } from './lib/storage';
@@ -115,6 +121,30 @@ function ShareButton({ character }: { character: Character }) {
   );
 }
 
+function SaveButton({
+  character,
+  saved,
+  onToggle,
+}: {
+  character: Character;
+  saved: boolean;
+  onToggle: () => void;
+}) {
+  const { t } = useI18n();
+  const label = saved ? t.mine.unsave : t.mine.save;
+  return (
+    <button
+      className={`button quiet save-character ${saved ? 'is-saved' : ''}`}
+      onClick={onToggle}
+      aria-label={`${label}: ${character.name} ${character.surname}`}
+      title={label}
+    >
+      <Star size={17} aria-hidden="true" fill={saved ? 'currentColor' : 'none'} />
+      <span>{saved ? t.mine.saved : t.mine.short}</span>
+    </button>
+  );
+}
+
 function countSearch(character: Character) {
   void request<{ counted: boolean; characters?: TopSearch[] }>('/api/searches', {
     method: 'POST',
@@ -171,6 +201,9 @@ function Welcome() {
 
 const openedFromLink = () => parseCharacterPath(window.location.pathname) !== null;
 
+const without = (list: OwnCharacter[], { region, slug }: Pick<Character, 'region' | 'slug'>) =>
+  list.filter((entry) => characterKey(entry) !== characterKey({ region, slug }));
+
 export default function App() {
   const { t, lang } = useI18n();
   const [character, setCharacter] = useState<Character | null>(null);
@@ -182,11 +215,18 @@ export default function App() {
   const [searchError, setSearchError] = useState<unknown>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [recent, setRecent] = useState<RecentEntry[]>(readRecent);
+  const [own, setOwn] = useState<OwnCharacter[]>(readOwnCharacters);
   const searchAbort = useRef<AbortController | null>(null);
   const started = useRef(false);
   const tabBar = useRef<HTMLElement>(null);
   const shown = useRef<Character | null>(null);
   shown.current = character;
+
+  function changeOwn(change: (previous: OwnCharacter[]) => OwnCharacter[]) {
+    const updated = change(readOwnCharacters());
+    writeOwnCharacters(updated);
+    setOwn(updated);
+  }
 
   async function lookup(
     next: LookupTarget,
@@ -215,6 +255,12 @@ export default function App() {
       setPlan(readPlan(data));
       countSearch(data);
       setSearchOpen(false);
+      const visited = ownCharacter(data);
+      changeOwn((previous) =>
+        previous.some((entry) => characterKey(entry) === characterKey(visited))
+          ? [visited, ...without(previous, visited)]
+          : previous,
+      );
       const entry: RecentEntry = {
         region: data.region,
         name: data.name,
@@ -301,12 +347,21 @@ export default function App() {
   const errorMessage = searchError
     ? `${errorText(t, searchError)}${character ? ` ${t.lookup.unchanged}` : ''}`
     : '';
+  const isOwn =
+    character !== null &&
+    own.some((entry) => characterKey(entry) === characterKey(character));
+  const myCharacters = (
+    <MyCharacters
+      characters={character ? without(own, character) : own}
+      onRemove={(entry) => changeOwn((previous) => without(previous, entry))}
+    />
+  );
   const lookupForm = (autoFocus: boolean) => (
     <LookupForm
       initial={target}
       searching={searching}
       error={errorMessage}
-      recent={recent}
+      recent={recent.filter((entry) => !own.some((mine) => sameCharacter(mine, entry)))}
       configured={status?.blizzardConfigured !== false}
       autoFocus={autoFocus}
       onLookup={(next) => void lookup(next)}
@@ -316,10 +371,7 @@ export default function App() {
       onClear={() => saveRecent([])}
     />
   );
-  const doneCount = plan
-    ? plan.guide.actions.filter((_action, index) => plan.done.includes(index))
-        .length
-    : 0;
+  const progress = plan && planProgress(plan);
 
   return (
     <div className="app-shell">
@@ -361,8 +413,9 @@ export default function App() {
           <>
             <section className="page-heading">
               <h1>{t.home.title}</h1>
-              <p>{t.home.intro}</p>
+              {!own.length && <p>{t.home.intro}</p>}
             </section>
+            {myCharacters}
             {lookupForm(false)}
             {searching ? <Loading /> : <Welcome />}
           </>
@@ -411,6 +464,16 @@ export default function App() {
                   </span>
                 </p>
               </div>
+              <SaveButton
+                character={character}
+                saved={isOwn}
+                onToggle={() =>
+                  changeOwn((previous) => [
+                    ...(isOwn ? [] : [ownCharacter(character)]),
+                    ...without(previous, character),
+                  ])
+                }
+              />
               <div className="character-actions">
                 <button
                   className="button quiet"
@@ -443,6 +506,7 @@ export default function App() {
                 </button>
               </div>
             </header>
+            {searchOpen && myCharacters}
             {(searchOpen || errorMessage) && lookupForm(searchOpen)}
             {character.incomplete && (
               <p className="notice profile-incomplete" role="status">
@@ -460,9 +524,9 @@ export default function App() {
                   >
                     <Icon size={17} aria-hidden="true" />
                     {t.tabs[value]}
-                    {value === 'guide' && plan && (
+                    {value === 'guide' && progress && (
                       <span className="tab-count">
-                        {doneCount}/{plan.guide.actions.length}
+                        {progress.done}/{progress.total}
                       </span>
                     )}
                     {value === 'quests' &&

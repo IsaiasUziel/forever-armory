@@ -62,6 +62,47 @@ export function readRecent(): RecentEntry[] {
 export const writeRecent = (entries: RecentEntry[]) =>
   write(RECENT_KEY, entries);
 
+export interface OwnCharacter {
+  region: Region;
+  slug: string;
+  name: string;
+  surname: string;
+  level: number;
+  characterClass: string;
+  avatar?: string;
+}
+
+const OWN_KEY = 'forever-armory.own-characters.v1';
+
+export const ownCharacter = (character: Character): OwnCharacter => ({
+  region: character.region,
+  slug: character.slug,
+  name: character.name,
+  surname: character.surname,
+  level: character.level,
+  characterClass: character.class,
+  avatar: character.media.avatar,
+});
+
+export function readOwnCharacters(): OwnCharacter[] {
+  const parsed = read(OWN_KEY);
+  if (!Array.isArray(parsed)) return [];
+  return parsed.filter(
+    (entry): entry is OwnCharacter =>
+      !!entry &&
+      typeof entry === 'object' &&
+      REGIONS.includes(entry.region) &&
+      ['slug', 'name', 'surname', 'characterClass'].every(
+        (field) => typeof entry[field] === 'string',
+      ) &&
+      typeof entry.level === 'number' &&
+      ['string', 'undefined'].includes(typeof entry.avatar),
+  );
+}
+
+export const writeOwnCharacters = (characters: OwnCharacter[]) =>
+  write(OWN_KEY, characters);
+
 /* Spell selections */
 
 const SPELLS_KEY = 'forever-armory.spells.v1';
@@ -169,12 +210,13 @@ export function writePlan(
   plan: SavedPlan,
 ) {
   const plans = { ...readPlans(), [characterKey(character)]: plan };
+  const own = new Set(readOwnCharacters().map(characterKey));
   write(
     PLANS_KEY,
     Object.fromEntries(
       Object.entries(plans)
         .sort(([, a], [, b]) => b.savedAt - a.savedAt)
-        .slice(0, PLANS_LIMIT),
+        .filter(([key], index) => index < PLANS_LIMIT || own.has(key)),
     ),
   );
 }
