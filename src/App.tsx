@@ -231,7 +231,8 @@ export default function App() {
       const openTab = keepTab
         ? parseCharacterPath(window.location.pathname)?.tab
         : undefined;
-      navigate(characterPath(data, openTab ?? nextTab), replace);
+      const hash = replace ? window.location.hash : '';
+      navigate(characterPath(data, openTab ?? nextTab) + hash, replace);
     } catch (error) {
       // A request replaced by a newer lookup must not surface its abort as an
       // error, and it must not clear the newer lookup's loading state.

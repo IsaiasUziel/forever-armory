@@ -362,6 +362,7 @@ export function GuideTab({
           <PlanView
             plan={plan}
             character={character}
+            catalog={spells.catalog}
             headingRef={heading}
             onChange={onPlan}
           />

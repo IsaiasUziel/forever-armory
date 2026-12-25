@@ -199,7 +199,7 @@ test('the zone with the most experience wins over the one with the most quests',
     unlisted('One', 'Westfall', 100), unlisted('Two', 'Westfall', 100),
     unlisted('Three', 'Darkshore', 900),
   );
-  assert.deepEqual(zone, { name: 'Darkshore', experience: 900, quests: ['Three'], elite: [] });
+  assert.deepEqual(zone, { name: 'Darkshore', experience: 900, quests: [{ name: 'Three', experience: 900 }], elite: [] });
 });
 
 test('quests too hard or too easy for the character do not make a place worth the trip', () => {
@@ -215,7 +215,7 @@ test('elite quests are named without adding their experience', () => {
   assert.equal(onQuests(25, gathilzogg).zone, null);
   const { zone } = onQuests(25, gathilzogg, ...leveler().questsInProgress);
   assert.equal(zone?.experience, 3850);
-  assert.deepEqual(zone?.elite, ["WANTED: Gath'Ilzogg"]);
+  assert.deepEqual(zone?.elite.map(({ name }) => name), ["WANTED: Gath'Ilzogg"]);
 });
 
 test('easy quests in the chosen place add their reduced experience', () => {
@@ -225,7 +225,7 @@ test('easy quests in the chosen place add their reduced experience', () => {
   assert.equal(onQuests(25, bandanas).dungeon, null);
   const { dungeon } = onQuests(25, bandanas, ...leveler().questsInProgress);
   assert.equal(dungeon?.experience, 7675);
-  assert.deepEqual(dungeon?.quests, ['The Defias Brotherhood', 'Red Silk Bandanas']);
+  assert.deepEqual(dungeon?.quests.map(({ name }) => name), ['The Defias Brotherhood', 'Red Silk Bandanas']);
 });
 
 test('a quest counts where its work happens, not where the log files it', () => {
@@ -619,6 +619,7 @@ test('the plan marks which steps the app worked out', () => {
           goal: 'raids', language: 'en', level: 60, done: [], savedAt: 0,
         }}
         character={hero()}
+        catalog={null}
         headingRef={{ current: null }}
         onChange={() => undefined}
       />,
@@ -626,4 +627,63 @@ test('the plan marks which steps the app worked out', () => {
   const { actions } = plan([written({})]);
   assert.equal(render(actions).split('Worked out by the app').length - 1, 4);
   assert.ok(!render(actions.filter((action) => !action.computed)).includes('orks out'));
+});
+
+const checklist = (actions: GuideAction[], character: Character) =>
+  renderToStaticMarkup(
+    <PlanView
+      plan={{
+        guide: { ...plan([written({})]), actions },
+        goal: 'leveling', language: 'en', level: 25, done: [], savedAt: 0,
+      }}
+      character={character}
+      catalog={null}
+      headingRef={{ current: null }}
+      onChange={() => undefined}
+    />,
+  );
+
+test('steps list each spell, quest and drop apart from the text the model reads', () => {
+  const character = leveler({ equipment: without('SHOULDER', 'CHEST') });
+  const training = step(character, 'training')!;
+  assert.deepEqual(
+    training.groups!.map(({ title }) => title),
+    ['Look for these in your spellbook', 'Not available yet'],
+  );
+  assert.ok(training.groups!.flatMap(({ entries }) => entries).every(({ icon, spell }) => icon && spell));
+  const dungeon = step(character, 'dungeon-quests')!;
+  assert.deepEqual(dungeon.groups![0], {
+    title: 'About 6,200 XP in total at your level',
+    entries: [{ name: 'The Defias Brotherhood', detail: '6,200 XP' }],
+  });
+  const [drop] = dungeon.groups![1].entries;
+  assert.match(drop.icon!, /^https:\/\/render\.worldofwarcraft\.com\/.+\.jpg$/);
+  assert.equal(drop.item!.name, drop.name);
+  assert.deepEqual(dungeon.links, [
+    { tab: 'quests' },
+    { tab: 'dungeons', dungeon: { id: 'the-deadmines', name: 'The Deadmines' } },
+  ]);
+});
+
+test('the quest step links its dungeon even when nothing there improves the gear', () => {
+  assert.deepEqual(step(leveler(), 'dungeon-quests')!.groups!.length, 1);
+  assert.equal(step(leveler(), 'dungeon-quests')!.links![1].dungeon?.id, 'the-deadmines');
+  const monastery = { id: 0, name: 'Relics', area: 'Scarlet Monastery', experience: 900 };
+  assert.deepEqual(
+    step(leveler({ level: 35, questsInProgress: [monastery] }), 'dungeon-quests')!.links,
+    [{ tab: 'quests' }],
+  );
+});
+
+test('the plan opens only the current step and links to the right dungeon', () => {
+  const character = leveler({ equipment: without('SHOULDER', 'CHEST') });
+  const html = checklist(computedSteps(character, 'leveling', 'en').map(({ action }) => action), character);
+  assert.equal(html.split('<details class="step" open').length - 1, 1);
+  assert.match(html, /href="\/us\/test-hero\/dungeons#the-deadmines"/);
+  assert.ok(!html.includes('They add up to'));
+});
+
+test('a plan saved before the lists existed still shows its text', () => {
+  const { groups: _groups, note: _note, links: _links, ...saved } = step(leveler(), 'dungeon-quests')!;
+  assert.match(checklist([saved], leveler()), /The Defias Brotherhood gives about 6,200 experience/);
 });

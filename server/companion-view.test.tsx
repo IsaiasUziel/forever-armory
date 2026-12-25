@@ -57,6 +57,7 @@ test('a plan shows one starting step and moves it as steps are finished', () => 
           goal: 'leveling', language: 'en', level: 25, done, savedAt: 0,
         }}
         character={character}
+        catalog={null}
         headingRef={{ current: null }}
         onChange={() => undefined}
       />,

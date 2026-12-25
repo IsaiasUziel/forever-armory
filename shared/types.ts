@@ -204,6 +204,26 @@ export interface Character {
   warnings: string[];
 }
 
+export interface PlanEntry {
+  name: string;
+  label?: string;
+  detail?: string;
+  icon?: string;
+  emptySlot?: true;
+  item?: EquipmentItem;
+  spell?: { key: string; rank: number };
+}
+
+export interface PlanGroup {
+  title: string;
+  entries: PlanEntry[];
+}
+
+export interface PlanLink {
+  tab: 'talents' | 'dungeons' | 'quests';
+  dungeon?: { id: string; name: string };
+}
+
 export interface GuideAction {
   title: string;
   category: 'training' | 'talents' | 'gear' | 'route';
@@ -219,6 +239,9 @@ export interface GuideAction {
     | 'needs-verification';
   sourceIds: string[];
   computed?: boolean;
+  groups?: PlanGroup[];
+  note?: string;
+  links?: PlanLink[];
 }
 
 /** A row of the most searched characters. */

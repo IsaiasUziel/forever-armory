@@ -229,7 +229,7 @@ function equip(character: Character, { item, piece, slot, replaces }: Rating): C
     equipment: [
       ...character.equipment.filter((worn) => !freed.has(worn.slot)),
       {
-        ...lootEquipment({ item, piece, slot }, {}, character, ''),
+        ...lootEquipment({ item, piece, slot }, {}, character),
         twoHanded: piece.slot === TWO_HAND,
       },
     ],

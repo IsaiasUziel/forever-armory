@@ -1,6 +1,7 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -24,6 +25,7 @@ import {
   type RatedDrop,
   type StatChange,
 } from '../../shared/dungeon-loot';
+import { parseCharacterPath } from '../../shared/character-path';
 import { emptySlotArt } from '../../shared/game-art';
 import {
   RATING_PER_PERCENT,
@@ -41,8 +43,8 @@ import { readCollected, readPlaystyle, writeCollected, writePlaystyle } from '..
 import { useLootCatalog } from '../lib/use-loot-catalog';
 import { ItemDialog } from './ItemDialog';
 import { useItemTooltip } from './ItemTooltip';
+import { NAVIGATE_EVENT } from './Link';
 
-const ICONS = 'https://render.worldofwarcraft.com/classic-us/icons/56';
 const QUICK_PICKS = 3;
 const COMMON_RESISTANCES = new Set<StatKey>(
   SCHOOLS.filter((school) => school !== 'holy').map((school) => `${school}Resistance` as const),
@@ -146,7 +148,7 @@ function Piece({ drop }: { drop: RatedDrop }) {
   const { character, sets, open } = useItemCards();
   const { piece, slot, boss, chance, fromLevel } = drop;
   const item = useMemo(
-    () => lootEquipment(drop, sets, character, ICONS),
+    () => lootEquipment(drop, sets, character),
     [drop, sets, character],
   );
   const { anchor, triggerProps, tooltip } = useItemTooltip(item, 'right', open);
@@ -178,6 +180,32 @@ function Piece({ drop }: { drop: RatedDrop }) {
       {tooltip}
     </div>
   );
+}
+
+function linkedDungeon(): string | null {
+  const onDungeons = parseCharacterPath(window.location.pathname)?.tab === 'dungeons';
+  return (onDungeons && window.location.hash.slice(1)) || null;
+}
+
+function usePickedDungeon(): [string | null, (id: string) => void] {
+  const [picked, setPicked] = useState<string | null>(null);
+  useEffect(() => {
+    const follow = () => setPicked((current) => linkedDungeon() ?? current);
+    follow();
+    window.addEventListener('popstate', follow);
+    window.addEventListener(NAVIGATE_EVENT, follow);
+    return () => {
+      window.removeEventListener('popstate', follow);
+      window.removeEventListener(NAVIGATE_EVENT, follow);
+    };
+  }, []);
+  return [
+    picked,
+    (id) => {
+      window.history.replaceState(null, '', `#${id}`);
+      setPicked(id);
+    },
+  ];
 }
 
 const pieceType = ({ type }: LootItem) => (type === 'Miscellaneous' ? '' : type);
@@ -369,7 +397,7 @@ export function DungeonsTab({
     () => new Set(readCollected(character)),
   );
   const [opened, setOpened] = useState<EquipmentItem | null>(null);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = usePickedDungeon();
   const style = styles.find(({ id }) => id === styleId) ?? likelyPlaystyle(character);
   const ranked = useMemo(
     () => (catalog && style ? reviewLoot(catalog, character, style, collected) : []),
