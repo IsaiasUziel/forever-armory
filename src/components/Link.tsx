@@ -2,9 +2,8 @@ import type { AnchorHTMLAttributes } from 'react';
 
 export const NAVIGATE_EVENT = 'forever:navigate';
 
-/** Moves within the app; App owns what each path shows. */
 export function navigate(path: string, replace = false) {
-  if (path !== window.location.pathname)
+  if (path !== window.location.pathname + window.location.hash)
     window.history[replace ? 'replaceState' : 'pushState'](null, '', path);
   window.dispatchEvent(new Event(NAVIGATE_EVENT));
 }

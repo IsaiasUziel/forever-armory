@@ -2,6 +2,8 @@ import type { LootSet, RatedDrop } from './dungeon-loot';
 import { GAME_NAMES, SCHOOLS, STAT_KEYS, type ItemStats, type StatKey } from './item-stats';
 import type { Character, EquipmentItem, ItemSetInfo, ItemStatLine } from './types';
 
+const ICONS = 'https://render.worldofwarcraft.com/classic-us/icons/56';
+
 const BASE_STATS = new Set<StatKey>([
   'strength', 'agility', 'stamina', 'intellect',
   ...SCHOOLS.map((school) => `${school}Resistance` as const),
@@ -41,7 +43,6 @@ export function lootEquipment(
   { item, piece, slot }: Pick<RatedDrop, 'item' | 'piece' | 'slot'>,
   sets: Record<string, LootSet>,
   character: Pick<Character, 'equipment'>,
-  icons: string,
 ): EquipmentItem {
   const { armor, dps } = piece.stats;
   const { requirements = [], ...details } = piece.details;
@@ -53,7 +54,7 @@ export function lootEquipment(
     name: piece.name,
     quality: piece.quality,
     itemLevel: piece.itemLevel,
-    icon: `${icons}/${piece.icon}`,
+    icon: `${ICONS}/${piece.icon}`,
     stats: [],
     enchantments: [],
     details: {

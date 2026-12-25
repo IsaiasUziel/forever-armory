@@ -9,11 +9,16 @@ export interface CatalogQuest {
   experience?: number;
 }
 
+export interface ListedQuest {
+  name: string;
+  experience: number;
+}
+
 export interface QuestPlace {
   name: string;
   experience: number;
-  quests: string[];
-  elite: string[];
+  quests: ListedQuest[];
+  elite: ListedQuest[];
 }
 
 export interface LevelingQuestReview {
@@ -78,9 +83,9 @@ function bestPlace(candidates: PlacedQuest[]): QuestPlace | null {
       name: place, experience: 0, quests: [], elite: [],
     };
     places.set(place, entry);
-    if (group === 'elite') entry.elite.push(name);
+    if (group === 'elite') entry.elite.push({ name, experience });
     else {
-      entry.quests.push(name);
+      entry.quests.push({ name, experience });
       entry.experience += experience;
     }
   }

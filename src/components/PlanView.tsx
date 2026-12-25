@@ -1,22 +1,27 @@
 import { useState, type RefObject } from 'react';
-import { ArrowRight, Check, ChevronDown, Copy, ExternalLink, MapPin, Sparkles } from 'lucide-react';
-import type { Character } from '../../shared/types';
+import { Check, ChevronDown, Copy, ExternalLink, Sparkles } from 'lucide-react';
+import type { Character, EquipmentItem, SpellCatalogResponse } from '../../shared/types';
 import { useI18n } from '../i18n';
 import type { SavedPlan } from '../lib/storage';
+import { ItemDialog } from './ItemDialog';
+import { PlanStep } from './PlanStep';
 
 export function PlanView({
   plan,
   character,
+  catalog,
   headingRef,
   onChange,
 }: {
   plan: SavedPlan;
   character: Character;
+  catalog: SpellCatalogResponse | null;
   headingRef: RefObject<HTMLHeadingElement | null>;
   onChange: (plan: SavedPlan) => void;
 }) {
   const { t, lang } = useI18n();
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [opened, setOpened] = useState<EquipmentItem | null>(null);
   const { guide } = plan;
   const total = guide.actions.length;
   const done = guide.actions.filter((_action, index) =>
@@ -109,64 +114,19 @@ export function PlanView({
       <div lang={plan.language}>
         <p className="plan-summary">{guide.summary}</p>
         <ol className="action-list">
-          {guide.actions.map((action, index) => {
-            const checked = plan.done.includes(index);
-            const priority =
-              index === startHere ? 'high' : action.priority === 'low' ? 'low' : 'medium';
-            const sources = guide.sources.filter(
-              (source) =>
-                source.id !== 'forever-api' &&
-                action.sourceIds.includes(source.id),
-            );
-            return (
-              <li className={`action ${checked ? 'is-done' : ''}`} key={index}>
-                <label className="action-check">
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggle(index)}
-                    aria-label={t.guide.markDone(action.title)}
-                  />
-                </label>
-                <div>
-                  <div className="action-title">
-                    <h3>{action.title}</h3>
-                    <span className={`priority priority-${priority}`}>
-                      {t.guide.priority[priority]}
-                    </span>
-                  </div>
-                  <div className="next-step">
-                    <ArrowRight size={17} aria-hidden="true" />
-                    <p>{action.nextStep}</p>
-                  </div>
-                  <p className="action-reason">{action.reason}</p>
-                  {(action.trainer || action.location) && (
-                    <p className="action-place">
-                      <MapPin size={15} aria-hidden="true" />
-                      {[action.trainer, action.location]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </p>
-                  )}
-                  <p className="action-evidence">
-                    <span>{t.guide.evidence[action.evidence]}</span>
-                    {action.computed && <span>{t.guide.computed}</span>}
-                    {sources.map((source) => (
-                      <a
-                        className="text-link"
-                        href={source.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        key={source.id}
-                      >
-                        {source.title} <ExternalLink size={13} />
-                      </a>
-                    ))}
-                  </p>
-                </div>
-              </li>
-            );
-          })}
+          {guide.actions.map((action, index) => (
+            <PlanStep
+              key={index}
+              action={action}
+              character={character}
+              catalog={catalog}
+              sources={guide.sources}
+              current={index === startHere}
+              checked={plan.done.includes(index)}
+              onToggle={() => toggle(index)}
+              onOpenItem={setOpened}
+            />
+          ))}
         </ol>
       </div>
       {guide.missingInformation.length > 0 && (
@@ -205,6 +165,7 @@ export function PlanView({
         <p className="hint">{t.guide.computedTrust}</p>
       )}
       <p className="hint">{t.guide.trust}</p>
+      <ItemDialog item={opened} onClose={() => setOpened(null)} />
     </article>
   );
 }

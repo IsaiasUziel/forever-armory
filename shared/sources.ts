@@ -14,7 +14,7 @@ const text = {
       'Community reference for item levels and crafted armor, read from the game client. Hotfixes can change them.',
     questsTitle: 'WCLBox Forever quests',
     questsNote:
-      'Community reference for quest levels and places. Experience lost on easier quests follows the Classic rule.',
+      'Community reference for quest levels and places. The experience easier quests lose follows what Forever players measured; Blizzard has not confirmed it.',
     lootTitle: 'WCLBox Forever dungeons',
     lootNote:
       'Community reference for dungeon loot. Its drop chances are from Classic Era.',
@@ -43,7 +43,7 @@ const text = {
       'Referencia comunitaria de niveles de objeto y armaduras fabricables, leída del cliente del juego. Los ajustes pueden cambiarlos.',
     questsTitle: 'Misiones de Forever en WCLBox',
     questsNote:
-      'Referencia comunitaria de niveles y lugares de las misiones. La experiencia que pierden las más fáciles sigue la regla de Classic.',
+      'Referencia comunitaria de niveles y lugares de las misiones. La experiencia que pierden las más fáciles sigue lo que midieron jugadores de Forever; Blizzard no lo ha confirmado.',
     lootTitle: 'Mazmorras de Forever en WCLBox',
     lootNote:
       'Referencia comunitaria del botín de mazmorras. Sus probabilidades son de Classic Era.',

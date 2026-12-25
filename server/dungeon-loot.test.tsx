@@ -332,7 +332,7 @@ test('the loot reference is complete enough to show', () => {
 const card = (name: string, equipment: EquipmentItem[] = []) => {
   const [id, item] = Object.entries(catalog.items).find(([, entry]) => entry.name === name)!;
   return lootEquipment(
-    { item: Number(id), piece: item, slot: 'HEAD' }, catalog.sets, { equipment }, 'icons',
+    { item: Number(id), piece: item, slot: 'HEAD' }, catalog.sets, { equipment },
   );
 };
 
@@ -365,7 +365,7 @@ test('the set of a drop counts the pieces already worn', () => {
 test('the tooltip of every drop reads back as the stats it is compared by', () => {
   for (const [id, item] of Object.entries(catalog.items)) {
     const shown = lootEquipment(
-      { item: Number(id), piece: item, slot: 'HEAD' }, catalog.sets, { equipment: [] }, 'icons',
+      { item: Number(id), piece: item, slot: 'HEAD' }, catalog.sets, { equipment: [] },
     );
     assert.deepEqual(wornStats(shown), item.stats, item.name);
     assert.ok(item.set === undefined || shown.details?.set, item.name);

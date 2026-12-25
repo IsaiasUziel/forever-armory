@@ -7,16 +7,39 @@ import {
   type AttunementProgress,
   type RaidReference,
 } from './endgame';
-import { enemyLand, improvedSlots, inReach, type DungeonReview } from './dungeon-loot';
+import {
+  enemyLand,
+  improvedSlots,
+  inReach,
+  type Dungeon,
+  type DungeonReview,
+} from './dungeon-loot';
 import { reviewLevelingGear, type RatedPiece } from './gear-catalog';
-import { bestDrops, dressCollected, rankedLoot } from './loot-reference';
+import { emptySlotArt } from './game-art';
+import {
+  bestDrops,
+  dressCollected,
+  dungeonWithLoot,
+  lootItem,
+  placeKey,
+  rankedLoot,
+} from './loot-reference';
 import { plannedPlaystyle, type Playstyle } from './playstyles';
-import { reviewLevelingQuests, type QuestPlace } from './quest-catalog';
+import { reviewLevelingQuests, type ListedQuest, type QuestPlace } from './quest-catalog';
 import { slotNames } from './slot-names';
 import { spellCatalogFor } from './spell-catalog';
 import { trainersFor } from './trainers';
 import { trainingPrioritiesFor, upcomingCoreRanks } from './training-priorities';
-import type { Character, Goal, GuideAction, Language, SelectedSpell } from './types';
+import type {
+  Character,
+  EquipmentItem,
+  Goal,
+  GuideAction,
+  Language,
+  PlanEntry,
+  PlanGroup,
+  SelectedSpell,
+} from './types';
 
 export const COMPUTED_STEP_IDS = [
   'talents', 'training', 'equip-collected', 'quests', 'dungeon-quests', 'enchant', 'upgrade',
@@ -136,6 +159,26 @@ const text = {
       `Join a ${players}-player group. The raid is in ${location} and resets every ${day} at ${time}.`,
     raidReason: (bosses: number) =>
       `It is the smallest open raid, with ${bosses} bosses. Blizzard has not published an access requirement for it.`,
+    rankOnly: (rank: number) => `rank ${rank}`,
+    atLevel: (level: number) => `level ${level}`,
+    itemLevel: (itemLevel: number) => `item level ${itemLevel}`,
+    xp: (experience: string) => `${experience} XP`,
+    dropSource: (boss: string | null, chance?: string) =>
+      `${boss ?? 'regular enemies'}${chance ? ` · ${chance} in Classic` : ''}`,
+    spellsGroup: 'Look for these in your spellbook',
+    upcomingGroup: 'Not available yet',
+    spellsNote: 'If one is missing, ask your class trainer.',
+    questsGroup: (experience: string) => `About ${experience} XP in total at your level`,
+    eliteGroup: 'Elite, better with help',
+    lootGroup: (style: string) => `Best drop per slot for ${style}`,
+    collectedGroup: 'Collected and better than what you wear',
+    collectedNote: 'If you no longer have one, clear its mark in Dungeons.',
+    emptyGroup: 'Empty slots',
+    weakGroup: 'Below rare quality',
+    outdatedGroup: 'Furthest behind',
+    craftableGroup: 'You already know the recipe',
+    unenchantedGroup: 'Without an enchantment',
+    enchantLaterGroup: 'Leave these until you replace them',
   },
   es: {
     talentsTitle: (points: number) =>
@@ -222,8 +265,59 @@ const text = {
       `Únete a un grupo de ${players} jugadores. La banda está en ${location} y se reinicia cada ${day} a las ${time}.`,
     raidReason: (bosses: number) =>
       `Es la banda abierta más pequeña, con ${bosses} jefes. Blizzard no ha publicado ningún requisito para entrar.`,
+    rankOnly: (rank: number) => `rango ${rank}`,
+    atLevel: (level: number) => `nivel ${level}`,
+    itemLevel: (itemLevel: number) => `nivel de objeto ${itemLevel}`,
+    xp: (experience: string) => `${experience} XP`,
+    dropSource: (boss: string | null, chance?: string) =>
+      `${boss ?? 'enemigos comunes'}${chance ? ` · ${chance} en Classic` : ''}`,
+    spellsGroup: 'Búscalos en tu libro de hechizos',
+    upcomingGroup: 'Todavía no disponibles',
+    spellsNote: 'Si falta alguno, consulta al instructor de tu clase.',
+    questsGroup: (experience: string) => `Unos ${experience} XP en total a tu nivel`,
+    eliteGroup: 'De élite, mejor con ayuda',
+    lootGroup: (style: string) => `Lo mejor por espacio para ${style}`,
+    collectedGroup: 'Recogido y mejor que lo que llevas',
+    collectedNote: 'Si ya no tienes alguna pieza, desmárcala en Mazmorras.',
+    emptyGroup: 'Espacios vacíos',
+    weakGroup: 'Por debajo de calidad rara',
+    outdatedGroup: 'Más atrasados',
+    craftableGroup: 'Ya conoces la receta',
+    unenchantedGroup: 'Sin encantamiento',
+    enchantLaterGroup: 'Déjalas para cuando las reemplaces',
   },
 } satisfies Record<Language, unknown>;
+
+const listed = (...groups: PlanGroup[]): PlanGroup[] =>
+  groups.filter(({ entries }) => entries.length);
+
+const slotLabel = (slot: string, language: Language) => slotNames[language][slot] ?? slot;
+
+const emptyEntry = (slot: string, language: Language): PlanEntry => ({
+  name: slotLabel(slot, language),
+  icon: emptySlotArt(slot),
+  emptySlot: true,
+});
+
+const itemEntry = (item: EquipmentItem, language: Language, detail?: string): PlanEntry => ({
+  name: item.name,
+  label: slotLabel(item.slot, language),
+  icon: item.icon,
+  item,
+  ...(detail ? { detail } : {}),
+});
+
+const wornEntries = (
+  pieces: { slot: string; itemLevel?: number }[],
+  { equipment }: Character,
+  language: Language,
+): PlanEntry[] =>
+  pieces.flatMap(({ slot, itemLevel }) => {
+    const item = equipment.find((worn) => worn.slot === slot);
+    return item
+      ? [itemEntry(item, language, itemLevel ? text[language].itemLevel(itemLevel) : undefined)]
+      : [];
+  });
 
 const action = (
   fields: Pick<GuideAction, 'title' | 'category' | 'priority' | 'reason' | 'nextStep'> &
@@ -256,6 +350,7 @@ function talentStep(build: Character['specialization'], language: Language): Com
       priority: 'high',
       reason: t.talentsReason,
       nextStep: [branches && t.talentsBuild(branches), t.talentsNext].filter(Boolean).join(' '),
+      links: [{ tab: 'talents' }],
     }),
   }];
 }
@@ -274,14 +369,14 @@ function trainingStep(
       const spell = spells.find((entry) => entry.key === key);
       const rank = spell?.ranks.find((entry) => entry.rank === suggestedRank);
       return spell && rank && priority === 'core' && (known.get(key) ?? 0) < rank.rank
-        ? [{ name: spell.name, rank: rank.rank, level: rank.level }]
+        ? [{ key, icon: spell.icon, name: spell.name, rank: rank.rank, level: rank.level }]
         : [];
     })
     .sort((a, b) => b.level - a.level || a.name.localeCompare(b.name));
   if (!checks.length || !plan.build) return [];
   const t = text[language];
-  const upcoming = upcomingCoreRanks(plan, spells, character.level)
-    .slice(0, UPCOMING_RANKS)
+  const locked = upcomingCoreRanks(plan, spells, character.level).slice(0, UPCOMING_RANKS);
+  const upcoming = locked
     .map(({ name, rank, unlocksAtLevel }) => t.upcomingRank(name, rank, unlocksAtLevel))
     .join(', ');
   const [trainer] = trainersFor(character);
@@ -308,21 +403,57 @@ function trainingStep(
       location: trainer?.city ?? null,
       evidence: 'needs-verification',
       sourceIds: ['forever-spellbook', ...(trainer ? [trainer.id] : [])],
+      groups: listed(
+        {
+          title: t.spellsGroup,
+          entries: checks.map(({ key, icon, name, rank }) => ({
+            name, icon, detail: t.rankOnly(rank), spell: { key, rank },
+          })),
+        },
+        {
+          title: t.upcomingGroup,
+          entries: locked.map(({ key, name, rank, unlocksAtLevel }) => ({
+            name,
+            icon: spells.find((spell) => spell.key === key)?.icon,
+            detail: `${t.rankOnly(rank)} · ${t.atLevel(unlocksAtLevel)}`,
+            spell: { key, rank },
+          })),
+        },
+      ),
+      note: t.spellsNote,
     }),
   }];
 }
 
-const placeKey = (name: string) => name.replace(/^The /, '').toLowerCase();
 const aboutDungeonLoot = (title: string) => DUNGEON_TOPIC.test(title) && LOOT_TOPIC.test(title);
 
 function listDrops(review: DungeonReview, language: Language, limit = LISTED_DROPS): string {
   return bestDrops(review)
     .slice(0, limit)
     .map(({ slot, piece, boss, chance }) =>
-      text[language].drop(slotNames[language][slot] ?? slot, piece.name, boss, chance),
+      text[language].drop(slotLabel(slot, language), piece.name, boss, chance),
     )
     .join('; ');
 }
+
+const lootGroup = (
+  review: DungeonReview,
+  style: Playstyle,
+  character: Character,
+  language: Language,
+  limit = LISTED_DROPS,
+): PlanGroup => ({
+  title: text[language].lootGroup(style.name[language]),
+  entries: bestDrops(review)
+    .slice(0, limit)
+    .map((drop) =>
+      itemEntry(
+        lootItem(drop, character),
+        language,
+        text[language].dropSource(drop.boss, drop.chance),
+      ),
+    ),
+});
 
 function lootStep(
   review: DungeonReview,
@@ -333,6 +464,10 @@ function lootStep(
   const t = text[language];
   const { name } = review.dungeon;
   const count = improvedSlots(review).length;
+  const caveats = [
+    count > LISTED_DROPS && t.moreSlots(count - LISTED_DROPS),
+    enemyLand(review.dungeon, character) === 'zone' && t.enemyZone,
+  ].filter(Boolean);
   return {
     id: 'dungeon-loot',
     covers: ({ title, category }) =>
@@ -346,15 +481,15 @@ function lootStep(
       reason: t.lootReason,
       nextStep: [
         t.loot(style.name[language], listDrops(review, language)),
-        count > LISTED_DROPS && t.moreSlots(count - LISTED_DROPS),
-        enemyLand(review.dungeon, character) === 'zone' && t.enemyZone,
+        ...caveats,
         t.lootTab,
-      ]
-        .filter(Boolean)
-        .join(' '),
+      ].join(' '),
       location: name,
       evidence: 'needs-verification',
       sourceIds: ['forever-api', 'forever-loot'],
+      groups: [lootGroup(review, style, character, language)],
+      ...(caveats.length ? { note: caveats.join(' ') } : {}),
+      links: [{ tab: 'dungeons', dungeon: { id: review.dungeon.id, name } }],
     }),
   };
 }
@@ -390,11 +525,17 @@ function dungeonSteps(
             'dungeon-quests',
             quests,
             language,
-            there &&
-              style &&
-              text[language].questLoot(
-                there.dungeon.name, style.name[language], listDrops(there, language, LISTED_QUEST_DROPS),
-              ),
+            there && style
+              ? {
+                  sentence: text[language].questLoot(
+                    there.dungeon.name,
+                    style.name[language],
+                    listDrops(there, language, LISTED_QUEST_DROPS),
+                  ),
+                  group: lootGroup(there, style, character, language, LISTED_QUEST_DROPS),
+                }
+              : undefined,
+            there?.dungeon ?? dungeonWithLoot(quests.name),
           ),
         ]
       : [],
@@ -406,12 +547,19 @@ function placeStep(
   id: 'quests' | 'dungeon-quests',
   { name, experience, quests, elite }: QuestPlace,
   language: Language,
-  loot?: string,
+  loot?: { sentence: string; group: PlanGroup },
+  dungeon?: Pick<Dungeon, 'id' | 'name'>,
 ): ComputedStep {
   const t = text[language];
   const inDungeon = id === 'dungeon-quests';
   const place = placeKey(name);
   const total = experience.toLocaleString(language);
+  const names = (list: ListedQuest[]) => list.map((quest) => quest.name).join(', ');
+  const entries = (list: ListedQuest[]): PlanEntry[] =>
+    list.map((quest) => ({
+      name: quest.name,
+      detail: t.xp(quest.experience.toLocaleString(language)),
+    }));
   return {
     id,
     covers: ({ title, category }) =>
@@ -425,15 +573,26 @@ function placeStep(
       priority: 'medium',
       reason: inDungeon ? t.dungeonReason : t.questsReason,
       nextStep: [
-        quests.length === 1 ? t.quest(total, quests[0]) : t.quests(total, quests.join(', ')),
-        elite.length && t.eliteQuests(elite.join(', ')),
-        loot,
+        quests.length === 1 ? t.quest(total, quests[0].name) : t.quests(total, names(quests)),
+        elite.length && t.eliteQuests(names(elite)),
+        loot?.sentence,
       ]
         .filter(Boolean)
         .join(' '),
       location: name,
       evidence: 'needs-verification',
       sourceIds: ['forever-api', 'forever-quests', ...(loot ? ['forever-loot'] : [])],
+      groups: listed(
+        { title: t.questsGroup(total), entries: entries(quests) },
+        { title: t.eliteGroup, entries: entries(elite) },
+        ...(loot ? [loot.group] : []),
+      ),
+      links: [
+        { tab: 'quests' },
+        ...(dungeon
+          ? [{ tab: 'dungeons' as const, dungeon: { id: dungeon.id, name: dungeon.name } }]
+          : []),
+      ],
     }),
   };
 }
@@ -462,7 +621,7 @@ function levelingGearStep(character: Character, language: Language): ComputedSte
   const slots = new Set([...emptySlots, ...[...outdated, ...craftable].map(({ slot }) => slot)]);
   if (!slots.size) return [];
   const t = text[language];
-  const slotName = (slot: string) => slotNames[language][slot] ?? slot;
+  const slotName = (slot: string) => slotLabel(slot, language);
   const list = (pieces: RatedPiece[]) =>
     pieces
       .map(({ slot, name, itemLevel }) => t.ratedPiece(slotName(slot), name, itemLevel))
@@ -495,6 +654,24 @@ function levelingGearStep(character: Character, language: Language): ComputedSte
         .join(' '),
       evidence: 'needs-verification',
       sourceIds: ['forever-api', 'forever-items'],
+      groups: listed(
+        {
+          title: t.emptyGroup,
+          entries: emptySlots.map((slot) => emptyEntry(slot, language)),
+        },
+        { title: t.outdatedGroup, entries: wornEntries(outdated, character, language) },
+        {
+          title: t.craftableGroup,
+          entries: craftable.map(({ slot, name, itemLevel }) => ({
+            name,
+            label: slotName(slot),
+            icon: emptySlotArt(slot),
+            detail: t.itemLevel(itemLevel),
+          })),
+        },
+      ),
+      note: [nothingToCraft && t.nothingToCraft, t.compare].filter(Boolean).join(' '),
+      links: [{ tab: 'dungeons' }],
     }),
   }];
 }
@@ -531,11 +708,19 @@ function collectedStep(
         reason: t.equipReason(style.name[language]),
         nextStep: t.equip(
           pieces
-            .map(({ slot, name }) => `${slotNames[language][slot] ?? slot} (${name})`)
+            .map(({ slot, name }) => `${slotLabel(slot, language)} (${name})`)
             .join(', '),
         ),
         evidence: 'needs-verification',
         sourceIds: ['forever-api', 'forever-loot'],
+        groups: [{
+          title: t.collectedGroup,
+          entries: pieces.map(({ id, slot }) =>
+            itemEntry(lootItem({ item: id, slot }, character), language),
+          ),
+        }],
+        note: t.collectedNote,
+        links: [{ tab: 'dungeons' }],
       }),
     }],
   };
@@ -545,7 +730,7 @@ function gearSteps(character: Character, language: Language): ComputedStep[] {
   if (!character.equipment.length) return [];
   const t = text[language];
   const { emptySlots, unenchanted, upgradeFirst } = reviewGear(character.equipment);
-  const slotName = (slot: string) => slotNames[language][slot] ?? slot;
+  const slotName = (slot: string) => slotLabel(slot, language);
   const list = (items: { slot: string; name: string }[]) =>
     items.map(({ slot, name }) => `${slotName(slot)} (${name})`).join(', ');
   const weak = new Set(upgradeFirst.map(({ slot }) => slot));
@@ -564,6 +749,10 @@ function gearSteps(character: Character, language: Language): ComputedStep[] {
         nextStep: [t.enchant(list(keep)), later.length && t.enchantLater(list(later))]
           .filter(Boolean)
           .join(' '),
+        groups: listed(
+          { title: t.unenchantedGroup, entries: wornEntries(keep, character, language) },
+          { title: t.enchantLaterGroup, entries: wornEntries(later, character, language) },
+        ),
       }),
     });
   if (emptySlots.length || upgradeFirst.length)
@@ -582,6 +771,20 @@ function gearSteps(character: Character, language: Language): ComputedStep[] {
         ]
           .filter(Boolean)
           .join(' '),
+        groups: listed(
+          {
+            title: t.emptyGroup,
+            entries: emptySlots.map((slot) => emptyEntry(slot, language)),
+          },
+          {
+            title: t.weakGroup,
+            entries: wornEntries(
+              upgradeFirst.map(({ slot }) => ({ slot })), character, language,
+            ),
+          },
+        ),
+        ...(upgradeFirst.length ? { note: t.compare } : {}),
+        links: [{ tab: 'dungeons' }],
       }),
     });
   return steps;
