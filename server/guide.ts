@@ -15,6 +15,7 @@ import {
   type StepNote,
 } from './schemas';
 import { AppError } from './errors';
+import { professionFacts } from './profession-claims';
 import type { SharedStore } from './rate-limit';
 import { withQuestReference } from '../shared/quest-catalog';
 import { questExperience } from '../shared/quest-experience';
@@ -64,7 +65,8 @@ export const guidePromptFor = (language: Language, level = 0) =>
     languageInstruction[language],
   ].join('\n');
 
-type GuideSubject = Pick<Character, 'class' | 'race' | 'faction'> & { level?: number };
+type GuideSubject = Pick<Character, 'class' | 'race' | 'faction'> &
+  Partial<Pick<Character, 'level' | 'professions'>>;
 
 const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 };
 
@@ -121,9 +123,16 @@ export function reviewGuide(
   dismissed: ComputedStep[] = [],
   decidedTips: string[] = [],
 ): { guide: Guide; quality: GuideQuality } {
-  const { computedSteps: notes, ...parsed } = steps.length
+  const { computedSteps: answered, ...parsed } = steps.length
     ? computedGuideAnswerSchema.parse(raw)
     : { ...guideOutputSchema.parse(raw), computedSteps: {} };
+  const withFacts = professionFacts(character.professions, language);
+  const notes = Object.fromEntries(
+    Object.entries<StepNote>(answered).map(([id, note]) => [
+      id,
+      { ...note, reason: withFacts(note.reason) },
+    ]),
+  );
   const guideSources = guideSourcesFor(character, language);
   const trainers = trainersFor(character).map((t) => t.name.toLowerCase());
   const said = userText.toLowerCase();
@@ -139,6 +148,9 @@ export function reviewGuide(
   const written = parsed.actions.map(
     (a): GuideAction => ({
       ...a,
+      title: withFacts(a.title),
+      reason: withFacts(a.reason),
+      nextStep: withFacts(a.nextStep),
       evidence:
         (a.category === 'training' && a.evidence === 'character-data') ||
         (a.evidence === 'blizzard-reference' &&
@@ -178,6 +190,7 @@ export function reviewGuide(
   return {
     guide: {
       ...parsed,
+      summary: withFacts(parsed.summary),
       actions,
       missingInformation,
       source: 'openrouter',

@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { ChevronDown, Hammer, Search } from 'lucide-react';
+import { skillOf } from '../../shared/profession-skill';
 import type { Character, Profession, Region } from '../../shared/types';
 import { useI18n } from '../i18n';
 import { useRecipeIcons } from '../lib/use-recipe-icons';
@@ -7,14 +8,6 @@ import { ProfessionPlanner } from './ProfessionPlanner';
 
 // Lists this long get a filter field.
 const FILTER_FROM = 12;
-
-function skillOf(profession: Profession) {
-  const tier = profession.tiers.reduce<Profession['tiers'][number] | undefined>(
-    (best, current) => (!best || current.max > best.max ? current : best),
-    undefined,
-  );
-  return { level: tier?.level ?? 0, max: tier?.max ?? 0 };
-}
 
 function RecipeList({
   profession,
