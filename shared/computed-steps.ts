@@ -82,7 +82,6 @@ const text = {
     quest: (experience: string, name: string) =>
       `${name} gives about ${experience} experience at your level.`,
     eliteQuests: (names: string) => `Elite, better with help: ${names}.`,
-    easyQuests: (names: string) => `Also there, but for little or no experience: ${names}.`,
     questsReason: 'In no other zone do your active quests give more experience at your level.',
     dungeonReason: 'In no other dungeon do your active quests give more experience at your level.',
     lootTitle: (dungeon: string, count: number) => `Run ${dungeon} for gear in ${count} slots`,
@@ -165,7 +164,6 @@ const text = {
     quest: (experience: string, name: string) =>
       `${name} da unos ${experience} puntos de experiencia a tu nivel.`,
     eliteQuests: (names: string) => `De élite, mejor con ayuda: ${names}.`,
-    easyQuests: (names: string) => `También allí, pero casi sin experiencia: ${names}.`,
     questsReason: 'En ninguna otra zona tus misiones activas dan más experiencia a tu nivel.',
     dungeonReason: 'En ninguna otra mazmorra tus misiones activas dan más experiencia a tu nivel.',
     lootTitle: (dungeon: string, count: number) =>
@@ -406,7 +404,7 @@ function dungeonSteps(
 
 function placeStep(
   id: 'quests' | 'dungeon-quests',
-  { name, experience, quests, elite, easy }: QuestPlace,
+  { name, experience, quests, elite }: QuestPlace,
   language: Language,
   loot?: string,
 ): ComputedStep {
@@ -429,7 +427,6 @@ function placeStep(
       nextStep: [
         quests.length === 1 ? t.quest(total, quests[0]) : t.quests(total, quests.join(', ')),
         elite.length && t.eliteQuests(elite.join(', ')),
-        easy.length && t.easyQuests(easy.join(', ')),
         loot,
       ]
         .filter(Boolean)

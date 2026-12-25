@@ -289,6 +289,9 @@ export const es: Messages = {
     none: 'Blizzard no devolvió misiones en curso.',
     noArea: 'Zona desconocida',
     xp: (xp) => `${xp} XP`,
+    reducedXp: (xp) => `unos ${xp} XP`,
+    reducedNote: (level, full) =>
+      `Es una misión de nivel ${level}, así que te da menos que sus ${full} XP completos. La reducción viene de reportes de jugadores.`,
     open: 'Buscar en Wowhead Classic',
     openNote: 'Referencia de Classic: los pasos pueden cambiar en Forever.',
     noDetail: 'Blizzard no publica detalles de esta misión.',

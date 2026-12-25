@@ -355,6 +355,7 @@ test('Blizzard calls use server authorization, Forever namespaces, and realmless
     id: 96044,
     name: 'Camping 101: Blacksmithing',
     area: 'Dun Morogh',
+    level: 6,
     description: 'Light a fire.',
     experience: 700,
     moneyCopper: 2200,

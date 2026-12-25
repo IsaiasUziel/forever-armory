@@ -276,6 +276,9 @@ export const en = {
     none: 'Blizzard returned no quests in progress.',
     noArea: 'Zone unknown',
     xp: (xp: string) => `${xp} XP`,
+    reducedXp: (xp: string) => `about ${xp} XP`,
+    reducedNote: (level: number, full: string) =>
+      `This is a level ${level} quest, so it gives you less than its full ${full} XP. The reduction comes from player reports.`,
     open: 'Look up on Wowhead Classic',
     openNote: 'Classic reference: steps can differ in Forever.',
     noDetail: 'Blizzard publishes no details for this quest.',

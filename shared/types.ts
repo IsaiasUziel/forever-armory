@@ -141,6 +141,7 @@ export interface QuestSummary {
   id: number;
   name: string;
   area?: string;
+  level?: number;
   description?: string;
   experience?: number;
   moneyCopper?: number;

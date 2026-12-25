@@ -11,7 +11,8 @@ import { failedGuide, type GuideQuality, type RecordGuideQuality } from './guide
 import { computedGuideOutputSchema, guideOutputSchema } from './schemas';
 import { AppError } from './errors';
 import type { SharedStore } from './rate-limit';
-import { questLevel } from '../shared/quest-catalog';
+import { withQuestReference } from '../shared/quest-catalog';
+import { questExperience } from '../shared/quest-experience';
 import { spellCatalogFor } from '../shared/spell-catalog';
 import { normalizeSpellSelections } from '../shared/spell-selections';
 import { applyTrainingPriorities, trainingPrioritiesFor, upcomingCoreRanks } from '../shared/training-priorities';
@@ -45,7 +46,7 @@ Reputations and PvP rank under character.endgame are character-data; null means 
 For the raids goal, order missing preparation first, then attunement, then the first raid. Never claim the character is ready for a raid.
 missingInformation never holds gear, enchantments, or attunement when they are present.`;
 
-export const computedStepsPrompt = `computedSteps, when present, are finished steps the application worked out. Include each one exactly once as an action with its id in computedStepId, choose its priority, and write its reason: why it helps this class, build, and goal, without repeating slots, counts, item levels, spell ranks, quest names, or places. The application replaces every other field of those actions. All other actions use computedStepId null and must cover a different subject. With a training step, write no other action about class spells. With a dungeon-loot step, write no other action about which dungeon to run for gear. The application always puts the equip-collected step first with high priority, so start the summary with it. With an equip-collected step, treat the pieces it names as already worn: write no other action about equipping them, and never call their slots empty or outdated. With an upgrade step, write no other action about replacing, finding, or crafting gear, and never say that a known recipe improves the gear unless that step names it. A dungeon-quests step needs a group; the quests step can be done alone. Between those two, give the higher priority to the one with more experience unless the player asks otherwise. With either of them, name a quest elsewhere only with the area it has in questsInProgress, and never suggest one more than five levels below the character for its experience. The level of a quest is a community reference.
+export const computedStepsPrompt = `computedSteps, when present, are finished steps the application worked out. Include each one exactly once as an action with its id in computedStepId, choose its priority, and write its reason: why it helps this class, build, and goal, without repeating slots, counts, item levels, spell ranks, quest names, or places. The application replaces every other field of those actions. All other actions use computedStepId null and must cover a different subject. With a training step, write no other action about class spells. With a dungeon-loot step, write no other action about which dungeon to run for gear. The application always puts the equip-collected step first with high priority, so start the summary with it. With an equip-collected step, treat the pieces it names as already worn: write no other action about equipping them, and never call their slots empty or outdated. With an upgrade step, write no other action about replacing, finding, or crafting gear, and never say that a known recipe improves the gear unless that step names it. A dungeon-quests step needs a group; the quests step can be done alone. Between those two, give the higher priority to the one with more experience unless the player asks otherwise. With either of them, name a quest elsewhere only with the area it has in questsInProgress, and never call the experience of an easy quest little or none: the experience in questsInProgress is already what it gives at the character's level. The level of a quest is a community reference.
 Add at most three actions of your own. When unspentPoints is zero, every talent point is spent: write no talents action and do not suggest reviewing talents, unless the player asks about them. When the player's question is about the subject of a computed step, answer it in that step's reason. Call a profession finished only when its level equals its max, and give its level and max instead of calling it high or low.
 Address the player directly. Keep the summary to two sentences about what to do first; do not list the profile back. missingInformation holds only what the context really lacks.`;
 
@@ -138,7 +139,13 @@ export function reviewGuide(
   const kept = useful.length || steps.length ? useful : written;
   const { actions, dropped, skipped } = steps.length
     ? withComputedSteps(kept, steps)
-    : { actions: kept, dropped: 0, skipped: 0 };
+    : {
+        actions: [...kept].sort(
+          (a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority],
+        ),
+        dropped: 0,
+        skipped: 0,
+      };
   const missingInformation = parsed.missingInformation.filter(
     (info) =>
       !(withoutTalents && /talent/i.test(info)) &&
@@ -202,7 +209,10 @@ export function buildGuideContext(input: GuideRequest, character: Character) {
           }
         : {}),
       questsInProgress: character.questsInProgress.map(
-        ({ description: _description, ...quest }) => ({ ...quest, level: questLevel(quest.id) }),
+        ({ description: _description, ...logged }) => {
+          const quest = withQuestReference(logged);
+          return { ...quest, experience: questExperience(quest, character.level)?.atLevel };
+        },
       ),
     },
     goal: input.goal,

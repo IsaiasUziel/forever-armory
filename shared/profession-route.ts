@@ -44,7 +44,7 @@ export interface SkinningBand {
   startSkill: number;
   endSkill: number;
   beastLevel: number;
-  zones: string[];
+  zones: Record<'Alliance' | 'Horde', string[]>;
 }
 
 export interface NotableCraft {
@@ -301,42 +301,53 @@ export const LEATHERWORKING_GATES: ProfessionGate[] = [
   },
 ];
 
+const eitherFaction = (...zones: string[]) => ({ Alliance: zones, Horde: zones });
+
 export const SKINNING_BANDS: SkinningBand[] = [
   {
     startSkill: 1,
     endSkill: 51,
     beastLevel: 15,
-    zones: ['Mulgore', 'Durotar', 'Dun Morogh'],
+    zones: {
+      Alliance: ['Elwynn Forest', 'Dun Morogh'],
+      Horde: ['Mulgore', 'Durotar'],
+    },
   },
   {
     startSkill: 51,
     endSkill: 151,
     beastLevel: 30,
-    zones: ['The Barrens', 'Mulgore', 'Durotar'],
+    zones: {
+      Alliance: ['Loch Modan', 'Darkshore', 'Wetlands'],
+      Horde: ['The Barrens', 'Mulgore', 'Durotar'],
+    },
   },
   {
     startSkill: 151,
     endSkill: 181,
     beastLevel: 36,
-    zones: ['Ashenvale', 'The Barrens', 'Wetlands'],
+    zones: {
+      Alliance: ['Ashenvale', 'Wetlands'],
+      Horde: ['Ashenvale', 'The Barrens', 'Wetlands'],
+    },
   },
   {
     startSkill: 181,
     endSkill: 206,
     beastLevel: 41,
-    zones: ['Desolace', 'Thousand Needles', 'Ashenvale'],
+    zones: eitherFaction('Desolace', 'Thousand Needles', 'Ashenvale'),
   },
   {
     startSkill: 206,
     endSkill: 236,
     beastLevel: 47,
-    zones: ['Dustwallow Marsh', 'Desolace', 'Stranglethorn Vale'],
+    zones: eitherFaction('Dustwallow Marsh', 'Desolace', 'Stranglethorn Vale'),
   },
   {
     startSkill: 236,
     endSkill: 300,
     beastLevel: 60,
-    zones: ['Tanaris', 'Dustwallow Marsh', 'Feralas'],
+    zones: eitherFaction('Tanaris', 'Dustwallow Marsh', 'Feralas'),
   },
 ];
 

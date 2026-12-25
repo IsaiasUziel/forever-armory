@@ -243,7 +243,7 @@ export function ProfessionPlanner({
                       {band.startSkill}–{band.endSkill}
                     </td>
                     <td>{t.character.level(band.beastLevel)}</td>
-                    <td>{band.zones.join(', ')}</td>
+                    <td>{band.zones[faction === 'Horde' ? 'Horde' : 'Alliance'].join(', ')}</td>
                   </tr>
                 ))}
               </tbody>

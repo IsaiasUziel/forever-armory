@@ -22,6 +22,7 @@ export function PlanView({
   const done = guide.actions.filter((_action, index) =>
     plan.done.includes(index),
   ).length;
+  const startHere = guide.actions.findIndex((_action, index) => !plan.done.includes(index));
 
   function toggle(index: number) {
     onChange({
@@ -110,8 +111,8 @@ export function PlanView({
         <ol className="action-list">
           {guide.actions.map((action, index) => {
             const checked = plan.done.includes(index);
-            // The API notes back the whole plan, not one step; they stay in the
-            // source list below.
+            const priority =
+              index === startHere ? 'high' : action.priority === 'low' ? 'low' : 'medium';
             const sources = guide.sources.filter(
               (source) =>
                 source.id !== 'forever-api' &&
@@ -130,8 +131,8 @@ export function PlanView({
                 <div>
                   <div className="action-title">
                     <h3>{action.title}</h3>
-                    <span className={`priority priority-${action.priority}`}>
-                      {t.guide.priority[action.priority]}
+                    <span className={`priority priority-${priority}`}>
+                      {t.guide.priority[priority]}
                     </span>
                   </div>
                   <div className="next-step">
