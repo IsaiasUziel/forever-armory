@@ -1,3 +1,5 @@
+import type { TopSearch } from '../../shared/types';
+
 /** Codes the client adds to the server's own. */
 export type ClientErrorCode = 'TIMEOUT' | 'NETWORK' | 'UNKNOWN';
 
@@ -7,6 +9,7 @@ export class ApiError extends Error {
     message: string,
     public retryAfterSeconds?: number,
     public limit?: string,
+    public suggestions: TopSearch[] = [],
   ) {
     super(message);
   }
@@ -49,6 +52,7 @@ export async function request<T>(
       error?: string;
       retryAfterSeconds?: number;
       limit?: string;
+      suggestions?: TopSearch[];
     };
     const retryAfter =
       body.retryAfterSeconds ?? Number(response.headers.get('retry-after'));
@@ -57,6 +61,7 @@ export async function request<T>(
       body.error ?? '',
       retryAfter > 0 ? retryAfter : undefined,
       body.limit,
+      body.suggestions,
     );
   }
   return { data: data as T, headers: response.headers };

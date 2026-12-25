@@ -35,7 +35,7 @@ import { ProfessionsTab } from './components/ProfessionsTab';
 import { QuestsTab } from './components/QuestsTab';
 import { TalentsTab } from './components/TalentsTab';
 import { errorText, gameText, identityText, useI18n } from './i18n';
-import { request } from './lib/api';
+import { ApiError, request } from './lib/api';
 import { planProgress } from './lib/plan-progress';
 import { publishTopSearches } from './lib/use-top-searches';
 import {
@@ -361,6 +361,7 @@ export default function App() {
       initial={target}
       searching={searching}
       error={errorMessage}
+      suggestions={searchError instanceof ApiError ? searchError.suggestions : []}
       recent={recent.filter((entry) => !own.some((mine) => sameCharacter(mine, entry)))}
       configured={status?.blizzardConfigured !== false}
       autoFocus={autoFocus}

@@ -28,7 +28,7 @@ export const en = {
     getTitle: 'What you get',
     gets: [
       ['Character', 'Gear, attributes, talents and an optional 3D view.'],
-      ['Guide', 'A short plan with steps you can tick off as you play.'],
+      ['Guide', 'A short plan, written with the help of AI, with steps you can tick off as you play.'],
       ['Dungeons', 'The loot that suits your playstyle, compared with what you wear.'],
       ['Professions and quests', 'Skill levels, recipes and your log grouped by zone.'],
       ['My characters', 'Save yours and see the next step of each one here.'],
@@ -48,6 +48,7 @@ export const en = {
     close: 'Close',
     recent: 'Recent',
     top: 'Most searched',
+    suggestions: 'Did you mean…?',
     searchCount: (count: number) => (count === 1 ? '1 search' : `${count} searches`),
     clear: 'Clear',
     open: (name: string) => `Load ${name}`,
@@ -330,6 +331,8 @@ export const en = {
         : `${count === 1 ? '1 plan' : `${count} plans`} left for the next ${time}.`,
     notConfigured: 'Plans need an AI key on the server.',
     replaceNote: 'A new plan replaces the saved one.',
+    aiNote:
+      'An AI explains the steps and may add advice, so it can be wrong. It receives the public profile of your character and what you write under “Refine my plan”: leave out personal details.',
     emptyTitle: (name: string) => `No plan for ${name} yet`,
     emptyText:
       'Pick a goal and build it. Your plan stays saved in this browser so you can tick off steps as you play.',

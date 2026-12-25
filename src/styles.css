@@ -599,6 +599,17 @@ footer {
   background: var(--sunken);
   overflow: hidden;
 }
+.suggested {
+  border-top: 0;
+  padding-top: 0;
+}
+.suggested .recent-label {
+  color: var(--text);
+  font-size: 14px;
+}
+.suggested li {
+  border-color: var(--gold-line);
+}
 .recent-open {
   padding: 6px 12px;
   text-align: left;
@@ -2801,6 +2812,9 @@ footer {
   }
   .character-identity {
     flex-basis: 0;
+  }
+  .suggested .recent-label {
+    flex-basis: 100%;
   }
   .save-character {
     width: 44px;

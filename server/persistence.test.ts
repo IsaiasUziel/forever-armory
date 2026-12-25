@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { characterKey } from '../shared/character-path';
+import { similarCharacters } from '../shared/similar-names';
 import type { Character, TopSearch } from '../shared/types';
 import { createApp } from './app';
 import type { BlizzardClient } from './blizzard';
+import { AppError } from './errors';
 import type { Persistence } from './persistence';
 
 async function withServer(
@@ -73,6 +75,8 @@ function memoryPersistence(fail = false) {
         },
       );
     },
+    similarCharacters: async (target) =>
+      similarCharacters(target, await persistence.topSearches()),
     recordGuideQuality: async () => undefined,
     guides: { get: async () => undefined, set: async () => undefined },
   };
@@ -170,4 +174,31 @@ test('lookups keep working while storage is down or missing', async () => {
     const top = await fetch(`${base}/api/top-searches`);
     assert.deepEqual(await top.json(), { characters: [] });
   });
+});
+
+test('a name nobody has comes back with the closest known characters', async () => {
+  const { persistence, saved } = memoryPersistence();
+  saved.set(characterKey(character), character);
+  await persistence.recordSearch(character, 'someone');
+  let code = 'BLIZZARD_NOT_FOUND';
+  const failing = {
+    character: async () => {
+      throw new AppError(404, code, 'No profile.');
+    },
+  } as unknown as BlizzardClient;
+  const lookup = async (store: Persistence, name: string) => {
+    let body: { code: string; suggestions?: TopSearch[] } | undefined;
+    await withServer(createApp({}, failing, undefined, store), async (base) => {
+      const query = new URLSearchParams({ region: 'eu', name, surname: 'Vuorionen' });
+      const response = await fetch(`${base}/api/character?${query}`);
+      assert.equal(response.status, 404);
+      body = await response.json();
+    });
+    return body!;
+  };
+  assert.deepEqual((await lookup(persistence, 'Sonna')).suggestions?.map(({ name }) => name), ['Sönna']);
+  assert.ok(!('suggestions' in (await lookup(persistence, 'Thrall'))));
+  assert.equal((await lookup(memoryPersistence(true).persistence, 'Sonna')).code, 'BLIZZARD_NOT_FOUND');
+  code = 'TALENTS_NOT_FOUND';
+  assert.ok(!('suggestions' in (await lookup(persistence, 'Sonna'))));
 });

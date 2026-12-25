@@ -271,6 +271,7 @@ export function GuideTab({
               : t.guide.quotaDefault}
           {plan && aiConfigured && !blocked && ` ${t.guide.replaceNote}`}
         </p>
+        {aiConfigured && <p className="quota">{t.guide.aiNote}</p>}
         {error !== null && (
           <p className={limited ? 'notice' : 'error-message'} role="alert">
             {errorText(t, error)}{' '}
