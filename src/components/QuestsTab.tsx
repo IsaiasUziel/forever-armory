@@ -1,14 +1,19 @@
 import { ChevronDown, ExternalLink, MapPin } from 'lucide-react';
+import { questExperience, questText } from '../../shared/quest-experience';
 import type { Character, QuestSummary } from '../../shared/types';
 import { formatCopper, useI18n } from '../i18n';
 
-// Quests added after Classic have no page in the Classic database.
 const CLASSIC_QUEST_LIMIT = 10_000;
 
-function Quest({ quest }: { quest: QuestSummary }) {
+function Quest({ quest, character }: { quest: QuestSummary; character: Character }) {
   const { t, lang } = useI18n();
+  const experience = questExperience(quest, character.level);
+  const reduced = experience !== null && experience.atLevel < experience.full;
+  const amount = (value: number) => value.toLocaleString(lang);
   const rewards = [
-    quest.experience ? t.quests.xp(quest.experience.toLocaleString(lang)) : '',
+    experience
+      ? (reduced ? t.quests.reducedXp : t.quests.xp)(amount(experience.atLevel))
+      : '',
     quest.moneyCopper ? formatCopper(quest.moneyCopper) : '',
   ].filter(Boolean);
   return (
@@ -22,8 +27,13 @@ function Quest({ quest }: { quest: QuestSummary }) {
       </summary>
       <div className="quest-body">
         <p lang={quest.description ? 'en' : undefined}>
-          {quest.description ?? t.quests.noDetail}
+          {quest.description ? questText(quest.description, character) : t.quests.noDetail}
         </p>
+        {reduced && (
+          <p className="muted">
+            {t.quests.reducedNote(quest.level!, amount(experience.full))}
+          </p>
+        )}
         {quest.id < CLASSIC_QUEST_LIMIT && (
           <a
             className="text-link"
@@ -46,7 +56,6 @@ export function QuestsTab({ character }: { character: Character }) {
     const area = quest.area ?? '';
     groups.set(area, [...(groups.get(area) ?? []), quest]);
   }
-  // Busiest zones first: that is where the next session pays off most.
   const sorted = [...groups].sort(
     ([a, x], [b, y]) =>
       Number(!a) - Number(!b) || y.length - x.length || a.localeCompare(b),
@@ -72,7 +81,7 @@ export function QuestsTab({ character }: { character: Character }) {
                   {area || t.quests.noArea} <span>{quests.length}</span>
                 </h3>
                 {quests.map((quest) => (
-                  <Quest key={quest.id} quest={quest} />
+                  <Quest key={quest.id} quest={quest} character={character} />
                 ))}
               </section>
             ))}

@@ -16,6 +16,7 @@ import type {
 } from '../shared/types';
 import { attunementFromLog, attunementProgress, isMaxLevel } from '../shared/endgame';
 import { spellCatalogBuild, spellCatalogFor } from '../shared/spell-catalog';
+import { withQuestReference } from '../shared/quest-catalog';
 import { withWeaponPower } from '../shared/weapon-power';
 import { AppError } from './errors';
 
@@ -1452,7 +1453,7 @@ export class BlizzardClient {
           name: entry.name ?? entry.quest?.name ?? 'Unknown quest',
         }))
         .filter((entry) => entry.id > 0)
-        .map((entry) => this.questSummary(region, entry)),
+        .map(async (entry) => withQuestReference(await this.questSummary(region, entry))),
     );
 
     const endgame = isMaxLevel(profile.level)

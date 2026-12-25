@@ -199,10 +199,10 @@ test('the zone with the most experience wins over the one with the most quests',
     unlisted('One', 'Westfall', 100), unlisted('Two', 'Westfall', 100),
     unlisted('Three', 'Darkshore', 900),
   );
-  assert.deepEqual(zone, { name: 'Darkshore', experience: 900, quests: ['Three'], elite: [], easy: [] });
+  assert.deepEqual(zone, { name: 'Darkshore', experience: 900, quests: ['Three'], elite: [] });
 });
 
-test('quests too hard or too easy for the character do not count', () => {
+test('quests too hard or too easy for the character do not make a place worth the trip', () => {
   const bounty = { id: 128, name: 'Blackrock Bounty', area: 'Redridge Mountains', experience: 2000 };
   const at = (level: number) => onQuests(level, bounty).zone?.experience ?? 0;
   assert.deepEqual([20, 21, 25, 30, 31, 32, 33].map(at), [0, 2000, 2000, 2000, 1600, 1200, 0]);
@@ -218,14 +218,14 @@ test('elite quests are named without adding their experience', () => {
   assert.deepEqual(zone?.elite, ["WANTED: Gath'Ilzogg"]);
 });
 
-test('easy quests in the chosen place are named without adding their experience', () => {
+test('easy quests in the chosen place add their reduced experience', () => {
   const bandanas = {
     id: 214, name: 'Red Silk Bandanas', area: 'The Deadmines', experience: 2950,
   };
   assert.equal(onQuests(25, bandanas).dungeon, null);
   const { dungeon } = onQuests(25, bandanas, ...leveler().questsInProgress);
-  assert.equal(dungeon?.experience, 6200);
-  assert.deepEqual(dungeon?.easy, ['Red Silk Bandanas']);
+  assert.equal(dungeon?.experience, 7675);
+  assert.deepEqual(dungeon?.quests, ['The Defias Brotherhood', 'Red Silk Bandanas']);
 });
 
 test('a quest counts where its work happens, not where the log files it', () => {
