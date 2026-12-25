@@ -221,6 +221,16 @@ function rate(
 const slotRank = (slot: string) => SLOT_ORDER.indexOf(slot);
 const isSuited = ({ verdict }: Pick<RatedDrop, 'verdict'>) =>
   verdict === 'empty' || verdict === 'better';
+const byLevel = (a: RatedDrop, b: RatedDrop) =>
+  Number(a.fromLevel !== null) - Number(b.fromLevel !== null);
+const byGain = (a: RatedDrop, b: RatedDrop) =>
+  b.gain - a.gain || a.piece.name.localeCompare(b.piece.name);
+const biggestUpgradeFirst = (a: RatedDrop, b: RatedDrop) =>
+  Number(a.advice === 'covered') - Number(b.advice === 'covered') ||
+  byLevel(a, b) ||
+  byGain(a, b);
+const slotBySlot = (a: RatedDrop, b: RatedDrop) =>
+  byLevel(a, b) || slotRank(a.slot) - slotRank(b.slot) || byGain(a, b);
 
 function equip(character: Character, { item, piece, slot, replaces }: Rating): Character {
   const freed = new Set([slot, ...replaces.map((worn) => worn.slot)]);
@@ -294,25 +304,17 @@ export function reviewDungeon(
       return rating.fromLevel === null ? 'equip' : null;
     return isSuited(rate(rating, rating.piece, outfit, style)) ? null : 'covered';
   };
-  const rated = dungeon.drops
-    .flatMap((drop) => {
-      const piece = items[drop.item];
-      if (!piece || !canUse(piece, character)) return [];
-      const rating = rate(drop, piece, character, style);
-      const collected = collection?.items.has(drop.item) ?? false;
-      return [{ ...rating, collected, advice: advise(rating) }];
-    })
-    .sort(
-      (a, b) =>
-        Number(a.fromLevel !== null) - Number(b.fromLevel !== null) ||
-        slotRank(a.slot) - slotRank(b.slot) ||
-        b.gain - a.gain ||
-        a.piece.name.localeCompare(b.piece.name),
-    );
+  const rated = dungeon.drops.flatMap((drop) => {
+    const piece = items[drop.item];
+    if (!piece || !canUse(piece, character)) return [];
+    const rating = rate(drop, piece, character, style);
+    const collected = collection?.items.has(drop.item) ?? false;
+    return [{ ...rating, collected, advice: advise(rating) }];
+  });
   return {
     dungeon,
-    suited: rated.filter(isSuited),
-    others: rated.filter((drop) => !isSuited(drop)),
+    suited: rated.filter(isSuited).sort(biggestUpgradeFirst),
+    others: rated.filter((drop) => !isSuited(drop)).sort(slotBySlot),
   };
 }
 

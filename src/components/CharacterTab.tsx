@@ -131,7 +131,7 @@ function NextStep({
       ? plan.guide.actions[pending]
       : null;
   return (
-    <aside className="next-strip">
+    <aside className={`next-strip ${plan ? '' : 'is-empty'}`}>
       <Compass size={22} aria-hidden="true" />
       <p>
         {next ? (
@@ -275,6 +275,7 @@ export function CharacterTab({
   const art = lead && treeArt(character.class, lead.name);
   return (
     <>
+      <NextStep character={character} plan={plan} />
       <section
         className="hero"
         aria-label={t.character.gear}
@@ -294,7 +295,6 @@ export function CharacterTab({
           <span className="hint-touch">{t.character.inspect}</span>
         </p>
       </section>
-      <NextStep character={character} plan={plan} />
       <div className="character-details">
         <Stats character={character} />
         <SpecCard character={character} />

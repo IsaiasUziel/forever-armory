@@ -234,6 +234,7 @@ export const es: Messages = {
     picks: 'Las más útiles ahora',
     slots: (count: number) => (count === 1 ? '1 espacio' : `${count} espacios`),
     suited: (dungeon: string) => `Lo que te sirve de ${dungeon}`,
+    order: 'Primero lo que más mejora tu equipo.',
     noneSuited: 'Nada de aquí mejora con claridad lo que llevas para este estilo.',
     noData: 'Todavía no se conoce el botín de esta mazmorra.',
     openTitle: 'Tus otros espacios vacíos',

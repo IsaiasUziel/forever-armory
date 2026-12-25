@@ -2681,11 +2681,10 @@ footer {
   .repo-name {
     display: none;
   }
-  /* Same box as the language switch beside it. */
   .repo-link {
     justify-content: center;
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
     min-height: 0;
     padding: 0;
   }
@@ -2745,13 +2744,23 @@ footer {
     min-height: 58px;
     padding: 0 2px;
     font-size: clamp(10.5px, 3.2vw, 13px);
-    position: relative;
+  }
+  .tabs a:has(.tab-count) svg {
+    display: none;
   }
   .tab-count {
-    position: absolute;
-    top: 4px;
-    left: calc(50% + 9px);
+    order: -1;
+    margin: 0 -5px;
     padding: 0 5px;
+    font-size: 11px;
+    line-height: 17px;
+  }
+  .language button {
+    min-width: 40px;
+    min-height: 38px;
+  }
+  .next-strip.is-empty {
+    display: none;
   }
   .next-strip {
     padding: 13px 14px;
@@ -3133,6 +3142,23 @@ footer {
     padding-left: 12px;
     border-left: 2px solid var(--line-strong);
   }
+  .loot-worn .loot-stats,
+  .loot-worn .loot-effect {
+    display: none;
+  }
+  .loot-picks {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+  }
+  .loot-picks > span {
+    grid-column: 1 / -1;
+  }
+  .loot-picks .button {
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 6px;
+    font-size: 13px;
+  }
   .loot-kept {
     flex-direction: column;
     align-items: flex-start;
@@ -3140,5 +3166,14 @@ footer {
   }
   .loot-kept .text-button {
     padding-left: 0;
+  }
+}
+@media (pointer: coarse) {
+  .button,
+  .text-button,
+  .text-link,
+  .loot-mark,
+  .loot-open li {
+    min-height: 44px;
   }
 }

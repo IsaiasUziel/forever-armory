@@ -221,6 +221,7 @@ export const en = {
     picks: 'Most useful now',
     slots: (count: number) => (count === 1 ? '1 slot' : `${count} slots`),
     suited: (dungeon: string) => `Worth it in ${dungeon}`,
+    order: 'The biggest upgrades come first.',
     noneSuited: 'Nothing here clearly improves what you wear for this playstyle.',
     noData: 'The loot of this dungeon is not known yet.',
     openTitle: 'Your other empty slots',
