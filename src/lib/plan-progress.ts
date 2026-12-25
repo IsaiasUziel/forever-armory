@@ -7,11 +7,14 @@ export interface PlanProgress {
   next: GuideAction | null;
 }
 
-export function planProgress({ guide, done }: SavedPlan): PlanProgress {
-  const pending = guide.actions.filter((_action, index) => !done.includes(index));
+export function planProgress({ guide, done, dismissed = [] }: SavedPlan): PlanProgress {
+  const kept = guide.actions.flatMap((action, index) =>
+    dismissed.includes(index) ? [] : [{ action, finished: done.includes(index) }],
+  );
+  const pending = kept.filter(({ finished }) => !finished);
   return {
-    done: guide.actions.length - pending.length,
-    total: guide.actions.length,
-    next: pending[0] ?? null,
+    done: kept.length - pending.length,
+    total: kept.length,
+    next: pending[0]?.action ?? null,
   };
 }

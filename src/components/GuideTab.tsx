@@ -12,6 +12,7 @@ import type {
 import { errorText, formatWait, useI18n } from '../i18n';
 import { ApiError, request } from '../lib/api';
 import { goalsFor, initialGoal } from '../lib/goals';
+import { carryChoices, planChoices } from '../lib/plan-choices';
 import { readCollected, readPlaystyle, readQuota, writeQuota, type SavedPlan } from '../lib/storage';
 import { useNow } from '../lib/use-now';
 import { useSpellCatalog } from '../lib/use-spell-catalog';
@@ -173,21 +174,22 @@ export function GuideTab({
             question,
             playstyle: readPlaystyle(character),
             collectedLoot: readCollected(character),
+            ...planChoices(plan),
             language: lang,
           }),
         },
         60000,
       );
-      onPlan({
-        guide: data,
-        goal,
-        language: lang,
-        level: character.level,
-        // The server reuses a plan while nothing changed; keep its ticks too.
-        done:
-          plan?.guide.generatedAt === data.generatedAt ? plan.done : [],
-        savedAt: Date.now(),
-      });
+      onPlan(
+        carryChoices(plan, {
+          guide: data,
+          goal,
+          language: lang,
+          level: character.level,
+          done: [],
+          savedAt: Date.now(),
+        }),
+      );
       setJustBuilt(Date.now());
       const remaining = Number(headers.get('ratelimit-remaining') ?? NaN);
       const reset = Number(headers.get('ratelimit-reset') ?? NaN);

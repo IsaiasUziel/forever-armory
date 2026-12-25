@@ -160,8 +160,9 @@ export interface SavedPlan {
   goal: Goal;
   language: Language;
   level: number;
-  /** Indexes of the actions the player ticked off. */
   done: number[];
+  pinned?: number[];
+  dismissed?: number[];
   savedAt: number;
 }
 
@@ -187,7 +188,7 @@ function isSavedPlan(value: unknown): value is SavedPlan {
     ['leveling', 'raids', 'dungeons', 'pvp'].includes(plan.goal ?? '') &&
     typeof plan.level === 'number' &&
     typeof plan.savedAt === 'number' &&
-    Array.isArray(plan.done)
+    [plan.done, plan.pinned ?? [], plan.dismissed ?? []].every(Array.isArray)
   );
 }
 

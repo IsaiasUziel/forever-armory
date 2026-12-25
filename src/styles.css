@@ -2068,6 +2068,52 @@ footer {
   font-size: 13px;
   color: var(--soft);
 }
+.step-pinned {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--gold);
+}
+.step-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+}
+.step-choices .text-button,
+.step-dismissed .text-button,
+.dismissed-steps .text-button {
+  padding-inline: 0;
+}
+.step-choices small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.step-dismissed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--muted);
+}
+.disclosure.dismissed-steps ul {
+  padding: 8px 0 12px;
+  list-style: none;
+}
+.dismissed-steps li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.dismissed-steps .text-button {
+  flex-shrink: 0;
+}
 .action.is-done h3 {
   text-decoration: line-through;
   color: var(--muted);

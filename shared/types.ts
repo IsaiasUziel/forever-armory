@@ -240,6 +240,8 @@ export interface GuideAction {
     | 'needs-verification';
   sourceIds: string[];
   computed?: boolean;
+  stepId?: string;
+  keptFrom?: { level: number; language: Language };
   groups?: PlanGroup[];
   note?: string;
   links?: PlanLink[];
@@ -333,6 +335,9 @@ export interface GuideRequest {
   question: string;
   playstyle?: string | null;
   collectedLoot?: number[];
+  pinnedTips?: string[];
+  dismissedTips?: string[];
+  dismissedSteps?: string[];
   language: Language;
 }
 
