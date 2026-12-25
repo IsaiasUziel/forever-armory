@@ -58,7 +58,7 @@ export const en = {
   },
   mine: {
     title: 'My characters',
-    hint: 'Saved only in this browser.',
+    hint: 'Saved only in this browser. When you come back, you will see what changed.',
     short: 'Save',
     saved: 'Saved',
     save: 'Save to My characters',
@@ -66,6 +66,20 @@ export const en = {
     progress: (done: number, total: number) => `Next step · ${done} of ${total} done`,
     finished: 'Plan finished. Build a new one.',
     planLevel: (level: number) => `Plan made at level ${level}`,
+  },
+  visit: {
+    title: 'Since your last visit',
+    dismiss: 'Hide the changes since your last visit',
+    level: (count: number) => (count === 1 ? '1 level gained' : `${count} levels gained`),
+    to: 'to',
+    gear: (count: number) => (count === 1 ? '1 new item worn' : `${count} new items worn`),
+    replaced: (slot: string, item: string) => `${slot} · replaces ${item}`,
+    quests: (count: number) =>
+      count === 1 ? '1 quest finished' : `${count} quests finished`,
+    skills: 'Professions',
+    raised: (from: number, to: number) => `${from} → ${to}`,
+    learned: (level: number) => `New · ${level}`,
+    more: (count: number) => `${count} more`,
   },
   tabs: {
     label: 'Character sections',

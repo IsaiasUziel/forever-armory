@@ -1118,6 +1118,119 @@ footer {
 .next-strip strong {
   font-weight: 500;
 }
+.visit {
+  margin-bottom: 20px;
+  padding: 6px 6px 18px 18px;
+}
+.visit header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.visit header p {
+  padding-top: 3px;
+  font-size: 13px;
+}
+.visit h2 {
+  font-size: 22px;
+}
+.visit h3 {
+  margin-bottom: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--gold);
+}
+.visit-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 36px;
+  padding: 6px 12px 0 0;
+}
+.visit-groups > section {
+  flex: 1 1 210px;
+  min-width: 0;
+}
+.visit-groups > .visit-levels {
+  flex: 0 0 auto;
+}
+.visit li {
+  padding: 3px 0;
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.visit summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  color: var(--gold);
+  font-size: 14px;
+  cursor: pointer;
+}
+.visit details[open] summary svg {
+  transform: rotate(180deg);
+}
+.visit-level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--display);
+  font-size: 30px;
+  line-height: 1.2;
+  color: var(--muted);
+}
+.visit-level strong {
+  font-weight: 600;
+  color: var(--text);
+}
+.visit-item {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  text-align: left;
+  line-height: 1.35;
+}
+.visit-item:hover [class^='quality-text'] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.visit-item small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+.visit-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--sunken);
+}
+.visit-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.visit-skill {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 280px;
+}
+.visit-skill span + span {
+  flex-shrink: 0;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
 .character-details {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;

@@ -142,7 +142,7 @@ const progress: Record<string, [unknown, number]> = {
   '/quests/completed': [{ quests: [{ id: 4903, name: "Warlord's Command" }] }, 200],
 };
 
-test('level 60 progress is read from Blizzard only at the cap', async () => {
+test('reputation and PvP are read from Blizzard only at the cap', async () => {
   const capped = await endgameClient(60, progress).load();
   assert.deepEqual(capped.endgame?.reputations, [
     { name: 'Argent Dawn', standing: 'Friendly', value: 500, max: 6000 },
@@ -152,8 +152,16 @@ test('level 60 progress is read from Blizzard only at the cap', async () => {
 
   const leveling = endgameClient(59, progress);
   assert.equal((await leveling.load()).endgame, undefined);
-  for (const path of Object.keys(progress))
+  for (const path of ['/reputations', '/pvp-summary'])
     assert.ok(!leveling.requested.includes(path), path);
+});
+
+test('finished quests reach the profile at any level but not the plan', async () => {
+  const finished = [{ id: 4903, name: "Warlord's Command" }];
+  const leveling = await endgameClient(25, progress).load();
+  assert.deepEqual(leveling.completedQuests, finished);
+  assert.equal(buildGuideContext(request, leveling).character.completedQuests, undefined);
+  assert.equal((await endgameClient(25, {}).load()).completedQuests, undefined);
 });
 
 test('missing or unexpected level 60 data stays unknown', async () => {

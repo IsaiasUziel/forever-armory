@@ -56,7 +56,7 @@ export const es: Messages = {
   },
   mine: {
     title: 'Mis personajes',
-    hint: 'Se guardan solo en este navegador.',
+    hint: 'Se guardan solo en este navegador. Al volver verás qué cambió.',
     short: 'Guardar',
     saved: 'Guardado',
     save: 'Guardar en Mis personajes',
@@ -64,6 +64,19 @@ export const es: Messages = {
     progress: (done, total) => `Siguiente paso · ${done} de ${total} completados`,
     finished: 'Plan completado. Crea uno nuevo.',
     planLevel: (level) => `Plan hecho en el nivel ${level}`,
+  },
+  visit: {
+    title: 'Desde tu última visita',
+    dismiss: 'Ocultar los cambios desde tu última visita',
+    level: (count) => (count === 1 ? 'Subiste 1 nivel' : `Subiste ${count} niveles`),
+    to: 'a',
+    gear: (count) => (count === 1 ? '1 pieza nueva puesta' : `${count} piezas nuevas puestas`),
+    replaced: (slot, item) => `${slot} · en lugar de ${item}`,
+    quests: (count) => (count === 1 ? '1 misión terminada' : `${count} misiones terminadas`),
+    skills: 'Profesiones',
+    raised: (from, to) => `${from} → ${to}`,
+    learned: (level) => `Nueva · ${level}`,
+    more: (count) => `${count} más`,
   },
   tabs: {
     label: 'Secciones del personaje',
