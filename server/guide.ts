@@ -193,6 +193,7 @@ export function buildGuideContext(input: GuideRequest, character: Character) {
       ...character,
       media: undefined,
       appearance: undefined,
+      completedQuests: undefined,
       equipment: character.equipment?.map(({ details: _details, ...item }) => item),
       ...(character.endgame
         ? {

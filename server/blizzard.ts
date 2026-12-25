@@ -285,7 +285,7 @@ const pvpSchema = z.object({
   honorable_kills: z.number().int().min(0),
 });
 const completedQuestsSchema = z.object({
-  quests: z.array(z.object({ name: z.string() })).min(1),
+  quests: z.array(z.object({ id: z.number().optional(), name: z.string() })).min(1),
 });
 const questSchema = z.object({
   area: label.optional(),
@@ -1034,16 +1034,14 @@ export class BlizzardClient {
     base: string,
     faction: string,
     active: string[],
+    completed: string[] | null,
   ): Promise<EndgameProgress> {
-    const [reputations, pvp, completed] = await Promise.allSettled([
+    const [reputations, pvp] = await Promise.allSettled([
       this.request(region, `${base}/reputations`).then((value) =>
         reputationsSchema.parse(value),
       ),
       this.request(region, `${base}/pvp-summary`).then((value) =>
         pvpSchema.parse(value),
-      ),
-      this.request(region, `${base}/quests/completed`, 'profile', 0).then((value) =>
-        completedQuestsSchema.parse(value),
       ),
     ]);
     return {
@@ -1065,12 +1063,8 @@ export class BlizzardClient {
           ? { rank: pvp.value.pvp_rank, honorableKills: pvp.value.honorable_kills }
           : null,
       attunement:
-        completed.status === 'fulfilled'
-          ? attunementProgress(
-              faction,
-              completed.value.quests.map((quest) => quest.name),
-              active,
-            )
+        completed
+          ? attunementProgress(faction, completed, active)
           : attunementFromLog(faction, active),
     };
   }
@@ -1156,6 +1150,7 @@ export class BlizzardClient {
       professionsResult,
       specializationsResult,
       questsResult,
+      completedResult,
     ] = await Promise.allSettled([
       this.request(region, `${base}/equipment`).then((value) =>
         equipmentSchema.parse(value),
@@ -1177,6 +1172,9 @@ export class BlizzardClient {
       ),
       this.request(region, `${base}/quests`).then((value) =>
         questLogSchema.parse(value),
+      ),
+      this.request(region, `${base}/quests/completed`, 'profile', 0).then((value) =>
+        completedQuestsSchema.parse(value),
       ),
     ]);
     const warnings: string[] = [];
@@ -1456,12 +1454,15 @@ export class BlizzardClient {
         .map(async (entry) => withQuestReference(await this.questSummary(region, entry))),
     );
 
+    const completed =
+      completedResult.status === 'fulfilled' ? completedResult.value.quests : null;
     const endgame = isMaxLevel(profile.level)
       ? await this.endgame(
           region,
           base,
           profile.faction?.name ?? '',
           questsInProgress.map((quest) => quest.name),
+          completed?.map((quest) => quest.name) ?? null,
         )
       : undefined;
 
@@ -1489,6 +1490,13 @@ export class BlizzardClient {
       professions,
       specialization,
       questsInProgress,
+      ...(completed
+        ? {
+            completedQuests: completed.flatMap(({ id, name }) =>
+              id ? [{ id, name }] : [],
+            ),
+          }
+        : {}),
       ...(endgame ? { endgame } : {}),
       media: {
         render: trustedAsset(

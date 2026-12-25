@@ -28,11 +28,13 @@ import type { Character, EquipmentItem } from '../../shared/types';
 import { gameText, useI18n } from '../i18n';
 import { planProgress } from '../lib/plan-progress';
 import type { SavedPlan } from '../lib/storage';
+import type { VisitChanges } from '../lib/visits';
 import { leadBranch } from '../lib/talents';
 import { CharacterViewer } from './CharacterViewer';
 import { ItemDialog } from './ItemDialog';
 import { useItemTooltip, type TooltipSide } from './ItemTooltip';
 import { Link } from './Link';
+import { SinceLastVisit } from './SinceLastVisit';
 
 const leftSlots = ['HEAD', 'NECK', 'SHOULDER', 'BACK', 'CHEST', 'SHIRT', 'TABARD', 'WRIST'];
 const rightSlots = ['HANDS', 'WAIST', 'LEGS', 'FEET', 'FINGER_1', 'FINGER_2', 'TRINKET_1', 'TRINKET_2'];
@@ -251,9 +253,13 @@ function SpecCard({ character }: { character: Character }) {
 export function CharacterTab({
   character,
   plan,
+  changes,
+  onDismissChanges,
 }: {
   character: Character;
   plan: SavedPlan | null;
+  changes: VisitChanges | null;
+  onDismissChanges: () => void;
 }) {
   const { t } = useI18n();
   const [selected, setSelected] = useState<EquipmentItem | null>(null);
@@ -271,6 +277,13 @@ export function CharacterTab({
   return (
     <>
       <NextStep character={character} plan={plan} />
+      {changes && (
+        <SinceLastVisit
+          changes={changes}
+          onSelect={setSelected}
+          onDismiss={onDismissChanges}
+        />
+      )}
       <section
         className="hero"
         aria-label={t.character.gear}

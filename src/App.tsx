@@ -53,6 +53,12 @@ import {
   type RecentEntry,
   type SavedPlan,
 } from './lib/storage';
+import {
+  dismissChanges,
+  forgetVisits,
+  recordVisit,
+  type VisitChanges,
+} from './lib/visits';
 
 const REPOSITORY_URL = 'https://github.com/IsaiasUziel/forever-armory';
 
@@ -208,6 +214,7 @@ export default function App() {
   const { t, lang } = useI18n();
   const [character, setCharacter] = useState<Character | null>(null);
   const [plan, setPlan] = useState<SavedPlan | null>(null);
+  const [changes, setChanges] = useState<VisitChanges | null>(null);
   const [tab, setTab] = useState<Tab>('character');
   const [status, setStatus] = useState<AppStatus | null>(null);
   const [target, setTarget] = useState<LookupTarget | null>(null);
@@ -256,11 +263,11 @@ export default function App() {
       countSearch(data);
       setSearchOpen(false);
       const visited = ownCharacter(data);
-      changeOwn((previous) =>
-        previous.some((entry) => characterKey(entry) === characterKey(visited))
-          ? [visited, ...without(previous, visited)]
-          : previous,
+      const saved = readOwnCharacters().some(
+        (entry) => characterKey(entry) === characterKey(visited),
       );
+      if (saved) changeOwn((previous) => [visited, ...without(previous, visited)]);
+      setChanges(saved ? recordVisit(data) : null);
       const entry: RecentEntry = {
         region: data.region,
         name: data.name,
@@ -339,6 +346,15 @@ export default function App() {
     writePlan(character, next);
   }
 
+  function toggleOwn(current: Character) {
+    changeOwn((previous) => [
+      ...(isOwn ? [] : [ownCharacter(current)]),
+      ...without(previous, current),
+    ]);
+    if (isOwn) forgetVisits(current);
+    setChanges(isOwn ? null : recordVisit(current));
+  }
+
   function saveRecent(entries: RecentEntry[]) {
     setRecent(entries);
     writeRecent(entries);
@@ -353,7 +369,10 @@ export default function App() {
   const myCharacters = (
     <MyCharacters
       characters={character ? without(own, character) : own}
-      onRemove={(entry) => changeOwn((previous) => without(previous, entry))}
+      onRemove={(entry) => {
+        changeOwn((previous) => without(previous, entry));
+        forgetVisits(entry);
+      }}
     />
   );
   const lookupForm = (autoFocus: boolean) => (
@@ -468,12 +487,7 @@ export default function App() {
               <SaveButton
                 character={character}
                 saved={isOwn}
-                onToggle={() =>
-                  changeOwn((previous) => [
-                    ...(isOwn ? [] : [ownCharacter(character)]),
-                    ...without(previous, character),
-                  ])
-                }
+                onToggle={() => toggleOwn(character)}
               />
               <div className="character-actions">
                 <button
@@ -541,7 +555,15 @@ export default function App() {
               })}
             </nav>
             <div hidden={tab !== 'character'}>
-              <CharacterTab character={character} plan={plan} />
+              <CharacterTab
+                character={character}
+                plan={plan}
+                changes={changes}
+                onDismissChanges={() => {
+                  dismissChanges(character);
+                  setChanges(null);
+                }}
+              />
             </div>
             <div hidden={tab !== 'talents'}>
               <TalentsTab

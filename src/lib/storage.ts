@@ -8,7 +8,7 @@ import type {
   SelectedSpell,
 } from '../../shared/types';
 
-function read(key: string): unknown {
+export function read(key: string): unknown {
   try {
     const raw = localStorage.getItem(key);
     return raw ? JSON.parse(raw) : null;
@@ -17,11 +17,11 @@ function read(key: string): unknown {
   }
 }
 
-function write(key: string, value: unknown) {
+export function write(key: string, value: unknown) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    /* Storage can be unavailable in private windows. */
+    return;
   }
 }
 

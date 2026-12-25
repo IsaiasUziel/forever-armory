@@ -409,7 +409,11 @@ test('Blizzard calls use server authorization, Forever namespaces, and realmless
   );
   const calls = seen.length;
   await client.character('us', 'Thordin', 'Stoneheart');
-  assert.equal(seen.length, calls, 'profile and static data should be cached');
+  assert.deepEqual(
+    seen.slice(calls).map((url) => url.pathname),
+    ['/profile/wow/character/thordin-stoneheart/quests/completed'],
+    'only the long list of finished quests is asked for again',
+  );
   assert.equal(tokenRequests, 1);
   assert.ok(!JSON.stringify(character).includes('private-test-token'));
 });

@@ -181,6 +181,7 @@ export interface Character {
   professions: Profession[];
   specialization: Specialization | null;
   questsInProgress: QuestSummary[];
+  completedQuests?: { id: number; name: string }[];
   media: { render?: string; avatar?: string };
   // Customization choice IDs from the appearance endpoint. The model viewer
   // matches them against its own choice table, so they must never be treated
