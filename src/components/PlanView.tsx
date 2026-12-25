@@ -1,7 +1,9 @@
 import { useState, type RefObject } from 'react';
-import { Check, ChevronDown, Copy, ExternalLink, Sparkles } from 'lucide-react';
+import { Check, ChevronDown, Copy, ExternalLink, Sparkles, Undo2 } from 'lucide-react';
 import type { Character, EquipmentItem, SpellCatalogResponse } from '../../shared/types';
 import { useI18n } from '../i18n';
+import { dismissStep, restoreStep, togglePinned } from '../lib/plan-choices';
+import { planProgress } from '../lib/plan-progress';
 import type { SavedPlan } from '../lib/storage';
 import { ItemDialog } from './ItemDialog';
 import { PlanStep } from './PlanStep';
@@ -23,11 +25,9 @@ export function PlanView({
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [opened, setOpened] = useState<EquipmentItem | null>(null);
   const { guide } = plan;
-  const total = guide.actions.length;
-  const done = guide.actions.filter((_action, index) =>
-    plan.done.includes(index),
-  ).length;
-  const startHere = guide.actions.findIndex((_action, index) => !plan.done.includes(index));
+  const [justDismissed, setJustDismissed] = useState<number | null>(null);
+  const { done, total, next } = planProgress(plan);
+  const dismissed = plan.dismissed ?? [];
 
   function toggle(index: number) {
     onChange({
@@ -42,10 +42,13 @@ export function PlanView({
     const text = [
       `${character.name} ${character.surname} — ${t.guide.goals[plan.goal]}`,
       guide.summary,
-      ...guide.actions.map(
-        (action, index) =>
-          `${plan.done.includes(index) ? '[x]' : '[ ]'} ${index + 1}. ${action.title}\n    ${action.nextStep}`,
-      ),
+      ...guide.actions
+        .map((action, index) => ({ action, index }))
+        .filter(({ index }) => !dismissed.includes(index))
+        .map(
+          ({ action, index }, position) =>
+            `${plan.done.includes(index) ? '[x]' : '[ ]'} ${position + 1}. ${action.title}\n    ${action.nextStep}`,
+        ),
     ].join('\n\n');
     try {
       await navigator.clipboard.writeText(text);
@@ -114,21 +117,64 @@ export function PlanView({
       <div lang={plan.language}>
         <p className="plan-summary">{guide.summary}</p>
         <ol className="action-list">
-          {guide.actions.map((action, index) => (
-            <PlanStep
-              key={index}
-              action={action}
-              character={character}
-              catalog={catalog}
-              sources={guide.sources}
-              current={index === startHere}
-              checked={plan.done.includes(index)}
-              onToggle={() => toggle(index)}
-              onOpenItem={setOpened}
-            />
-          ))}
+          {guide.actions.map((action, index) =>
+            !dismissed.includes(index) ? (
+              <PlanStep
+                key={index}
+                action={action}
+                character={character}
+                catalog={catalog}
+                sources={guide.sources}
+                current={action === next}
+                checked={plan.done.includes(index)}
+                pinned={plan.pinned?.includes(index) ?? false}
+                onToggle={() => toggle(index)}
+                onPin={() => onChange(togglePinned(plan, index))}
+                onDismiss={() => {
+                  setJustDismissed(index);
+                  onChange(dismissStep(plan, index));
+                }}
+                onOpenItem={setOpened}
+              />
+            ) : index === justDismissed ? (
+              <li key={index} className="step-dismissed" lang={lang}>
+                <span>{t.guide.dismissedNote}</span>
+                <button
+                  className="text-button"
+                  autoFocus
+                  onClick={() => onChange(restoreStep(plan, index))}
+                >
+                  <Undo2 size={15} aria-hidden="true" /> {t.guide.undo}
+                </button>
+              </li>
+            ) : null,
+          )}
         </ol>
       </div>
+      {dismissed.length > 0 && (
+        <details className="disclosure dismissed-steps">
+          <summary>
+            {t.guide.dismissed(dismissed.length)} <ChevronDown size={15} />
+          </summary>
+          <p className="muted">{t.guide.dismissedHint}</p>
+          <ul>
+            {dismissed.map((index) => (
+              <li key={index}>
+                <span lang={guide.actions[index]?.keptFrom?.language ?? plan.language}>
+                  {guide.actions[index]?.title}
+                </span>
+                <button
+                  className="text-button"
+                  aria-label={`${t.guide.restore}: ${guide.actions[index]?.title}`}
+                  onClick={() => onChange(restoreStep(plan, index))}
+                >
+                  {t.guide.restore}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {guide.missingInformation.length > 0 && (
         <details className="disclosure">
           <summary>

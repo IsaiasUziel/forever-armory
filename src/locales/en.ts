@@ -344,7 +344,7 @@ export const en = {
         ? `No plans left. More in ${time}.`
         : `${count === 1 ? '1 plan' : `${count} plans`} left for the next ${time}.`,
     notConfigured: 'Plans need an AI key on the server.',
-    replaceNote: 'A new plan replaces the saved one.',
+    replaceNote: 'A new plan replaces the saved one, except the steps you pin.',
     aiNote:
       'An AI explains the steps and may add advice, so it can be wrong. It receives the public profile of your character and what you write under “Refine my plan”: leave out personal details.',
     emptyTitle: (name: string) => `No plan for ${name} yet`,
@@ -378,6 +378,18 @@ export const en = {
     missing: 'What would make this plan more precise?',
     sources: 'Sources',
     computed: 'Worked out by the app',
+    pin: 'Pin',
+    unpin: 'Unpin',
+    pinned: 'Pinned',
+    pinnedNote: 'It will stay in your next plan until you finish it.',
+    keptFrom: (level: number) => `Kept from your level ${level} plan`,
+    dismiss: 'Dismiss',
+    dismissedNote: 'Step dismissed. Your next plans will leave it out.',
+    undo: 'Undo',
+    dismissed: (count: number) =>
+      count === 1 ? '1 dismissed step' : `${count} dismissed steps`,
+    dismissedHint: 'Your next plans leave out these subjects until you restore them.',
+    restore: 'Restore',
     computedTrust:
       'The app works out the marked steps from your profile, Blizzard articles, and its spell, item, and quest references. AI orders them, explains why, and writes the rest.',
     trust:

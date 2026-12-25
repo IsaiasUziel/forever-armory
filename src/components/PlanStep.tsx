@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown, ExternalLink, MapPin, ScrollText } from 'lucide-react';
+import { ArrowRight, ChevronDown, ExternalLink, MapPin, Pin, ScrollText, X } from 'lucide-react';
 import { characterPath } from '../../shared/character-path';
 import type {
   Character,
@@ -105,7 +105,10 @@ export function PlanStep({
   sources,
   current,
   checked,
+  pinned,
   onToggle,
+  onPin,
+  onDismiss,
   onOpenItem,
 }: {
   action: GuideAction;
@@ -114,7 +117,10 @@ export function PlanStep({
   sources: Guide['sources'];
   current: boolean;
   checked: boolean;
+  pinned: boolean;
   onToggle: () => void;
+  onPin: () => void;
+  onDismiss: () => void;
   onOpenItem: (item: EquipmentItem) => void;
 }) {
   const { t, lang } = useI18n();
@@ -127,7 +133,7 @@ export function PlanStep({
     ({ id }) => id !== 'forever-api' && action.sourceIds.includes(id),
   );
   return (
-    <li className={`action ${checked ? 'is-done' : ''}`}>
+    <li className={`action ${checked ? 'is-done' : ''}`} lang={action.keptFrom?.language}>
       <label className="action-check">
         <input
           type="checkbox"
@@ -143,6 +149,11 @@ export function PlanStep({
             <span lang={lang} className={`priority priority-${priority}`}>
               {t.guide.priority[priority]}
             </span>
+            {pinned && (
+              <span lang={lang} className="step-pinned">
+                <Pin size={13} aria-hidden="true" /> {t.guide.pinned}
+              </span>
+            )}
             {icons.length > 0 && (
               <span className="step-preview" aria-hidden="true">
                 {icons.slice(0, PREVIEW_ICONS).map((icon) => (
@@ -198,12 +209,31 @@ export function PlanStep({
           <p className="action-evidence" lang={lang}>
             <span>{t.guide.evidence[action.evidence]}</span>
             {action.computed && <span>{t.guide.computed}</span>}
+            {action.keptFrom && <span>{t.guide.keptFrom(action.keptFrom.level)}</span>}
             {cited.map(({ id, title, url }) => (
               <a className="text-link" href={url} target="_blank" rel="noreferrer" key={id}>
                 {title} <ExternalLink size={13} />
               </a>
             ))}
           </p>
+          <div className="step-choices" lang={lang}>
+            <button
+              className="text-button"
+              aria-label={`${pinned ? t.guide.unpin : t.guide.pin}: ${action.title}`}
+              onClick={onPin}
+            >
+              <Pin size={15} fill={pinned ? 'currentColor' : 'none'} aria-hidden="true" />
+              {pinned ? t.guide.unpin : t.guide.pin}
+            </button>
+            <button
+              className="text-button"
+              aria-label={`${t.guide.dismiss}: ${action.title}`}
+              onClick={onDismiss}
+            >
+              <X size={15} aria-hidden="true" /> {t.guide.dismiss}
+            </button>
+            {pinned && <small>{t.guide.pinnedNote}</small>}
+          </div>
         </div>
       </details>
     </li>

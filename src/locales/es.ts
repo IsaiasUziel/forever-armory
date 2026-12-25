@@ -358,7 +358,7 @@ export const es: Messages = {
           ? `Te queda 1 plan durante los próximos ${time}.`
           : `Te quedan ${count} planes durante los próximos ${time}.`,
     notConfigured: 'Los planes necesitan una clave de IA en el servidor.',
-    replaceNote: 'Un plan nuevo reemplaza al guardado.',
+    replaceNote: 'Un plan nuevo reemplaza al guardado, menos los pasos que fijes.',
     aiNote:
       'Una IA explica los pasos y puede añadir consejos, así que puede equivocarse. Recibe el perfil público de tu personaje y lo que escribas en “Afinar mi plan”: no pongas datos personales.',
     emptyTitle: (name) => `${name} aún no tiene un plan`,
@@ -391,6 +391,17 @@ export const es: Messages = {
     missing: '¿Qué haría más preciso este plan?',
     sources: 'Fuentes',
     computed: 'Calculado por la app',
+    pin: 'Fijar',
+    unpin: 'Dejar de fijar',
+    pinned: 'Fijado',
+    pinnedNote: 'Seguirá en tu próximo plan hasta que lo completes.',
+    keptFrom: (level) => `Viene de tu plan del nivel ${level}`,
+    dismiss: 'Descartar',
+    dismissedNote: 'Paso descartado. No saldrá en tus próximos planes.',
+    undo: 'Deshacer',
+    dismissed: (count) => (count === 1 ? '1 paso descartado' : `${count} pasos descartados`),
+    dismissedHint: 'Tus próximos planes no incluirán estos temas hasta que los recuperes.',
+    restore: 'Recuperar',
     computedTrust:
       'La app calcula los pasos marcados con tu perfil, los artículos de Blizzard y sus referencias de hechizos, objetos y misiones. La IA los ordena, explica el porqué y escribe el resto.',
     trust:

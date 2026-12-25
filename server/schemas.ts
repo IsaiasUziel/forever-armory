@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { ComputedStepId } from '../shared/computed-steps';
+import { MAX_PLAN_CHOICES, MAX_STEP_TITLE } from '../shared/plan-choices';
 
 const name = z
   .string()
@@ -42,6 +43,10 @@ export const selectedSpellSchema = z.object({
   rank: z.number().int().min(1).max(20),
   source: z.enum(['player-reported', 'level-suggestion']).default('player-reported'),
 });
+const chosenTips = z
+  .array(z.string().trim().min(1).max(MAX_STEP_TITLE))
+  .max(MAX_PLAN_CHOICES)
+  .default([]);
 export const guideRequestSchema = z.object({
   character: lookupSchema,
   goal: z.enum(['leveling', 'raids', 'dungeons', 'pvp']),
@@ -51,6 +56,9 @@ export const guideRequestSchema = z.object({
   question: z.string().trim().max(2000),
   playstyle: z.string().trim().max(40).nullable().default(null),
   collectedLoot: z.array(z.number().int().min(1).max(9999999)).max(1000).default([]),
+  pinnedTips: chosenTips,
+  dismissedTips: chosenTips,
+  dismissedSteps: chosenTips,
   language: z.enum(['en', 'es']).default('en'),
 });
 export const guideOutputSchema = z.object({
@@ -58,7 +66,7 @@ export const guideOutputSchema = z.object({
   actions: z
     .array(
       z.object({
-        title: z.string().min(1).max(160),
+        title: z.string().min(1).max(MAX_STEP_TITLE),
         category: z.enum(['training', 'talents', 'gear', 'route']),
         priority: z.enum(['high', 'medium', 'low']),
         reason: z.string().min(1).max(1500),
