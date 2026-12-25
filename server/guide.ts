@@ -292,6 +292,8 @@ export function buildGuideContext(input: GuideRequest, character: Character) {
   };
 }
 
+const OUT_OF_CREDITS = /\bcredits\b|key limit exceeded/i;
+
 export async function generateGuide(
   input: GuideRequest,
   character: Character,
@@ -357,6 +359,12 @@ export async function generateGuide(
       'guide generation failed',
       error instanceof Error ? `${error.name}: ${error.message.slice(0, 300)}` : 'unknown',
     );
+    if (error instanceof Error && OUT_OF_CREDITS.test(error.message))
+      throw new AppError(
+        503,
+        'AI_PAUSED',
+        'New plans are paused for now. Saved plans still work. Try again later.',
+      );
     throw new AppError(
       502,
       'AI_GENERATION_FAILED',

@@ -573,6 +573,8 @@ export const es: Messages = {
     BLIZZARD_NOT_CONFIGURED: 'La búsqueda de personajes no está configurada en este servidor.',
     AI_BUSY: 'Se están escribiendo otros planes. Inténtalo en unos segundos.',
     AI_NOT_CONFIGURED: 'Los planes con IA no están configurados en este servidor.',
+    AI_PAUSED:
+      'Los planes nuevos están en pausa por ahora. Vuelve a intentarlo más tarde: este intento no cuenta y tus planes guardados siguen aquí.',
     AI_GENERATION_FAILED: 'La IA no devolvió un plan válido. Inténtalo en un momento.',
     CROSS_SITE: 'Los planes solo se pueden pedir desde la propia armería.',
     TALENTS_NOT_FOUND: 'Blizzard no tiene árboles de talentos para esta clase.',

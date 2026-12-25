@@ -301,6 +301,7 @@ export function createApp(
       activeGuides++;
       const visitor = clientKey(req, env);
       const spent: LimitRule[] = [];
+      let called = false;
       let quota: LimitStatus | undefined;
       const spendPlan = async () => {
         for (const rule of guideLimits) {
@@ -310,6 +311,7 @@ export function createApp(
         }
         await limiter.consume(guideCallsLimit, visitor);
         await limiter.consume(guideDailyLimit, 'all');
+        called = true;
       };
       try {
         await consumeAll(limiter, visitor, characterLimits);
@@ -332,6 +334,11 @@ export function createApp(
         res.json(guide);
       } catch (error) {
         await Promise.all(spent.map((rule) => limiter.refund(rule, visitor)));
+        if (called && error instanceof AppError && error.code === 'AI_PAUSED')
+          await Promise.all([
+            limiter.refund(guideCallsLimit, visitor),
+            limiter.refund(guideDailyLimit, 'all'),
+          ]);
         throw error;
       } finally {
         activeGuides--;
