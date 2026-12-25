@@ -45,7 +45,7 @@ Reputations and PvP rank under character.endgame are character-data; null means 
 For the raids goal, order missing preparation first, then attunement, then the first raid. Never claim the character is ready for a raid.
 missingInformation never holds gear, enchantments, or attunement when they are present.`;
 
-export const computedStepsPrompt = `computedSteps, when present, are finished steps the application worked out. Include each one exactly once as an action with its id in computedStepId, choose its priority, and write its reason: why it helps this class, build, and goal, without repeating slots, counts, item levels, spell ranks, quest names, or places. The application replaces every other field of those actions. All other actions use computedStepId null and must cover a different subject. With a training step, write no other action about class spells. With a dungeon-loot step, write no other action about which dungeon to run for gear. With an equip-collected step, treat the pieces it names as already worn: write no other action about equipping them, and never call their slots empty or outdated. With an upgrade step, write no other action about replacing, finding, or crafting gear, and never say that a known recipe improves the gear unless that step names it. A dungeon-quests step needs a group; the quests step can be done alone. Between those two, give the higher priority to the one with more experience unless the player asks otherwise. With either of them, name a quest elsewhere only with the area it has in questsInProgress, and never suggest one more than five levels below the character for its experience. The level of a quest is a community reference.
+export const computedStepsPrompt = `computedSteps, when present, are finished steps the application worked out. Include each one exactly once as an action with its id in computedStepId, choose its priority, and write its reason: why it helps this class, build, and goal, without repeating slots, counts, item levels, spell ranks, quest names, or places. The application replaces every other field of those actions. All other actions use computedStepId null and must cover a different subject. With a training step, write no other action about class spells. With a dungeon-loot step, write no other action about which dungeon to run for gear. The application always puts the equip-collected step first with high priority, so start the summary with it. With an equip-collected step, treat the pieces it names as already worn: write no other action about equipping them, and never call their slots empty or outdated. With an upgrade step, write no other action about replacing, finding, or crafting gear, and never say that a known recipe improves the gear unless that step names it. A dungeon-quests step needs a group; the quests step can be done alone. Between those two, give the higher priority to the one with more experience unless the player asks otherwise. With either of them, name a quest elsewhere only with the area it has in questsInProgress, and never suggest one more than five levels below the character for its experience. The level of a quest is a community reference.
 Add at most three actions of your own. When unspentPoints is zero, every talent point is spent: write no talents action and do not suggest reviewing talents, unless the player asks about them. When the player's question is about the subject of a computed step, answer it in that step's reason. Call a profession finished only when its level equals its max, and give its level and max instead of calling it high or low.
 Address the player directly. Keep the summary to two sentences about what to do first; do not list the profile back. missingInformation holds only what the context really lacks.`;
 
@@ -70,15 +70,22 @@ function withComputedSteps(
     const step = computedStepId ? missing.get(computedStepId) : undefined;
     if (step) {
       missing.delete(step.id);
-      return { ...step.action, priority: action.priority, reason: action.reason };
+      return {
+        ...step.action,
+        priority: step.leads ? step.action.priority : action.priority,
+        reason: action.reason,
+      };
     }
     return computedStepId || steps.some(({ covers }) => covers(action))
       ? []
       : action;
   });
+  const leading = new Set(steps.filter(({ leads }) => leads).map(({ action }) => action.title));
+  const order = ({ computed, title, priority }: GuideAction) =>
+    computed && leading.has(title) ? -1 : PRIORITY_ORDER[priority];
   return {
     actions: [...actions, ...[...missing.values()].map(({ action }) => action)].sort(
-      (a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority],
+      (a, b) => order(a) - order(b),
     ),
     dropped: written.length - actions.length,
     skipped: missing.size,

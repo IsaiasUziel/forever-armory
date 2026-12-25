@@ -491,6 +491,26 @@ test('the equip step replaces other advice about the same pieces', () => {
   assert.ok(guide.actions.some(({ title }) => title === 'Equípate 1 pieza que ya recogiste'));
 });
 
+test('the equip step opens the plan whatever the model decides', () => {
+  const character = leveler({ questsInProgress: [], equipment: without('SHOULDER') });
+  const steps = computedSteps(character, 'dungeons', 'en', [], null, [lootId('Feline Mantle')]);
+  const urgent = written({ title: 'Repair your damaged pieces', priority: 'high' });
+  const openings = [
+    [urgent, written({ computedStepId: 'equip-collected', priority: 'low', reason: 'Why' })],
+    [urgent],
+  ].map((actions) =>
+    normalizeGuide(
+      { summary: 'Summary', missingInformation: [], actions },
+      'model', character, '', 'en', steps,
+    ).actions[0],
+  );
+  for (const { title, priority } of openings) {
+    assert.equal(title, 'Equip 1 piece you collected');
+    assert.equal(priority, 'high');
+  }
+  assert.equal(openings[0].reason, 'Why');
+});
+
 test('the loot step needs a playstyle, gear to compare, and more than one slot', () => {
   const equipment = without('SHOULDER', 'WAIST');
   assert.ok(step(leveler({ equipment }), 'dungeon-loot'));
