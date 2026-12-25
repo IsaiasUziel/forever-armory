@@ -26,6 +26,7 @@ import { characterPath } from '../../shared/character-path';
 import { emptySlotArt, treeArt } from '../../shared/game-art';
 import type { Character, EquipmentItem } from '../../shared/types';
 import { gameText, useI18n } from '../i18n';
+import { planProgress } from '../lib/plan-progress';
 import type { SavedPlan } from '../lib/storage';
 import { leadBranch } from '../lib/talents';
 import { CharacterViewer } from './CharacterViewer';
@@ -123,13 +124,7 @@ function NextStep({
 }) {
   const { t } = useI18n();
   const href = characterPath(character, 'guide');
-  const pending = plan?.guide.actions.findIndex(
-    (_action, index) => !plan.done.includes(index),
-  );
-  const next =
-    plan && pending !== undefined && pending >= 0
-      ? plan.guide.actions[pending]
-      : null;
+  const next = plan && planProgress(plan).next;
   return (
     <aside className={`next-strip ${plan ? '' : 'is-empty'}`}>
       <Compass size={22} aria-hidden="true" />
