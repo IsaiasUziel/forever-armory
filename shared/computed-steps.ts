@@ -28,6 +28,7 @@ export interface ComputedStep {
   id: ComputedStepId;
   covers: (action: Pick<GuideAction, 'title' | 'category'>) => boolean;
   settles: RegExp | null;
+  leads?: true;
   action: GuideAction;
 }
 
@@ -525,6 +526,7 @@ function collectedStep(
         category === 'gear' &&
         (COLLECTED_TOPIC.test(title) || names.some((name) => title.toLowerCase().includes(name))),
       settles: null,
+      leads: true,
       action: action({
         title: t.equipTitle(pieces.length),
         category: 'gear',
