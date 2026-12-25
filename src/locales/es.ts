@@ -247,6 +247,17 @@ export const es: Messages = {
     slots: (count: number) => (count === 1 ? '1 espacio' : `${count} espacios`),
     suited: (dungeon: string) => `Lo que te sirve de ${dungeon}`,
     order: 'Primero lo que más mejora tu equipo.',
+    outlook: {
+      until: (level: number) => `Te sirve hasta el nivel ${level}`,
+      then: 'Después:',
+      now: 'Ya puedes conseguir algo mejor:',
+      sameLevel: 'A ese nivel ya hay algo mejor:',
+      here: 'en esta mazmorra',
+      none: 'No conocemos nada claramente mejor',
+      scope: 'Cuánto te dura cada pieza se calcula solo con el botín conocido de las mazmorras.',
+      note: (unknown: number) =>
+        `Para calcular cuánto te sirve una pieza no se cuentan recompensas de misiones, objetos fabricados ni subastas, y falta el botín de ${unknown} mazmorras.`,
+    },
     noneSuited: 'Nada de aquí mejora con claridad lo que llevas para este estilo.',
     noData: 'Todavía no se conoce el botín de esta mazmorra.',
     openTitle: 'Tus otros espacios vacíos',

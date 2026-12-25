@@ -20,8 +20,8 @@ import {
   wearCollected,
   type CollectedDrop,
   type DungeonReview,
+  type LootCatalog,
   type LootItem,
-  type LootSet,
   type RatedDrop,
   type StatChange,
 } from '../../shared/dungeon-loot';
@@ -36,7 +36,8 @@ import {
   type StatKey,
 } from '../../shared/item-stats';
 import { lootEquipment } from '../../shared/loot-equipment';
-import { likelyPlaystyle, playstylesFor } from '../../shared/playstyles';
+import { nextUpgrade } from '../../shared/loot-outlook';
+import { likelyPlaystyle, playstylesFor, type Playstyle } from '../../shared/playstyles';
 import type { Character, EquipmentItem } from '../../shared/types';
 import { useI18n } from '../i18n';
 import { readCollected, readPlaystyle, writeCollected, writePlaystyle } from '../lib/storage';
@@ -130,9 +131,12 @@ function Icon({ src, anchor }: { src?: string; anchor?: RefObject<HTMLSpanElemen
 
 interface ItemCards {
   character: Character;
-  sets: Record<string, LootSet>;
+  catalog: LootCatalog;
+  style: Playstyle;
+  shownDungeon: string;
   open: (item: EquipmentItem) => void;
   mark: (item: number, collected: boolean) => void;
+  openDungeon: (id: string) => void;
 }
 
 const ItemCardsContext = createContext<ItemCards | null>(null);
@@ -145,11 +149,11 @@ function useItemCards(): ItemCards {
 
 function Piece({ drop }: { drop: RatedDrop }) {
   const { t } = useI18n();
-  const { character, sets, open } = useItemCards();
+  const { character, catalog, open } = useItemCards();
   const { piece, slot, boss, chance, fromLevel } = drop;
   const item = useMemo(
-    () => lootEquipment(drop, sets, character),
-    [drop, sets, character],
+    () => lootEquipment(drop, catalog.sets, character),
+    [drop, catalog, character],
   );
   const { anchor, triggerProps, tooltip } = useItemTooltip(item, 'right', open);
   return (
@@ -244,6 +248,44 @@ function useAdvice() {
         : t.dungeons.verdicts[verdict];
 }
 
+function Outlook({ drop }: { drop: RatedDrop }) {
+  const { t } = useI18n();
+  const { character, catalog, style, shownDungeon, openDungeon } = useItemCards();
+  const next = useMemo(
+    () => nextUpgrade(drop, catalog, character, style),
+    [drop, catalog, character, style],
+  );
+  if (!next) return <p className="loot-outlook">{t.dungeons.outlook.none}</p>;
+  const { piece, dungeon, level, immediate } = next;
+  return (
+    <div className="loot-outlook">
+      <p>
+        {!immediate
+          ? t.dungeons.outlook.until(level)
+          : drop.fromLevel === null
+            ? t.dungeons.outlook.now
+            : t.dungeons.outlook.sameLevel}
+      </p>
+      <div className="loot-next">
+        <p>
+          {!immediate && `${t.dungeons.outlook.then} `}
+          <span lang="en" className={`quality-text-${piece.quality.toLowerCase()}`}>
+            {piece.name}
+          </span>
+        </p>
+        {dungeon.id === shownDungeon ? (
+          <span className="muted">{t.dungeons.outlook.here}</span>
+        ) : (
+          <button className="text-button" lang="en" onClick={() => openDungeon(dungeon.id)}>
+            {dungeon.name}
+            <ArrowRight size={15} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Changes({ drop }: { drop: RatedDrop }) {
   const { t } = useI18n();
   const { mark } = useItemCards();
@@ -261,6 +303,8 @@ function Changes({ drop }: { drop: RatedDrop }) {
           ))}
         </ul>
       )}
+      {(drop.verdict === 'better' || drop.verdict === 'empty') &&
+        drop.advice !== 'covered' && <Outlook drop={drop} />}
       {drop.verdict !== 'worn' && (
         <label className="loot-mark">
           <input
@@ -462,7 +506,11 @@ export function DungeonsTab({
   );
 
   return (
-    <ItemCardsContext value={{ character, sets: catalog.sets, open: setOpened, mark }}>
+    <ItemCardsContext
+      value={{
+        character, catalog, style, shownDungeon: dungeon.id, open: setOpened, mark, openDungeon,
+      }}
+    >
       <section className="panel padded" aria-labelledby="dungeons-title">
         <header className="section-head">
           <h2 id="dungeons-title" ref={heading} tabIndex={-1}>{t.dungeons.title}</h2>
@@ -524,7 +572,10 @@ export function DungeonsTab({
             <p className="notice">{t.dungeons.noData}</p>
           ) : suited.length ? (
             <>
-              {suited.length > 1 && <p className="muted">{t.dungeons.order}</p>}
+              <p className="muted">
+                {suited.length > 1 && `${t.dungeons.order} `}
+                {t.dungeons.outlook.scope}
+              </p>
               <LootList drops={suited} />
             </>
           ) : (
@@ -541,7 +592,10 @@ export function DungeonsTab({
           </details>
         )}
         <CollectedList drops={collectedDrops(ranked)} onPick={openDungeon} />
-        <p className="hint">{t.dungeons.note}</p>
+        <p className="hint">
+          {t.dungeons.note}{' '}
+          {t.dungeons.outlook.note(catalog.dungeons.filter(({ drops }) => !drops.length).length)}
+        </p>
       </section>
       <ItemDialog item={opened} onClose={() => setOpened(null)} />
     </ItemCardsContext>

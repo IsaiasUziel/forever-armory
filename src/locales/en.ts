@@ -234,6 +234,17 @@ export const en = {
     slots: (count: number) => (count === 1 ? '1 slot' : `${count} slots`),
     suited: (dungeon: string) => `Worth it in ${dungeon}`,
     order: 'The biggest upgrades come first.',
+    outlook: {
+      until: (level: number) => `Good until level ${level}`,
+      then: 'Then:',
+      now: 'You can already get something better:',
+      sameLevel: 'At that level there is already something better:',
+      here: 'in this dungeon',
+      none: 'We know of nothing clearly better',
+      scope: 'How long each piece lasts is based only on known dungeon loot.',
+      note: (unknown: number) =>
+        `How long a piece lasts leaves out quest rewards, crafted items and the auction house, and the loot of ${unknown} dungeons is still unknown.`,
+    },
     noneSuited: 'Nothing here clearly improves what you wear for this playstyle.',
     noData: 'The loot of this dungeon is not known yet.',
     openTitle: 'Your other empty slots',
