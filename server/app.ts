@@ -146,11 +146,15 @@ export function createApp(
     limit(...characterLimits),
     async (req, res) => {
       const query = parseInput(lookupSchema, req.query);
-      const character = await client.character(
-        query.region,
-        query.name,
-        query.surname,
-      );
+      const character = await client
+        .character(query.region, query.name, query.surname)
+        .catch(async (error: unknown) => {
+          if (error instanceof AppError && error.code === 'BLIZZARD_NOT_FOUND')
+            error.suggestions = await persistence
+              ?.similarCharacters(query)
+              .catch(() => undefined);
+          throw error;
+        });
       await persistence
         ?.saveCharacter(character)
         .catch(() => console.warn('could not store character'));
@@ -386,6 +390,7 @@ export function createApp(
           ? { retryAfterSeconds: err.retryAfterSeconds }
           : {}),
         ...(err.limit ? { limit: err.limit } : {}),
+        ...(err.suggestions?.length ? { suggestions: err.suggestions } : {}),
       });
       return;
     }

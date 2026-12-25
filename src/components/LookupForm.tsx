@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { LoaderCircle, Search, X } from 'lucide-react';
 import { REGIONS } from '../../shared/character-path';
-import type { Region } from '../../shared/types';
+import type { Region, TopSearch } from '../../shared/types';
 import { gameText, useI18n } from '../i18n';
 import { recentKey, type RecentEntry } from '../lib/storage';
 import { useTopSearches } from '../lib/use-top-searches';
@@ -16,6 +16,7 @@ export function LookupForm({
   initial,
   searching,
   error,
+  suggestions,
   recent,
   configured,
   autoFocus = false,
@@ -26,6 +27,7 @@ export function LookupForm({
   initial: LookupTarget | null;
   searching: boolean;
   error: string;
+  suggestions: TopSearch[];
   recent: RecentEntry[];
   configured: boolean;
   autoFocus?: boolean;
@@ -39,7 +41,6 @@ export function LookupForm({
   const [surname, setSurname] = useState(initial?.surname ?? '');
   const top = useTopSearches();
 
-  // A recent character or a shared link fills the form too.
   useEffect(() => {
     if (!initial) return;
     setRegion(initial.region);
@@ -106,6 +107,31 @@ export function LookupForm({
         <p className="error-message" role="alert">
           {error}
         </p>
+      )}
+      {error && suggestions.length > 0 && (
+        <div className="recent suggested" role="group" aria-label={t.lookup.suggestions}>
+          <span className="recent-label">{t.lookup.suggestions}</span>
+          <ul>
+            {suggestions.map((entry) => {
+              const full = `${entry.name} ${entry.surname}`;
+              return (
+                <li key={`${entry.region}-${full}`}>
+                  <button
+                    className="recent-open"
+                    onClick={() => onLookup(entry)}
+                    disabled={searching}
+                  >
+                    {full}
+                    <small>
+                      {t.lookup.regions[entry.region]} · {entry.level}{' '}
+                      {gameText(t.game, entry.className)}
+                    </small>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
       {!configured && <p className="notice">{t.lookup.notConfigured}</p>}
       {recent.length > 0 && (

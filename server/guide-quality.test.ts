@@ -78,6 +78,7 @@ async function askPlan(
     saveCharacter: async () => undefined,
     recordSearch: async () => false,
     topSearches: async () => [],
+    similarCharacters: async () => [],
     recordGuideQuality,
     guides: { get: async () => stored, set: async () => undefined },
   };

@@ -1,9 +1,24 @@
 import { v } from 'convex/values';
+import { similarCharacters } from '../shared/similar-names';
+import type { Doc } from './_generated/dataModel';
 import { mutation, query } from './_generated/server';
 import { region } from './schema';
 import { assertServer, serverSecret } from './access';
 
 const TOP_SIZE = 10;
+const COMPARED_CHARACTERS = 1000;
+
+const listed = (row: Doc<'characters'>) => ({
+  region: row.region,
+  name: row.name,
+  surname: row.surname,
+  level: row.level,
+  className: row.className,
+  race: row.race,
+  faction: row.faction,
+  avatar: row.avatar,
+  searches: row.searches,
+});
 
 /** Stores what the top list shows of a character Blizzard just returned. */
 export const saveCharacter = mutation({
@@ -77,7 +92,6 @@ export const record = mutation({
   },
 });
 
-/** The most searched characters of all time. Public data only. */
 export const top = query({
   args: {},
   handler: async (ctx) => {
@@ -86,16 +100,19 @@ export const top = query({
       .withIndex('by_searches', (q) => q.gt('searches', 0))
       .order('desc')
       .take(TOP_SIZE);
-    return rows.map((row) => ({
-      region: row.region,
-      name: row.name,
-      surname: row.surname,
-      level: row.level,
-      className: row.className,
-      race: row.race,
-      faction: row.faction,
-      avatar: row.avatar,
-      searches: row.searches,
-    }));
+    return rows.map(listed);
+  },
+});
+
+export const similar = query({
+  args: { secret: serverSecret, region, name: v.string(), surname: v.string() },
+  handler: async (ctx, { secret, ...target }) => {
+    assertServer(secret);
+    const rows = await ctx.db
+      .query('characters')
+      .withIndex('by_searches', (q) => q.gt('searches', 0))
+      .order('desc')
+      .take(COMPARED_CHARACTERS);
+    return similarCharacters(target, rows.map(listed));
   },
 });

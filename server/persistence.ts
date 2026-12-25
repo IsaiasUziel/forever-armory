@@ -19,6 +19,11 @@ export interface Persistence {
     visitor: string,
   ): Promise<boolean>;
   topSearches(): Promise<TopSearch[]>;
+  similarCharacters(target: {
+    region: Region;
+    name: string;
+    surname: string;
+  }): Promise<TopSearch[]>;
   recordGuideQuality: RecordGuideQuality;
   /** Stores plans as JSON. */
   guides: SharedStore;
@@ -87,6 +92,8 @@ export function convexPersistence(env: NodeJS.ProcessEnv): Persistence | undefin
       );
     },
     topSearches: () => withTimeout(client.query(api.searches.top, {})),
+    similarCharacters: ({ region, name, surname }) =>
+      withTimeout(client.query(api.searches.similar, { secret, region, name, surname })),
     guides: {
       async get(key) {
         const stored = await withTimeout(

@@ -26,7 +26,7 @@ export const es: Messages = {
     getTitle: 'Qué obtienes',
     gets: [
       ['Personaje', 'Equipo, atributos, talentos y una vista 3D opcional.'],
-      ['Guía', 'Un plan corto con pasos que puedes ir marcando mientras juegas.'],
+      ['Guía', 'Un plan corto, escrito con ayuda de IA, con pasos que puedes ir marcando mientras juegas.'],
       ['Mazmorras', 'El botín que le sirve a tu estilo, comparado con lo que llevas.'],
       ['Profesiones y misiones', 'Niveles, recetas y tu registro agrupado por zona.'],
       ['Mis personajes', 'Guarda los tuyos y mira aquí el siguiente paso de cada uno.'],
@@ -46,6 +46,7 @@ export const es: Messages = {
     close: 'Cerrar',
     recent: 'Recientes',
     top: 'Más buscados',
+    suggestions: '¿Quisiste decir…?',
     searchCount: (count) => (count === 1 ? '1 búsqueda' : `${count} búsquedas`),
     clear: 'Borrar',
     open: (name) => `Cargar ${name}`,
@@ -345,6 +346,8 @@ export const es: Messages = {
           : `Te quedan ${count} planes durante los próximos ${time}.`,
     notConfigured: 'Los planes necesitan una clave de IA en el servidor.',
     replaceNote: 'Un plan nuevo reemplaza al guardado.',
+    aiNote:
+      'Una IA explica los pasos y puede añadir consejos, así que puede equivocarse. Recibe el perfil público de tu personaje y lo que escribas en “Afinar mi plan”: no pongas datos personales.',
     emptyTitle: (name) => `${name} aún no tiene un plan`,
     emptyText:
       'Elige un objetivo y créalo. Queda guardado en este navegador para que marques los pasos mientras juegas.',

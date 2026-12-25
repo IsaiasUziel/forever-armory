@@ -21,6 +21,7 @@ const storage = (plan?: unknown): Persistence => ({
   saveCharacter: async () => undefined,
   recordSearch: async () => false,
   topSearches: async () => [],
+  similarCharacters: async () => [],
   recordGuideQuality: async () => undefined,
   guides: { get: async () => plan, set: async () => undefined },
 });
