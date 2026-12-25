@@ -18,12 +18,13 @@ const hero = {
 const written = (extra: Record<string, unknown> = {}) => ({
   title: 'Something else', category: 'route', priority: 'medium', reason: 'Reason',
   nextStep: 'Next', trainer: null, location: null, evidence: 'character-data',
-  sourceIds: [], computedStepId: null, ...extra,
+  sourceIds: [], ...extra,
 });
+const note = { priority: 'medium', reason: 'Why' };
 const answer = {
+  computedSteps: { upgrade: note },
   summary: 'Summary',
   actions: [
-    written({ computedStepId: 'upgrade' }),
     written({ title: 'Raid The Barrow Deeps' }),
     written({ category: 'training', trainer: 'Made Up', sourceIds: ['invented', 'forever-api'] }),
   ],
@@ -45,7 +46,7 @@ test('a plan that needs no corrections counts none', () => {
   const { quality } = reviewGuide(
     {
       summary: 'Summary', missingInformation: ['Current zone'],
-      actions: [written({ computedStepId: 'upgrade' }), written({ computedStepId: 'first-raid' })],
+      actions: [], computedSteps: { upgrade: note, 'first-raid': note },
     },
     'model', hero, '', 'en', computedSteps(hero, 'raids', 'en'),
   );
@@ -68,7 +69,7 @@ const modelAnswer = (content: object = answer) => {
 };
 
 async function askPlan(
-  respond: () => Response,
+  respond: (request: Request) => Response | Promise<Response>,
   recordGuideQuality: Persistence['recordGuideQuality'],
   stored?: unknown,
   { character = hero, question = 'Private question' } = {},
@@ -89,7 +90,9 @@ async function askPlan(
   const realFetch = globalThis.fetch;
   globalThis.fetch = (async (input: Request | string | URL, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
-    return url.includes('openrouter.ai') ? respond() : realFetch(input, init);
+    return url.includes('openrouter.ai')
+      ? respond(new Request(input, init))
+      : realFetch(input, init);
   }) as typeof fetch;
   try {
     return await realFetch(`http://127.0.0.1:${address.port}/api/guide`, {
@@ -108,12 +111,24 @@ async function askPlan(
 
 test('a delivered plan is recorded without anything about the player', async () => {
   const records: GuideQualityRecord[] = [];
-  const response = await askPlan(modelAnswer, async (record) => void records.push(record));
+  const response = await askPlan(() => modelAnswer(), async (record) => void records.push(record));
   assert.equal(response.status, 200);
   assert.deepEqual(records, [
     { model: 'openai/gpt-4.1-mini', goal: 'raids', maxLevel: true, counters: expected },
   ]);
   assert.ok(!(await response.text()).includes('stepsSkipped'));
+});
+
+test('the model has to explain every computed step', async () => {
+  let required: string[] = [];
+  const response = await askPlan(async (request) => {
+    const { response_format: format } = await request.json();
+    assert.equal(format.json_schema.strict, true);
+    required = format.json_schema.schema.properties.computedSteps.required;
+    return modelAnswer();
+  }, async () => undefined);
+  assert.equal(response.status, 200);
+  assert.deepEqual(required, computedSteps(hero, 'raids', 'en').map(({ id }) => id));
 });
 
 test('talent advice for a finished build is dropped unless the player asked something', async () => {
@@ -147,11 +162,11 @@ test('a failed model call is recorded once and a reused plan is not', async () =
   );
   assert.equal(failed.status, 502);
   assert.deepEqual(records.map(({ counters }) => [counters.failed, counters.delivered]), [[1, 0]]);
-  assert.equal((await askPlan(modelAnswer, record, { summary: 'stored' })).status, 200);
+  assert.equal((await askPlan(() => modelAnswer(), record, { summary: 'stored' })).status, 200);
   assert.equal(records.length, 1);
 });
 
 test('a plan is delivered even when its quality cannot be recorded', async () => {
-  const response = await askPlan(modelAnswer, () => Promise.reject(new Error('down')));
+  const response = await askPlan(() => modelAnswer(), () => Promise.reject(new Error('down')));
   assert.equal(response.status, 200);
 });

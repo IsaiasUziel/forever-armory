@@ -115,7 +115,6 @@ function ShareButton({ character }: { character: Character }) {
   );
 }
 
-/** Counts a lookup towards the most searched list. Best effort. */
 function countSearch(character: Character) {
   void request<{ counted: boolean; characters?: TopSearch[] }>('/api/searches', {
     method: 'POST',
@@ -132,16 +131,19 @@ function countSearch(character: Character) {
     .catch(() => undefined);
 }
 
-function Welcome({ searching }: { searching: boolean }) {
+function Loading() {
   const { t } = useI18n();
-  if (searching)
-    return (
-      <section className="plan-empty" role="status">
-        <LoaderCircle className="spin" size={32} />
-        <h2>{t.home.loadingTitle}</h2>
-        <p>{t.home.loadingText}</p>
-      </section>
-    );
+  return (
+    <section className="plan-empty" role="status">
+      <LoaderCircle className="spin" size={32} />
+      <h2>{t.home.loadingTitle}</h2>
+      <p>{t.home.loadingText}</p>
+    </section>
+  );
+}
+
+function Welcome() {
+  const { t } = useI18n();
   return (
     <div className="welcome">
       <section>
@@ -167,6 +169,8 @@ function Welcome({ searching }: { searching: boolean }) {
   );
 }
 
+const openedFromLink = () => parseCharacterPath(window.location.pathname) !== null;
+
 export default function App() {
   const { t, lang } = useI18n();
   const [character, setCharacter] = useState<Character | null>(null);
@@ -174,7 +178,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('character');
   const [status, setStatus] = useState<AppStatus | null>(null);
   const [target, setTarget] = useState<LookupTarget | null>(null);
-  const [searching, setSearching] = useState(false);
+  const [searching, setSearching] = useState(openedFromLink);
   const [searchError, setSearchError] = useState<unknown>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [recent, setRecent] = useState<RecentEntry[]>(readRecent);
@@ -234,8 +238,6 @@ export default function App() {
       const hash = replace ? window.location.hash : '';
       navigate(characterPath(data, openTab ?? nextTab) + hash, replace);
     } catch (error) {
-      // A request replaced by a newer lookup must not surface its abort as an
-      // error, and it must not clear the newer lookup's loading state.
       if (searchAbort.current === controller && !controller.signal.aborted)
         setSearchError(error);
     } finally {
@@ -268,8 +270,7 @@ export default function App() {
       request<AppStatus>('/api/status')
         .then(({ data }) => setStatus(data))
         .catch(() => setStatus(null));
-      // The bare address is the landing page; recent characters sit there.
-      if (parseCharacterPath(window.location.pathname)) follow.current();
+      if (openedFromLink()) follow.current();
     }
     const onMove = () => follow.current();
     window.addEventListener('popstate', onMove);
@@ -354,14 +355,16 @@ export default function App() {
         <LanguageSwitch />
       </header>
       <main id="main">
-        {!character ? (
+        {!character && searching && openedFromLink() ? (
+          <Loading />
+        ) : !character ? (
           <>
             <section className="page-heading">
               <h1>{t.home.title}</h1>
               <p>{t.home.intro}</p>
             </section>
             {lookupForm(false)}
-            <Welcome searching={searching} />
+            {searching ? <Loading /> : <Welcome />}
           </>
         ) : (
           <>
@@ -472,8 +475,6 @@ export default function App() {
                 );
               })}
             </nav>
-            {/* Panels stay mounted so a half-filled form or a running plan
-                survives a look at another tab. */}
             <div hidden={tab !== 'character'}>
               <CharacterTab character={character} plan={plan} />
             </div>

@@ -47,15 +47,15 @@ const hero = (extra: Partial<Character> = {}): Character => ({
   fetchedAt: '2026-12-23T00:00:00.000Z', warnings: [], ...extra,
 });
 
-const written = (extra: Partial<GuideAction> & { computedStepId?: string | null }) => ({
+const written = (extra: Partial<GuideAction>) => ({
   title: 'Something else', category: 'gear', priority: 'medium', reason: 'AI reason',
   nextStep: 'AI step', trainer: null, location: null, evidence: 'character-data',
-  sourceIds: [], computedStepId: null, ...extra,
+  sourceIds: [], ...extra,
 });
-const plan = (actions: unknown[], missingInformation: string[] = []) => {
+const plan = (actions: unknown[], notes: object = {}, missingInformation: string[] = []) => {
   const character = hero();
   return normalizeGuide(
-    { summary: 'Summary', actions, missingInformation },
+    { summary: 'Summary', actions, missingInformation, computedSteps: notes },
     'model', character, '', 'es', computedSteps(character, 'raids', 'es'),
   );
 };
@@ -293,10 +293,10 @@ test('below the cap only advice on the same subject is dropped', () => {
   );
   assert.deepEqual(guide.actions.map(({ title }) => title), [
     'Revisa tus hechizos principales de nivel 25',
-    'Entrenar el siguiente rango de Leatherworking',
-    'Mejorar equipo con poder con hechizos',
     'Completa en grupo tu misión de The Deadmines',
     'Avanza tus 2 misiones de Redridge Mountains',
+    'Entrenar el siguiente rango de Leatherworking',
+    'Mejorar equipo con poder con hechizos',
   ]);
   assert.deepEqual(guide.missingInformation, ['Rangos de hechizos ya aprendidos.']);
 });
@@ -410,10 +410,10 @@ test('the leveling gear step replaces generic advice about new gear', () => {
   );
   assert.deepEqual(guide.actions.map(({ title }) => title), [
     'Revisa tus hechizos principales de nivel 25',
-    'Repara tus piezas dañadas',
-    'Sube Leatherworking para mejorar tu equipo',
     'Mejora 1 espacio de equipo',
     'Completa en grupo tu misión de The Deadmines',
+    'Repara tus piezas dañadas',
+    'Sube Leatherworking para mejorar tu equipo',
   ]);
 });
 
@@ -495,12 +495,9 @@ test('the equip step opens the plan whatever the model decides', () => {
   const character = leveler({ questsInProgress: [], equipment: without('SHOULDER') });
   const steps = computedSteps(character, 'dungeons', 'en', [], null, [lootId('Feline Mantle')]);
   const urgent = written({ title: 'Repair your damaged pieces', priority: 'high' });
-  const openings = [
-    [urgent, written({ computedStepId: 'equip-collected', priority: 'low', reason: 'Why' })],
-    [urgent],
-  ].map((actions) =>
+  const openings = [{ 'equip-collected': { priority: 'low', reason: 'Why' } }, {}].map((notes) =>
     normalizeGuide(
-      { summary: 'Summary', missingInformation: [], actions },
+      { summary: 'Summary', missingInformation: [], actions: [urgent], computedSteps: notes },
       'model', character, '', 'en', steps,
     ).actions[0],
   );
@@ -559,12 +556,12 @@ test('the loot step replaces other advice about dungeon gear', () => {
 });
 
 test('AI may order and explain computed steps but not change their facts', () => {
-  const guide = plan([
-    written({ computedStepId: 'first-raid', title: 'Molten Core', location: 'Elsewhere', priority: 'low' }),
-    written({ computedStepId: 'enchant', title: 'Enchant 99', nextStep: 'Wrong', priority: 'medium' }),
-    written({ computedStepId: 'attunement', nextStep: 'Wrong', priority: 'high', reason: 'Why' }),
-    written({ computedStepId: 'upgrade', priority: 'medium' }),
-  ]);
+  const guide = plan([], {
+    'first-raid': { title: 'Molten Core', location: 'Elsewhere', priority: 'low', reason: 'Raid' },
+    enchant: { title: 'Enchant 99', nextStep: 'Wrong', priority: 'medium', reason: 'Enchant' },
+    attunement: { nextStep: 'Wrong', priority: 'high', reason: 'Why' },
+    upgrade: { priority: 'medium', reason: 'Upgrade' },
+  });
   assert.deepEqual(guide.actions.map(({ title }) => title), [
     "Avanza hacia Onyxia's Lair: Warlord's Command",
     'Encanta 5 piezas de equipo',
@@ -574,7 +571,7 @@ test('AI may order and explain computed steps but not change their facts', () =>
   assert.equal(guide.actions[0].reason, 'Why');
   assert.ok(guide.actions.every((action) => action.computed));
   assert.ok(!JSON.stringify(guide).includes('Wrong'));
-  assert.ok(!JSON.stringify(guide).includes('computedStepId'));
+  assert.ok(!('computedSteps' in guide));
 });
 
 test('steps the AI skips are added and its own versions are dropped', () => {
@@ -584,9 +581,8 @@ test('steps the AI skips are added and its own versions are dropped', () => {
       written({ title: 'Encantar o mejorar equipo sin encantamientos y piezas poco comunes' }),
       written({ title: 'Completar la cadena de misiones para la attunement de Onyxia', category: 'route' }),
       written({ title: 'Aprovechar tus profesiones de Minería e Ingeniería', priority: 'low' }),
-      written({ computedStepId: 'enchant' }),
-      written({ computedStepId: 'enchant', reason: 'Repeated' }),
     ],
+    { enchant: { priority: 'medium', reason: 'Why' }, invented: { priority: 'high', reason: 'Made up' } },
     ['Ubicación actual del personaje.', 'Estado exacto de encantamientos y mejoras posibles en el equipo actual.'],
   );
   assert.equal(guide.actions.filter((action) => action.computed).length, 4);
@@ -597,7 +593,7 @@ test('steps the AI skips are added and its own versions are dropped', () => {
       'Aprovechar tus profesiones de Minería e Ingeniería',
     ],
   );
-  assert.ok(!JSON.stringify(guide).includes('Repeated'));
+  assert.ok(!JSON.stringify(guide).includes('Made up'));
   assert.deepEqual(guide.missingInformation, ['Ubicación actual del personaje.']);
 });
 

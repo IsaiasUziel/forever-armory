@@ -209,6 +209,24 @@ test('a collected piece is one to equip and stops counting as a reason to go', (
   assert.ok(!openSlots(wearCollected(hero(), items, elemental, new Set([1]))).includes('HEAD'));
 });
 
+test('the biggest upgrade opens the list and covered or locked drops close it', () => {
+  const items = {
+    1: piece({ stats: { intellect: 5 } }),
+    2: piece({ slot: 'Legs', stats: { intellect: 10 } }),
+    3: piece({ slot: 'Feet', stats: { intellect: 30 }, requiredLevel: 24 }),
+    4: piece({ slot: 'Waist', stats: { intellect: 20 } }),
+    5: piece({ slot: 'Waist', stats: { intellect: 15 } }),
+  };
+  const elemental = style('Shaman', 'elemental');
+  const order = (collected: number[]) =>
+    reviewDungeon(
+      dungeon('test', [15, 25], [1, 2, 3, 4, 5]), items, hero(), elemental,
+      collectionOf(hero(), items, elemental, new Set(collected)),
+    ).suited.map(({ item }) => item);
+  assert.deepEqual(order([]), [4, 5, 2, 1, 3]);
+  assert.deepEqual(order([4]), [4, 2, 1, 3, 5]);
+});
+
 test('only drops that beat the collected piece are still worth the trip', () => {
   const items = {
     1: piece({ stats: { intellect: 10 } }), 2: piece({ stats: { intellect: 5 } }),

@@ -523,7 +523,10 @@ export function DungeonsTab({
           {!dungeon.drops.length ? (
             <p className="notice">{t.dungeons.noData}</p>
           ) : suited.length ? (
-            <LootList drops={suited} />
+            <>
+              {suited.length > 1 && <p className="muted">{t.dungeons.order}</p>}
+              <LootList drops={suited} />
+            </>
           ) : (
             <p className="muted">{t.dungeons.noneSuited}</p>
           )}

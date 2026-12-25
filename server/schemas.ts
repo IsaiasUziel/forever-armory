@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { COMPUTED_STEP_IDS } from '../shared/computed-steps';
+import type { ComputedStepId } from '../shared/computed-steps';
 
 const name = z
   .string()
@@ -78,15 +78,18 @@ export const guideOutputSchema = z.object({
     .max(8),
   missingInformation: z.array(z.string().max(300)).max(12),
 });
-export const computedGuideOutputSchema = guideOutputSchema.extend({
-  actions: z
-    .array(
-      guideOutputSchema.shape.actions.element.extend({
-        computedStepId: z
-          .enum(COMPUTED_STEP_IDS)
-          .nullable(),
-      }),
-    )
-    .min(1)
-    .max(10),
+const { priority, reason } = guideOutputSchema.shape.actions.element.shape;
+const stepNoteSchema = z.object({ priority, reason });
+export type StepNote = z.infer<typeof stepNoteSchema>;
+
+export const computedGuideAnswerSchema = z.object({
+  computedSteps: z.record(z.string(), stepNoteSchema).default({}),
+  ...guideOutputSchema.shape,
+  actions: z.array(guideOutputSchema.shape.actions.element).max(8),
 });
+export const computedGuideOutputSchema = (ids: ComputedStepId[]) =>
+  computedGuideAnswerSchema.extend({
+    computedSteps: z.object(
+      Object.fromEntries(ids.map((id) => [id, stepNoteSchema] as const)),
+    ),
+  });

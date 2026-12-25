@@ -41,11 +41,17 @@ import type {
   SelectedSpell,
 } from './types';
 
-export const COMPUTED_STEP_IDS = [
-  'talents', 'training', 'equip-collected', 'quests', 'dungeon-quests', 'enchant', 'upgrade',
-  'dungeon-loot', 'attunement', 'first-raid',
-] as const;
-export type ComputedStepId = (typeof COMPUTED_STEP_IDS)[number];
+export type ComputedStepId =
+  | 'talents'
+  | 'training'
+  | 'equip-collected'
+  | 'quests'
+  | 'dungeon-quests'
+  | 'enchant'
+  | 'upgrade'
+  | 'dungeon-loot'
+  | 'attunement'
+  | 'first-raid';
 
 export interface ComputedStep {
   id: ComputedStepId;
