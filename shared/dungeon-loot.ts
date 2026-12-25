@@ -91,6 +91,11 @@ const SLOTS: Record<string, string[]> = {
   Ranged: ['RANGED'], Thrown: ['RANGED'], Relic: ['RANGED'],
 };
 export const LOOT_SLOTS = new Set(Object.keys(SLOTS));
+const HANDS_IN_USE = /^(MAIN|OFF)_HAND$/;
+export const competesFor = ({ slot }: LootItem, worn: string): boolean =>
+  SLOTS[slot].some(
+    (entry) => entry === worn || (HANDS_IN_USE.test(entry) && HANDS_IN_USE.test(worn)),
+  );
 const SLOT_ORDER = [
   'HEAD', 'NECK', 'SHOULDER', 'BACK', 'CHEST', 'WRIST', 'HANDS', 'WAIST', 'LEGS', 'FEET',
   'FINGER_1', 'FINGER_2', 'TRINKET_1', 'TRINKET_2', 'MAIN_HAND', 'OFF_HAND', 'RANGED',
@@ -150,9 +155,9 @@ function changesBetween(next: ItemStats, current: ItemStats): StatChange[] {
     .filter(({ value }) => value !== 0);
 }
 
-type Rating = Omit<RatedDrop, 'collected' | 'advice'>;
+export type Rating = Omit<RatedDrop, 'collected' | 'advice'>;
 
-function rate(
+export function rate(
   drop: Drop,
   piece: LootItem,
   character: Character,
@@ -232,7 +237,7 @@ const biggestUpgradeFirst = (a: RatedDrop, b: RatedDrop) =>
 const slotBySlot = (a: RatedDrop, b: RatedDrop) =>
   byLevel(a, b) || slotRank(a.slot) - slotRank(b.slot) || byGain(a, b);
 
-function equip(character: Character, { item, piece, slot, replaces }: Rating): Character {
+export function equip(character: Character, { item, piece, slot, replaces }: Rating): Character {
   const freed = new Set([slot, ...replaces.map((worn) => worn.slot)]);
   return {
     ...character,

@@ -3178,6 +3178,24 @@ footer {
 .loot-changes .is-loss {
   color: #e2a08e;
 }
+.loot-outlook {
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.loot-outlook p:first-child {
+  color: var(--text);
+}
+.loot-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+}
+.loot-next .text-button {
+  padding: 0;
+  font-size: 13px;
+}
 .loot-mark {
   display: flex;
   align-items: center;

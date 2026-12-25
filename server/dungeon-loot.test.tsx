@@ -20,6 +20,7 @@ import {
 import { STAT_KEYS, wornStats, type StatKey } from '../shared/item-stats';
 import data from '../shared/loot-catalog.json';
 import { lootEquipment } from '../shared/loot-equipment';
+import { nextUpgrade } from '../shared/loot-outlook';
 import { likelyPlaystyle, plannedPlaystyle, playstylesFor } from '../shared/playstyles';
 import type { Character, EquipmentItem } from '../shared/types';
 import { withWeaponPower } from '../shared/weapon-power';
@@ -192,6 +193,67 @@ const collecting = (
   );
   return new Map([...suited, ...others].map((drop) => [drop.item, drop]));
 };
+
+const outlook = (
+  items: Record<number, LootItem>, dungeons: Dungeon[], character = hero(), id = 'elemental',
+) => {
+  const played = style(character.class, id);
+  const drop = reviewDungeon(dungeons[0], items, character, played).suited
+    .find(({ item }) => item === 1)!;
+  const next = nextUpgrade(drop, { build: '', sets: {}, items, dungeons }, character, played);
+  return next && [next.piece.name, next.dungeon.id, next.level, next.immediate];
+};
+const stronger = (intellect: number, extra: Partial<LootItem> = {}) =>
+  piece({ name: `+${intellect}`, stats: { intellect }, ...extra });
+
+test('a drop lasts until the first level with a clearly better one', () => {
+  const items = {
+    1: stronger(10), 2: stronger(20, { requiredLevel: 40 }), 3: stronger(15, { requiredLevel: 24 }),
+    4: stronger(10.5), 5: stronger(30, { slot: 'Legs' }), 6: stronger(12, { type: 'Plate' }),
+  };
+  const here = dungeon('here', [15, 25], [1, 4, 5, 6]);
+  assert.deepEqual(
+    outlook(items, [here, dungeon('late', [38, 45], [2]), dungeon('next', [26, 32], [3])]),
+    ['+15', 'next', 26, false],
+  );
+  assert.equal(outlook({ 1: items[1], 5: items[5] }, [here]), null);
+});
+
+test('something better at the same level is said right away', () => {
+  const near = (level: number) => ({ 1: stronger(10, { requiredLevel: level }), 2: stronger(20) });
+  const dungeons = [dungeon('here', [15, 25], [1]), dungeon('near', [18, 25], [2])];
+  assert.deepEqual(outlook(near(15), dungeons), ['+20', 'near', 20, true]);
+  assert.deepEqual(outlook(near(24), dungeons), ['+20', 'near', 24, true]);
+});
+
+test('heavier armor counts from the level that allows it', () => {
+  const items = { 1: stronger(10), 2: stronger(20, { type: 'Mail' }) };
+  assert.deepEqual(
+    outlook(items, [dungeon('here', [15, 25], [1]), dungeon('mail', [26, 32], [2])]),
+    ['+20', 'mail', 40, false],
+  );
+  assert.deepEqual(
+    outlook(items, [dungeon('here', [15, 25], [1]), dungeon('mail', [41, 45], [2])]),
+    ['+20', 'mail', 41, false],
+  );
+});
+
+test('a ring is compared with other rings whatever finger it goes on', () => {
+  const ring = { slot: 'Finger', type: 'Miscellaneous' };
+  const items = { 1: stronger(10, ring), 2: stronger(20, { ...ring, requiredLevel: 30 }) };
+  const character = hero({ equipment: [worn('FINGER_1', ['+3 Intellect'], { id: 90 }), worn('FINGER_2', ['+4 Intellect'], { id: 91 })] });
+  assert.deepEqual(
+    outlook(items, [dungeon('here', [15, 25], [1]), dungeon('later', [28, 35], [2])], character),
+    ['+20', 'later', 30, false],
+  );
+});
+
+test('dungeons inside an enemy city are not offered as the next upgrade', () => {
+  const items = { 1: stronger(10), 2: stronger(20) };
+  const dungeons = [dungeon('here', [15, 25], [1]), dungeon('the-stockade', [24, 32], [2])];
+  assert.equal(outlook(items, dungeons, hero({ faction: 'Horde' })), null);
+  assert.equal(outlook(items, dungeons, hero({ faction: 'Alliance' }))?.[1], 'the-stockade');
+});
 
 test('a collected piece is one to equip and stops counting as a reason to go', () => {
   const items = { 1: piece(), 2: piece({ slot: 'Legs' }) };

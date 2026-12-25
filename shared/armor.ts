@@ -13,9 +13,11 @@ const CLASSIC_PROFICIENCY: Record<string, { fromLevel1: Armor; fromLevel40: Armo
   Warlock: { fromLevel1: 'cloth', fromLevel40: 'cloth' },
 };
 
+export const HEAVIER_ARMOR_LEVEL = 40;
+
 export function heaviestArmor(characterClass: string, level: number): Armor | null {
   const entry = CLASSIC_PROFICIENCY[characterClass];
-  return entry ? (level >= 40 ? entry.fromLevel40 : entry.fromLevel1) : null;
+  return entry ? (level >= HEAVIER_ARMOR_LEVEL ? entry.fromLevel40 : entry.fromLevel1) : null;
 }
 
 export const armorWeight = (type: string | undefined): number =>
