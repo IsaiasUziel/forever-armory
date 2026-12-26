@@ -1,3 +1,4 @@
+import type { LootCatalog } from './dungeon-loot';
 import { questExperience } from './quest-experience';
 import type { Character } from './types';
 
@@ -5,6 +6,11 @@ export interface SheetBoss {
   name: string;
   level?: [number, number];
   rare?: true;
+}
+
+export interface QuestReward {
+  item: number;
+  options?: number;
 }
 
 export interface SheetQuest {
@@ -18,6 +24,8 @@ export interface SheetQuest {
   giver?: string;
   zone?: string;
   after?: { ids: number[]; name: string };
+  rewards?: QuestReward[];
+  unknownReward?: true;
 }
 
 export interface DungeonSheet {
@@ -31,6 +39,8 @@ export interface DungeonCatalog {
   build: string;
   dungeons: Record<string, DungeonSheet>;
   quests: Record<string, SheetQuest>;
+  items: LootCatalog['items'];
+  sets: LootCatalog['sets'];
 }
 
 export interface QuestLead {
@@ -41,6 +51,8 @@ export interface QuestLead {
   zone?: string;
   after?: string;
   fromLevel: number | null;
+  rewards?: QuestReward[];
+  unknownReward?: true;
 }
 
 export interface DungeonQuestReview {
@@ -96,6 +108,8 @@ export function reviewDungeonQuests(
       zone: quest.zone,
       after: follows ? after.name : undefined,
       fromLevel: quest.minLevel > character.level ? quest.minLevel : null,
+      rewards: quest.rewards,
+      unknownReward: quest.unknownReward,
     };
   };
   const active = character.questsInProgress

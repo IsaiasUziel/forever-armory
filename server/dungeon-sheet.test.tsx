@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import data from '../shared/dungeon-catalog.json';
-import { reviewLoot, type LootCatalog } from '../shared/dungeon-loot';
+import {
+  canUse,
+  collectionOf,
+  reviewLoot,
+  type LootCatalog,
+  type LootItem,
+} from '../shared/dungeon-loot';
 import {
   isPartOf,
   reviewDungeonQuests,
@@ -11,6 +17,7 @@ import {
 } from '../shared/dungeon-sheet';
 import lootData from '../shared/loot-catalog.json';
 import { playstylesFor } from '../shared/playstyles';
+import { usefulRewards } from '../shared/quest-rewards';
 import type { Character } from '../shared/types';
 import { DungeonSheet } from '../src/components/DungeonSheet';
 
@@ -28,7 +35,10 @@ const quest = (extra: Partial<SheetQuest> = {}): SheetQuest => ({
 const review = (quests: Record<number, SheetQuest>, character = hero()) =>
   reviewDungeonQuests(
     { id: 'test', name: 'The Test Keep' },
-    { build: '1', dungeons: { test: { bosses: [], quests: Object.keys(quests).map(Number) } }, quests },
+    {
+      build: '1', items: {}, sets: {}, quests,
+      dungeons: { test: { bosses: [], quests: Object.keys(quests).map(Number) } },
+    },
     character,
   );
 const names = (quests: { name: string }[]) => quests.map(({ name }) => name);
@@ -121,7 +131,9 @@ test('the sheet lists facts, quests and what each boss has for the character', (
       <DungeonSheet
         review={reviewLoot(loot, character, style, new Set()).find(({ dungeon }) => dungeon.id === id)!}
         catalog={sheets}
-        sets={loot.sets}
+        loot={loot}
+        style={style}
+        collected={new Set()}
         character={character}
         onOpen={() => undefined}
       />,
@@ -137,4 +149,65 @@ test('the sheet lists facts, quests and what each boss has for the character', (
   const unknown = sheet('hall-of-thanes', hero({ level: 15 }));
   assert.match(unknown, /Durgen Dirgehammer/);
   assert.ok(!unknown.includes('class="sheet-drop'));
+});
+
+const reward = (extra: Partial<LootItem> = {}): LootItem => ({
+  name: 'Reward', quality: 'RARE', itemLevel: 30, requiredLevel: 1, slot: 'Head', type: 'Cloth',
+  icon: 'x.jpg', stats: { intellect: 9 }, details: {}, ...extra,
+});
+const caster = playstylesFor('Shaman').find(({ id }) => id === 'elemental')!;
+
+test('only the rewards that improve the gear are named, with how many can be chosen', () => {
+  const items = {
+    1: reward(),
+    2: reward({ slot: 'Chest', stats: { strength: 9 } }),
+    3: reward({ slot: 'Legs', type: 'Plate' }),
+    4: reward({ slot: 'Feet', requiredLevel: 40 }),
+  };
+  const useful = usefulRewards(
+    { name: 'Quest', rewards: [1, 2, 3].map((item) => ({ item, options: 3 })) },
+    items, hero(), caster,
+  );
+  assert.deepEqual(useful.map(({ drop, options }) => [drop.item, options]), [[1, 3]]);
+  const [given] = usefulRewards({ name: 'Quest', rewards: [{ item: 4 }] }, items, hero(), caster);
+  assert.equal(given.options, undefined);
+  assert.equal(given.drop.fromLevel, 40);
+  assert.deepEqual(usefulRewards({ name: 'Quest' }, items, hero(), caster), []);
+});
+
+test('a reward no better than a collected piece is not worth naming', () => {
+  const items = { 1: reward(), 900: reward({ stats: { intellect: 20 } }) };
+  const quests = { name: 'Quest', rewards: [{ item: 1 }] };
+  const collected = collectionOf(hero(), items, caster, new Set([900]));
+  assert.equal(usefulRewards(quests, items, hero(), caster).length, 1);
+  assert.equal(usefulRewards(quests, items, hero(), caster, collected).length, 0);
+});
+
+test('every reward of the reference can be shown and someone can use it', () => {
+  const classes = ['Warrior', 'Paladin', 'Hunter', 'Rogue', 'Priest', 'Shaman', 'Mage', 'Warlock', 'Druid'];
+  const offered = Object.values(sheets.quests).flatMap(({ rewards = [] }) => rewards);
+  assert.ok(offered.length > 200);
+  for (const { item, options } of offered) {
+    const piece = sheets.items[item];
+    assert.ok(piece, String(item));
+    assert.ok(options === undefined || options > 1, String(item));
+    assert.ok(classes.some((name) => canUse(piece, { class: name, level: 60 })), piece.name);
+    assert.ok(piece.set === undefined || sheets.sets[piece.set], piece.name);
+  }
+  assert.ok(sheets.dungeons['hall-of-thanes'].quests.every((id) => sheets.quests[id].unknownReward));
+});
+
+test('the sheet shows a useful reward under its quest', () => {
+  const html = renderToStaticMarkup(
+    <DungeonSheet
+      review={reviewLoot(loot, hero({ level: 20 }), caster, new Set()).find(({ dungeon }) => dungeon.id === 'the-deadmines')!}
+      catalog={sheets}
+      loot={loot}
+      style={caster}
+      collected={new Set()}
+      character={hero({ level: 20, questsInProgress: [{ id: 166, name: 'The Defias Brotherhood' }] })}
+      onOpen={() => undefined}
+    />,
+  );
+  assert.match(html, /The Defias Brotherhood.*Rewards that improve your gear.*Staff of Westfall.*Choose 1 of 3/);
 });

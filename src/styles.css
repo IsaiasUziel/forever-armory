@@ -3308,9 +3308,20 @@ footer {
 .sheet-boss strong {
   font-weight: 600;
 }
-.sheet-boss ul {
+.sheet-boss ul,
+.sheet-rewards,
+.disclosure .sheet-rewards {
   display: grid;
   gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.sheet-rewards {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+}
+.disclosure .sheet-drop + .sheet-drop {
+  margin-top: 0;
 }
 .sheet-drop {
   position: relative;
