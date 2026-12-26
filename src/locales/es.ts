@@ -365,7 +365,7 @@ export const es: Messages = {
     emptyText:
       'Elige un objetivo y créalo. Queda guardado en este navegador para que marques los pasos mientras juegas.',
     progressTitle: 'Escribiendo tu plan',
-    progressText: (seconds) => `Suele tardar de 10 a 20 segundos · ${seconds} s`,
+    progressText: (seconds) => `Suele tardar de 10 a 25 segundos · ${seconds} s`,
     ready: 'Tu plan está listo.',
     another: 'Plan nuevo',
     steps: 'Tus próximos pasos',
@@ -571,7 +571,7 @@ export const es: Messages = {
     BLIZZARD_UNAVAILABLE: 'Blizzard no pudo responder. Inténtalo más tarde.',
     BLIZZARD_AUTH_FAILED: 'El servidor no pudo autenticarse con Blizzard.',
     BLIZZARD_NOT_CONFIGURED: 'La búsqueda de personajes no está configurada en este servidor.',
-    AI_BUSY: 'Se están escribiendo otros planes. Inténtalo en unos segundos.',
+    AI_BUSY: 'La IA está muy ocupada ahora mismo. Inténtalo en un minuto: este intento no cuenta.',
     AI_NOT_CONFIGURED: 'Los planes con IA no están configurados en este servidor.',
     AI_PAUSED:
       'Los planes nuevos están en pausa por ahora. Vuelve a intentarlo más tarde: este intento no cuenta y tus planes guardados siguen aquí.',

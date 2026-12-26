@@ -14,7 +14,7 @@ bun run dev
 
 Open **http://127.0.0.1:5173**. The app starts empty: it needs a character lookup, which in turn needs Blizzard credentials on the server. Recent lookups are remembered in your browser so you can reload a character with one click.
 
-For live lookup, set `BLIZZARD_CLIENT_ID` and `BLIZZARD_CLIENT_SECRET` in `.env`. Create an application at the [Battle.net developer portal](https://develop.battle.net/access/clients). For live plans, also set `OPENROUTER_API_KEY`; optionally change `OPENROUTER_MODEL`. Restart the app after editing `.env`.
+For live lookup, set `BLIZZARD_CLIENT_ID` and `BLIZZARD_CLIENT_SECRET` in `.env`. Create an application at the [Battle.net developer portal](https://develop.battle.net/access/clients). For live plans, also set `OPENROUTER_API_KEY`; without `OPENROUTER_MODEL` the server uses the free models in `server/ai-models.ts`, one after another, and never falls back to a paid one. Free models allow 50 requests a day per OpenRouter account. Restart the app after editing `.env`.
 
 The most searched list and stored plans need Convex. Without it the armory works the same, with an empty list and plans kept for 30 minutes. To use it, run `bunx convex dev --once`, which creates a dev deployment and writes `CONVEX_DEPLOYMENT` to `.env.local`. Then add `CONVEX_URL` (the deployment's `.convex.cloud` address) and a random `ARMORY_SERVER_SECRET` to `.env.local`, and set the same secret on the deployment with `bunx convex env set ARMORY_SERVER_SECRET <secret>`.
 

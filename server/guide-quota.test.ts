@@ -121,6 +121,7 @@ test('running out of AI credits pauses plans without spending any limit', async 
     [402, 'This request would exceed your available credits given your current in-flight requests.'],
     [402, 'Insufficient credits. Add more using https://openrouter.ai/settings/credits'],
     [403, 'Key limit exceeded (daily limit).'],
+    [429, 'Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day'],
   ] as const;
   let calls = 0;
   await withModel(
@@ -149,6 +150,35 @@ test('running out of AI credits pauses plans without spending any limit', async 
     },
   );
   assert.equal(calls, 25);
+});
+
+test('saturated AI models ask to wait without spending any limit', async () => {
+  let calls = 0;
+  const realTimeout = globalThis.setTimeout;
+  globalThis.setTimeout = ((run: () => void, ms?: number, ...rest: []) =>
+    realTimeout(run, ms === 3000 || ms === 6000 ? 0 : ms, ...rest)) as typeof setTimeout;
+  try {
+    await withModel(
+      () => {
+        calls++;
+        return Response.json({ error: { message: 'Provider returned error', code: 429 } }, { status: 429 });
+      },
+      async () => {
+        const limits = { ...env, GUIDE_DAILY_LIMIT: '2' };
+        const app = createApp(limits, blizzard(async () => character), undefined, storage());
+        await withServer(app, async (base) => {
+          for (let i = 0; i < 6; i++) {
+            const response = await askPlan(base);
+            assert.equal(response.status, 503);
+            assert.equal((await response.json()).code, 'AI_BUSY');
+          }
+        });
+      },
+    );
+  } finally {
+    globalThis.setTimeout = realTimeout;
+  }
+  assert.equal(calls, 18);
 });
 
 test('plan requests count as character lookups', async () => {
