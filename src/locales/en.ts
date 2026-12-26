@@ -36,6 +36,17 @@ export const en = {
     loadingTitle: 'Loading your character',
     loadingText: 'Requesting the profile from Blizzard.',
   },
+  install: {
+    title: 'Keep it at hand while you play',
+    text: 'Install it to open it in its own window, on your phone or on a second screen.',
+    action: 'Install',
+    steps: {
+      ios: 'Tap Share, then add it to your Home Screen.',
+      'mac-safari': 'In the Safari menu, open File and add it to the Dock.',
+    },
+    separate:
+      'The installed app keeps its own data: look up and save your characters again there.',
+  },
   lookup: {
     label: 'Character lookup',
     region: 'Region',

@@ -715,6 +715,38 @@ footer {
   font-size: 13px;
   color: var(--muted);
 }
+.install-card {
+  display: flex;
+  align-items: center;
+  gap: 12px 18px;
+  margin-top: 20px;
+  padding: 16px 20px;
+}
+.install-card > svg {
+  flex: none;
+  color: var(--gold);
+}
+.install-card > div {
+  flex: 1;
+  min-width: 0;
+}
+.install-card h2 {
+  font-size: 20px;
+  margin-bottom: 4px;
+}
+.install-card p {
+  color: var(--soft);
+  font-size: 14px;
+}
+.install-card .install-steps {
+  margin-top: 6px;
+  color: var(--text);
+  font-weight: 600;
+}
+.install-card .muted {
+  color: var(--muted);
+  font-size: 13px;
+}
 .welcome {
   display: grid;
   grid-template-columns: 1.3fr 1fr;
@@ -2957,6 +2989,14 @@ footer {
   }
   .page-heading {
     margin: 12px 0 22px;
+  }
+  .install-card {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    padding: 16px;
+  }
+  .install-card .button {
+    width: 100%;
   }
   .welcome {
     gap: 28px;
