@@ -21,6 +21,7 @@
     "catalog:gear": "bun scripts/generate-gear-catalog.ts",
     "catalog:quests": "bun scripts/generate-quest-catalog.ts",
     "catalog:loot": "bun scripts/generate-loot-catalog.ts",
+    "catalog:dungeons": "bun scripts/generate-dungeon-catalog.ts",
     "catalog:weapons": "bun scripts/generate-weapon-power.ts"
   },
   "dependencies": {

@@ -323,7 +323,7 @@ export function reviewDungeon(
   };
 }
 
-const isWanted = ({ collected, advice }: RatedDrop) => !collected && advice === null;
+export const isWanted = ({ collected, advice }: RatedDrop) => !collected && advice === null;
 
 export const wantedNow = ({ suited }: DungeonReview): RatedDrop[] =>
   suited.filter((drop) => drop.fromLevel === null && isWanted(drop));

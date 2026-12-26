@@ -14,14 +14,14 @@ import {
   type Dungeon,
   type DungeonReview,
 } from './dungeon-loot';
+import { isPartOf, placeKey } from './dungeon-sheet';
 import { reviewLevelingGear, type RatedPiece } from './gear-catalog';
 import { emptySlotArt } from './game-art';
 import {
   bestDrops,
   dressCollected,
-  dungeonWithLoot,
+  dungeonNamed,
   lootItem,
-  placeKey,
   rankedLoot,
 } from './loot-reference';
 import { plannedPlaystyle, type Playstyle } from './playstyles';
@@ -72,6 +72,9 @@ const LISTED_DROPS = 4;
 const LISTED_QUEST_DROPS = 3;
 const LEAST_LOOT_SLOTS = 2;
 const SPELL_TOPIC = /spell|abilit|\brank|t[oó]tem|trainer|hechizo|habilidad|\brango|entrenador|instructor/i;
+const TRAINER_TOPIC = /trainer|entrenador|instructor/i;
+const OTHER_TRAINER_TOPIC =
+  /\b(weapon|riding|mounts?\b|pets?\b|profession|alchem|blacksmith|cook|enchant|engineer|first aid|fish|herbal|leatherwork|mining|skinning|tailor|armas?\b|montar|montura|mascota|profesi|oficio|alquimi|herrer|cocin|encant|ingenier|primeros auxilios|pesca|herborist|bot[aá]nic|peleter|miner|desuello|desoll|sastrer)/i;
 const REPLACE_GEAR_TOPIC =
   /(upgrade|improve|replace|mejor|reemplaz|cambi).*(gear|piece|slot|equip|pieza|espacio)/i;
 const NEW_GEAR_TOPIC =
@@ -390,8 +393,9 @@ function trainingStep(
   return [{
     id: 'training',
     covers: ({ title, category }) =>
-      category === 'training' &&
-      SPELL_TOPIC.test(title) &&
+      (category === 'training'
+        ? SPELL_TOPIC.test(title)
+        : TRAINER_TOPIC.test(title) && !OTHER_TRAINER_TOPIC.test(title)) &&
       !professions.some((name) => title.toLowerCase().includes(name)),
     settles: null,
     action: action({
@@ -517,7 +521,7 @@ function dungeonSteps(
     ? rankedLoot(character, style, collected).filter((review) => improvedSlots(review).length > 0)
     : [];
   const there = quests
-    ? reviews.find(({ dungeon }) => placeKey(dungeon.name).includes(placeKey(quests.name)))
+    ? reviews.find(({ dungeon }) => isPartOf(dungeon.name, quests.name))
     : undefined;
   const [best] = reviews.filter(
     (review) =>
@@ -542,7 +546,7 @@ function dungeonSteps(
                   group: lootGroup(there, style, character, language, LISTED_QUEST_DROPS),
                 }
               : undefined,
-            there?.dungeon ?? dungeonWithLoot(quests.name),
+            there?.dungeon ?? dungeonNamed(quests.name),
           ),
         ]
       : [],

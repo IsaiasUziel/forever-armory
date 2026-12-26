@@ -89,6 +89,8 @@ GitHub Actions runs the type check, the tests and the build on every pull reques
 
 `bun run catalog:loot` regenerates `shared/loot-catalog.json` from the WCLBox dungeon pages and item API, plus the item sets of the game client and the weapon damage and spell power of wowsims/forever.
 
+`bun run catalog:dungeons` regenerates `shared/dungeon-catalog.json`: the bosses, entrance and quests of each dungeon sheet, from the WCLBox dungeon pages plus the encounter names of the game client. Run it after the loot and quest catalogs, because it reads both.
+
 `bun run catalog:weapons` regenerates `shared/weapon-power.json`: the spell damage and healing of caster weapons, which Forever trades for weapon damage and Blizzard's API leaves out.
 
 The production server serves `dist/` and the API at **http://127.0.0.1:3001**. Both servers bind to loopback. If changing `PORT`, also update the development proxy target in `vite.config.ts`.

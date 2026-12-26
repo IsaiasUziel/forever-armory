@@ -41,7 +41,8 @@ import { likelyPlaystyle, playstylesFor, type Playstyle } from '../../shared/pla
 import type { Character, EquipmentItem } from '../../shared/types';
 import { useI18n } from '../i18n';
 import { readCollected, readPlaystyle, writeCollected, writePlaystyle } from '../lib/storage';
-import { useLootCatalog } from '../lib/use-loot-catalog';
+import { useDungeonData } from '../lib/use-dungeon-data';
+import { DungeonSheet } from './DungeonSheet';
 import { ItemDialog } from './ItemDialog';
 import { useItemTooltip } from './ItemTooltip';
 import { NAVIGATE_EVENT } from './Link';
@@ -433,7 +434,8 @@ export function DungeonsTab({
   active: boolean;
 }) {
   const { t, lang } = useI18n();
-  const { catalog, failed, retry } = useLootCatalog(active);
+  const { data, failed, retry } = useDungeonData(active);
+  const catalog = data?.loot;
   const heading = useRef<HTMLHeadingElement>(null);
   const styles = playstylesFor(character.class);
   const [styleId, setStyleId] = useState(() => readPlaystyle(character));
@@ -457,7 +459,7 @@ export function DungeonsTab({
         </button>
       </section>
     );
-  if (!catalog || !style || !ranked.length)
+  if (!data || !catalog || !style || !ranked.length)
     return (
       <section className="panel padded" role="status">
         <p className="muted">
@@ -566,22 +568,27 @@ export function DungeonsTab({
             ))}
           </div>
         )}
-        <div aria-live="polite">
-          <h3 className="group-title loot-title">{t.dungeons.suited(dungeon.name)}</h3>
-          {!dungeon.drops.length ? (
-            <p className="notice">{t.dungeons.noData}</p>
-          ) : suited.length ? (
-            <>
-              <p className="muted">
-                {suited.length > 1 && `${t.dungeons.order} `}
-                {t.dungeons.outlook.scope}
-              </p>
-              <LootList drops={suited} />
-            </>
-          ) : (
-            <p className="muted">{t.dungeons.noneSuited}</p>
-          )}
-        </div>
+        <DungeonSheet
+          review={review}
+          catalog={data.sheets}
+          sets={catalog.sets}
+          character={character}
+          onOpen={setOpened}
+        />
+        <h3 className="group-title loot-title">{t.dungeons.suited(dungeon.name)}</h3>
+        {!dungeon.drops.length ? (
+          <p className="notice">{t.dungeons.noData}</p>
+        ) : suited.length ? (
+          <>
+            <p className="muted">
+              {suited.length > 1 && `${t.dungeons.order} `}
+              {t.dungeons.outlook.scope}
+            </p>
+            <LootList drops={suited} />
+          </>
+        ) : (
+          <p className="muted">{t.dungeons.noneSuited}</p>
+        )}
         <EmptySlotSources slots={missing} reviews={ranked} onPick={openDungeon} />
         {others.length > 0 && (
           <details className="disclosure loot-others" key={dungeon.id}>
