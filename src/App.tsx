@@ -28,6 +28,7 @@ import type { AppStatus, Character, Language, TopSearch } from '../shared/types'
 import { CharacterTab } from './components/CharacterTab';
 import { DungeonsTab } from './components/DungeonsTab';
 import { GuideTab } from './components/GuideTab';
+import { InstallApp } from './components/InstallApp';
 import { Link, navigate, NAVIGATE_EVENT } from './components/Link';
 import { LookupForm, type LookupTarget } from './components/LookupForm';
 import { MyCharacters } from './components/MyCharacters';
@@ -437,6 +438,7 @@ export default function App() {
             </section>
             {myCharacters}
             {lookupForm(false)}
+            <InstallApp />
             {searching ? <Loading /> : <Welcome />}
           </>
         ) : (

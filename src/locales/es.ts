@@ -34,6 +34,17 @@ export const es: Messages = {
     loadingTitle: 'Cargando tu personaje',
     loadingText: 'Pidiendo el perfil a Blizzard.',
   },
+  install: {
+    title: 'Tenla a mano mientras juegas',
+    text: 'Instálala para abrirla en su propia ventana, en el móvil o en una segunda pantalla.',
+    action: 'Instalar',
+    steps: {
+      ios: 'Toca Compartir y añádela a la pantalla de inicio.',
+      'mac-safari': 'En el menú de Safari, abre Archivo y añádela al Dock.',
+    },
+    separate:
+      'La app instalada guarda sus propios datos: tendrás que buscar y guardar allí tus personajes.',
+  },
   lookup: {
     label: 'Buscar personaje',
     region: 'Región',
