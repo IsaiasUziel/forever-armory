@@ -1,17 +1,16 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { need, openItemReader, SITE, TABLES } from './item-reader';
 import {
   isPartOf,
   type DungeonSheet,
+  type QuestReward,
   type SheetBoss,
   type SheetQuest,
 } from '../shared/dungeon-sheet';
 import loot from '../shared/loot-catalog.json';
 import questCatalog from '../shared/quest-catalog.json';
 
-const SITE = 'https://wowforever.wclbox.com';
-const TABLES = 'https://wago.tools/db2';
-const REQUEST_GAP_MS = 125;
 const LEVEL_CAP = 60;
 const LEVELS_ABOVE_DUNGEON = 5;
 const DUNGEON_INSTANCE = '1';
@@ -42,22 +41,18 @@ interface SiteQuest {
   l: number | null;
   m: number | null;
   x: number | null;
+  money: number | null;
   side: string;
   class: string | null;
   start?: { n?: string; z?: string } | null;
+  choose: { i: number }[];
+  get: { i: number }[];
   chain?: { steps: { i: number; n: string }[][]; here: number } | null;
 }
 
-async function read<T>(url: string): Promise<T> {
-  await Bun.sleep(REQUEST_GAP_MS);
-  const response = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
-  if (!response.ok) throw new Error(`${url} -> HTTP ${response.status}`);
-  return (await response.json()) as T;
-}
-
-const { release } = await read<{ release: string }>(`${SITE}/site-version.json`);
+const { release } = await need<{ release: string }>(`${SITE}/site-version.json`);
 const data = `${SITE}/_shuju/${release}/en`;
-const { foreverBuild: build } = await read<{ foreverBuild: string }>(`${data}/meta.json`);
+const { foreverBuild: build } = await need<{ foreverBuild: string }>(`${data}/meta.json`);
 
 async function readTable(name: string): Promise<Record<string, string>[]> {
   const response = await fetch(`${TABLES}/${name}/csv?version=${build}`);
@@ -131,7 +126,7 @@ function readChain({ chain }: SiteQuest): Pick<SheetQuest, 'after'> {
 
 const dungeons: Record<string, DungeonSheet> = {};
 for (const { id, name, levels } of loot.dungeons) {
-  const { qianzhi, bosses = [], detail } = await read<SiteDungeon>(`${data}/dungeons/${id}.json`);
+  const { qianzhi, bosses = [], detail } = await need<SiteDungeon>(`${data}/dungeons/${id}.json`);
   const linked = [...JSON.stringify(detail ?? {}).matchAll(/"id":"quest-(\d+)"/g)];
   const place = PLACES[id] ?? qianzhi?.where;
   dungeons[id] = {
@@ -156,9 +151,25 @@ for (const [quest, { place, group }] of Object.entries(
     if (isPartOf(name, place)) dungeons[id].quests.push(Number(quest));
 }
 
+const { items, keep, readSets, unread } = await openItemReader();
+
+async function readRewards({
+  choose, get, x: experience, money,
+}: SiteQuest): Promise<Pick<SheetQuest, 'rewards' | 'unknownReward'>> {
+  if (!experience && !money && !choose.length && !get.length) return { unknownReward: true };
+  const options = choose.length > 1 ? { options: choose.length } : {};
+  const offered: QuestReward[] = [
+    ...get.map(({ i: item }) => ({ item })),
+    ...choose.map(({ i: item }) => ({ item, ...options })),
+  ];
+  const rewards: QuestReward[] = [];
+  for (const reward of offered) if (await keep(reward.item)) rewards.push(reward);
+  return rewards.length ? { rewards } : {};
+}
+
 const quests: Record<string, SheetQuest> = {};
 for (const id of new Set(Object.values(dungeons).flatMap((sheet) => sheet.quests))) {
-  const quest = await read<SiteQuest>(`${data}/renwu/q/${id}.json`);
+  const quest = await need<SiteQuest>(`${data}/renwu/q/${id}.json`);
   if (!quest.l || quest.l > LEVEL_CAP) {
     for (const sheet of Object.values(dungeons))
       sheet.quests = sheet.quests.filter((entry) => entry !== id);
@@ -174,6 +185,7 @@ for (const id of new Set(Object.values(dungeons).flatMap((sheet) => sheet.quests
     ...(quest.start?.n ? { giver: quest.start.n } : {}),
     ...(quest.start?.z ? { zone: quest.start.z } : {}),
     ...readChain(quest),
+    ...(await readRewards(quest)),
   };
 }
 
@@ -181,13 +193,17 @@ const target = join(import.meta.dir, '..', 'shared', 'dungeon-catalog.json');
 await writeFile(
   target,
   `${JSON.stringify({
-    source: 'WCLBox WoW Forever Database; encounter names from the game client on Wago Tools',
+    source:
+      'WCLBox WoW Forever Database; encounter names from the game client on Wago Tools; weapon damage and spell power from wowsims/forever (MIT)',
     build,
     generatedAt: new Date().toISOString(),
     dungeons,
     quests,
+    items,
+    sets: await readSets(build),
   })}\n`,
 );
 console.log(
-  `Wrote ${target} (Forever ${build}): ${Object.keys(dungeons).length} dungeons, ${Object.keys(quests).length} quests`,
+  `Wrote ${target} (Forever ${build}): ${Object.keys(dungeons).length} dungeons, ${Object.keys(quests).length} quests, ${Object.keys(items).length} rewards`,
 );
+if (unread.size) console.warn(`Tooltip lines left out:\n${[...unread].join('\n')}`);

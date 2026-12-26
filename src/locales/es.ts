@@ -278,6 +278,13 @@ export const es: Messages = {
       ready: (count) => `Ya puedes recogerlas (${count})`,
       later: (count) => (count === 1 ? '1 misión para más adelante' : `${count} misiones para más adelante`),
       total: (xp) => `Suman unos ${xp} XP a tu nivel.`,
+      reward: 'Recompensa',
+      rewards: 'Recompensas que mejoran tu equipo',
+      unknownRewards: (count) =>
+        count === 1
+          ? 'Todavía no se conocen la experiencia ni las recompensas de 1 misión.'
+          : `Todavía no se conocen la experiencia ni las recompensas de ${count} misiones.`,
+      choice: (options) => `Eliges 1 de ${options}`,
       noQuests: 'No conocemos misiones de aquí que te falten.',
       starts: (place) => `Empieza con ${place}`,
       noStart: 'No sabemos dónde empieza',
@@ -296,7 +303,7 @@ export const es: Messages = {
         city: 'La entrada está dentro de una ciudad de la facción contraria.',
         zone: 'La entrada está en una zona de la facción contraria, así que viaja con tu grupo.',
       },
-      note: 'Las misiones y los jefes vienen de la referencia comunitaria WCLBox y del cliente del juego, y pueden cambiar en la partida.',
+      note: 'Las misiones, sus recompensas y los jefes vienen de la referencia comunitaria WCLBox y del cliente del juego, y pueden cambiar en la partida. Solo se muestran las recompensas que mejoran tu equipo.',
     },
     noneSuited: 'Nada de aquí mejora con claridad lo que llevas para este estilo.',
     noData: 'Todavía no se conoce el botín de esta mazmorra.',

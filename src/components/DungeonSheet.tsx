@@ -1,9 +1,11 @@
 import { useMemo } from 'react';
 import { ChevronDown, MapPin } from 'lucide-react';
 import {
+  collectionOf,
   enemyLand,
   isWanted,
   type DungeonReview,
+  type LootCatalog,
   type LootSet,
   type RatedDrop,
 } from '../../shared/dungeon-loot';
@@ -14,6 +16,8 @@ import {
   type SheetBoss,
 } from '../../shared/dungeon-sheet';
 import { lootEquipment } from '../../shared/loot-equipment';
+import type { Playstyle } from '../../shared/playstyles';
+import { usefulRewards, type UsefulReward } from '../../shared/quest-rewards';
 import type { Character, EquipmentItem } from '../../shared/types';
 import { useI18n } from '../i18n';
 import { useItemTooltip } from './ItemTooltip';
@@ -24,7 +28,21 @@ interface ItemContext {
   onOpen: (item: EquipmentItem) => void;
 }
 
-function BossDrop({ drop, character, sets, onOpen }: ItemContext & { drop: RatedDrop }) {
+interface QuestWithRewards extends QuestLead {
+  useful: UsefulReward[];
+}
+
+const usefulFirst = (a: QuestWithRewards, b: QuestWithRewards) =>
+  Number(!a.useful.length) - Number(!b.useful.length);
+
+function Piece({
+  drop,
+  character,
+  sets,
+  onOpen,
+  isReward = false,
+  options,
+}: ItemContext & { drop: RatedDrop; isReward?: boolean; options?: number }) {
   const { t } = useI18n();
   const item = useMemo(() => lootEquipment(drop, sets, character), [drop, sets, character]);
   const { anchor, triggerProps, tooltip } = useItemTooltip(item, 'right', onOpen);
@@ -45,8 +63,10 @@ function BossDrop({ drop, character, sets, onOpen }: ItemContext & { drop: Rated
           {item.name}
         </button>
         <small>
+          {isReward && `${t.dungeons.sheet.reward} · `}
           {t.slots[drop.slot]}
           {drop.fromLevel !== null && ` · ${t.dungeons.fromLevel(drop.fromLevel)}`}
+          {options !== undefined && ` · ${t.dungeons.sheet.choice(options)}`}
         </small>
       </span>
       {tooltip}
@@ -72,7 +92,7 @@ function Boss({
       {drops.length ? (
         <ul>
           {drops.map((drop) => (
-            <BossDrop key={drop.item} drop={drop} {...items} />
+            <Piece key={drop.item} drop={drop} {...items} />
           ))}
         </ul>
       ) : (
@@ -82,9 +102,13 @@ function Boss({
   );
 }
 
-function Quest({ quest, active = false }: { quest: QuestLead; active?: boolean }) {
+function Quest({
+  quest,
+  active = false,
+  ...items
+}: ItemContext & { quest: QuestWithRewards; active?: boolean }) {
   const { t, lang } = useI18n();
-  const { name, experience, giver, zone, after, fromLevel } = quest;
+  const { name, experience, giver, zone, after, fromLevel, useful } = quest;
   const start = [giver, zone].filter(Boolean).join(', ');
   const details = active
     ? []
@@ -101,15 +125,25 @@ function Quest({ quest, active = false }: { quest: QuestLead; active?: boolean }
         <span className="quest-reward">{t.quests.xp(experience.toLocaleString(lang))}</span>
       )}
       {details.length > 0 && <p className="sheet-detail">{details.join(' · ')}</p>}
+      {useful.length > 0 && (
+        <ul className="sheet-rewards" aria-label={t.dungeons.sheet.rewards}>
+          {useful.map(({ drop, options }) => (
+            <Piece key={drop.item} drop={drop} isReward options={options} {...items} />
+          ))}
+        </ul>
+      )}
     </li>
   );
 }
 
-function QuestList({ quests, active }: { quests: QuestLead[]; active?: boolean }) {
+function QuestList({
+  quests,
+  ...props
+}: ItemContext & { quests: QuestWithRewards[]; active?: boolean }) {
   return (
     <ul className="sheet-quests">
       {quests.map((quest) => (
-        <Quest key={quest.id} quest={quest} active={active} />
+        <Quest key={quest.id} quest={quest} {...props} />
       ))}
     </ul>
   );
@@ -118,16 +152,43 @@ function QuestList({ quests, active }: { quests: QuestLead[]; active?: boolean }
 export function DungeonSheet({
   review: { dungeon, suited },
   catalog,
-  ...items
-}: ItemContext & { review: DungeonReview; catalog: DungeonCatalog }) {
+  loot,
+  style,
+  collected,
+  character,
+  onOpen,
+}: Pick<ItemContext, 'character' | 'onOpen'> & {
+  review: DungeonReview;
+  catalog: DungeonCatalog;
+  loot: LootCatalog;
+  style: Playstyle;
+  collected: ReadonlySet<number>;
+}) {
   const { t, lang } = useI18n();
-  const { character } = items;
-  const quests = useMemo(
-    () => reviewDungeonQuests(dungeon, catalog, character),
-    [dungeon, catalog, character],
-  );
+  const quests = useMemo(() => {
+    const review = reviewDungeonQuests(dungeon, catalog, character);
+    const collection = collectionOf(character, loot.items, style, collected);
+    const withRewards = (leads: QuestLead[]) =>
+      leads
+        .map((lead): QuestWithRewards => ({
+          ...lead,
+          useful: usefulRewards(lead, catalog.items, character, style, collection),
+        }))
+        .sort(usefulFirst);
+    return {
+      ...review,
+      active: withRewards(review.active),
+      ready: withRewards(review.ready),
+      later: withRewards(review.later),
+    };
+  }, [dungeon, catalog, character, loot, style, collected]);
+  const drops = { character, onOpen, sets: loot.sets };
+  const rewards = { character, onOpen, sets: catalog.sets };
   const { place, entryLevel, bosses } = catalog.dungeons[dungeon.id];
   const { active, ready, later, experience } = quests;
+  const unknownRewards = [...active, ...ready, ...later].filter(
+    ({ unknownReward }) => unknownReward,
+  ).length;
   const wanted = suited.filter(isWanted);
   const dropsOf = (boss: string | null) => wanted.filter((drop) => drop.boss === boss);
   const common = dropsOf(null);
@@ -171,7 +232,7 @@ export function DungeonSheet({
           {active.length > 0 && (
             <>
               <h5>{t.dungeons.sheet.active(active.length)}</h5>
-              <QuestList quests={active} active />
+              <QuestList quests={active} active {...rewards} />
               {active.length > 1 && experience > 0 && (
                 <p className="sheet-detail">
                   {t.dungeons.sheet.total(experience.toLocaleString(lang))}
@@ -182,7 +243,7 @@ export function DungeonSheet({
           {ready.length > 0 && (
             <>
               <h5>{t.dungeons.sheet.ready(ready.length)}</h5>
-              <QuestList quests={ready} />
+              <QuestList quests={ready} {...rewards} />
             </>
           )}
           {later.length > 0 && (
@@ -191,8 +252,11 @@ export function DungeonSheet({
                 {t.dungeons.sheet.later(later.length)}{' '}
                 <ChevronDown size={15} aria-hidden="true" />
               </summary>
-              <QuestList quests={later} />
+              <QuestList quests={later} {...rewards} />
             </details>
+          )}
+          {unknownRewards > 0 && (
+            <p className="hint">{t.dungeons.sheet.unknownRewards(unknownRewards)}</p>
           )}
           {!quests.historyKnown && <p className="hint">{t.dungeons.sheet.noHistory}</p>}
           {quests.sharedWithWings && <p className="hint">{t.dungeons.sheet.wings}</p>}
@@ -208,10 +272,10 @@ export function DungeonSheet({
                 boss={boss}
                 drops={dropsOf(boss.name)}
                 status={lootStatus(boss.name)}
-                {...items}
+                {...drops}
               />
             ))}
-            {common.length > 0 && <Boss boss={null} drops={common} {...items} />}
+            {common.length > 0 && <Boss boss={null} drops={common} {...drops} />}
           </ul>
         </section>
       </div>

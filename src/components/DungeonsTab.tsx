@@ -571,7 +571,9 @@ export function DungeonsTab({
         <DungeonSheet
           review={review}
           catalog={data.sheets}
-          sets={catalog.sets}
+          loot={catalog}
+          style={style}
+          collected={collected}
           character={character}
           onOpen={setOpened}
         />

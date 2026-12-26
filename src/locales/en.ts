@@ -266,6 +266,13 @@ export const en = {
       ready: (count: number) => `Ready to pick up (${count})`,
       later: (count: number) => (count === 1 ? '1 quest for later' : `${count} quests for later`),
       total: (xp: string) => `They add up to about ${xp} XP at your level.`,
+      reward: 'Reward',
+      rewards: 'Rewards that improve your gear',
+      unknownRewards: (count: number) =>
+        count === 1
+          ? 'The experience and rewards of 1 quest are not known yet.'
+          : `The experience and rewards of ${count} quests are not known yet.`,
+      choice: (options: number) => `Choose 1 of ${options}`,
       noQuests: 'We know of no quests here that you still have to do.',
       starts: (place: string) => `Starts with ${place}`,
       noStart: 'We do not know where it starts',
@@ -284,7 +291,7 @@ export const en = {
         city: 'The entrance is inside a city of the opposing faction.',
         zone: 'The entrance is in a zone of the opposing faction, so travel with your group.',
       },
-      note: 'Quests and bosses come from the WCLBox community reference and the game client, and can differ from the game.',
+      note: 'Quests, rewards and bosses come from the WCLBox community reference and the game client, and can differ from the game. Only the rewards that improve your gear are shown.',
     },
     noneSuited: 'Nothing here clearly improves what you wear for this playstyle.',
     noData: 'The loot of this dungeon is not known yet.',
