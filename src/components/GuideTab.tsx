@@ -182,7 +182,7 @@ export function GuideTab({
             language: lang,
           }),
         },
-        60000,
+        100000,
       );
       onPlan(
         carryChoices(plan, {
@@ -216,7 +216,7 @@ export function GuideTab({
 
   const wait = formatWait((blockedUntil - now) / 1000);
   const limited = error instanceof ApiError && error.code === 'RATE_LIMITED';
-  const paused = error instanceof ApiError && error.code === 'AI_PAUSED';
+  const paused = error instanceof ApiError && ['AI_PAUSED', 'AI_BUSY'].includes(error.code);
   const buildButton = (
     <button
       className="button primary plan-button"

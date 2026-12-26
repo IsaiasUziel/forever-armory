@@ -75,7 +75,7 @@ const SPELL_TOPIC = /spell|abilit|\brank|t[oó]tem|trainer|hechizo|habilidad|\br
 const REPLACE_GEAR_TOPIC =
   /(upgrade|improve|replace|mejor|reemplaz|cambi).*(gear|piece|slot|equip|pieza|espacio)/i;
 const NEW_GEAR_TOPIC =
-  /(upgrade|improve|replace|update|mejor|reemplaz|cambi|actualiz).*(gear|armor|piece|slot|equip|pieza|espacio|armadura)|craft|fabric|\bcrea/i;
+  /(upgrade|improve|replace|update|mejor|reemplaz|cambi|actualiz).*(gear|armor|piece|slot|equip|pieza|espacio|armadura)|craft|fabric|\bcrea|^(upgrade|improve|replace|compare|mejora|reemplaza|compara|cambia)\b/i;
 const DUNGEON_TOPIC = /dungeon|mazmorra|calabozo/i;
 const LOOT_TOPIC = /gear|loot|upgrade|drop|equip|bot[ií]n|mejor|pieza/i;
 const COLLECTED_TOPIC =
@@ -478,7 +478,8 @@ function lootStep(
     id: 'dungeon-loot',
     covers: ({ title, category }) =>
       aboutDungeonLoot(title) ||
-      (category === 'gear' && title.toLowerCase().includes(placeKey(name))),
+      (title.toLowerCase().includes(placeKey(name)) &&
+        (category === 'gear' || LOOT_TOPIC.test(title))),
     settles: null,
     action: action({
       title: t.lootTitle(name, count),

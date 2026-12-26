@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { ZodType } from 'zod';
 import { BlizzardClient } from './blizzard';
+import { DEFAULT_MODEL } from './ai-models';
 import { AppError } from './errors';
 import { GuideService, generateGuide } from './guide';
 import { linkPreview, parseCharacterPath, wantsLinkPreview } from './link-preview';
@@ -74,7 +75,7 @@ export function createApp(
   persistence: Persistence | undefined = convexPersistence(env),
 ) {
   const app = express();
-  const model = env.OPENROUTER_MODEL || 'openai/gpt-4.1-mini';
+  const model = env.OPENROUTER_MODEL || DEFAULT_MODEL;
   const limiter = new RateLimiter(store);
   const guides = persistence
     ? new GuideService(
@@ -334,7 +335,7 @@ export function createApp(
         res.json(guide);
       } catch (error) {
         await Promise.all(spent.map((rule) => limiter.refund(rule, visitor)));
-        if (called && error instanceof AppError && error.code === 'AI_PAUSED')
+        if (called && error instanceof AppError && ['AI_PAUSED', 'AI_BUSY'].includes(error.code))
           await Promise.all([
             limiter.refund(guideCallsLimit, visitor),
             limiter.refund(guideDailyLimit, 'all'),

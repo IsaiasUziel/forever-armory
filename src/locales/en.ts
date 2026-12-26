@@ -351,7 +351,7 @@ export const en = {
     emptyText:
       'Pick a goal and build it. Your plan stays saved in this browser so you can tick off steps as you play.',
     progressTitle: 'Writing your plan',
-    progressText: (seconds: number) => `Usually 10 to 20 seconds · ${seconds} s`,
+    progressText: (seconds: number) => `Usually 10 to 25 seconds · ${seconds} s`,
     ready: 'Your plan is ready.',
     another: 'New plan',
     steps: 'Your next steps',
@@ -493,7 +493,7 @@ export const en = {
     BLIZZARD_UNAVAILABLE: 'Blizzard could not answer. Try again later.',
     BLIZZARD_AUTH_FAILED: 'The server could not sign in to Blizzard.',
     BLIZZARD_NOT_CONFIGURED: 'Character lookup is not configured on this server.',
-    AI_BUSY: 'Other plans are being written right now. Try again in a few seconds.',
+    AI_BUSY: 'The AI is very busy right now. Try again in a minute: this attempt does not count.',
     AI_NOT_CONFIGURED: 'AI plans are not configured on this server.',
     AI_PAUSED:
       'New plans are paused for now. Try again later: this attempt does not count, and your saved plans are still here.',

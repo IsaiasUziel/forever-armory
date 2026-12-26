@@ -15,7 +15,7 @@ test('API validates inputs and discloses missing credentials', async () => {
     assert.deepEqual(await status.json(), {
       blizzardConfigured: false,
       aiConfigured: false,
-      model: 'openai/gpt-4.1-mini',
+      model: 'particle-ai/particle-1:free',
     });
     assert.equal(
       (await fetch(`${base}/api/character?region=evil&name=Bob&surname=Smith`))

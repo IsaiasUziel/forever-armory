@@ -59,7 +59,7 @@ test('a plan that needs no corrections counts none', () => {
 const modelAnswer = (content: object = answer) => {
   const chunk = (delta: object, finish: string | null) =>
     `data: ${JSON.stringify({
-      id: 'x', object: 'chat.completion.chunk', created: 1, model: 'm',
+      id: 'x', object: 'chat.completion.chunk', created: 1, model: 'nvidia/nemotron-3.5-super-vl:free',
       choices: [{ index: 0, delta, finish_reason: finish }],
     })}\n\n`;
   return new Response(
@@ -115,7 +115,7 @@ test('a delivered plan is recorded without anything about the player', async () 
   const response = await askPlan(() => modelAnswer(), async (record) => void records.push(record));
   assert.equal(response.status, 200);
   assert.deepEqual(records, [
-    { model: 'openai/gpt-4.1-mini', goal: 'raids', maxLevel: true, counters: expected },
+    { model: 'nvidia/nemotron-3.5-super-vl:free', goal: 'raids', maxLevel: true, counters: expected },
   ]);
   assert.ok(!(await response.text()).includes('stepsSkipped'));
 });

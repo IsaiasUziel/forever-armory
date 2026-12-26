@@ -683,3 +683,17 @@ test('a plan saved before the lists existed still shows its text', () => {
   const { groups: _groups, note: _note, links: _links, ...saved } = step(leveler(), 'dungeon-quests')!;
   assert.match(checklist([saved], leveler()), /The Defias Brotherhood gives about 6,200 experience/);
 });
+
+test('advice that repeats a gear step in other words is dropped', () => {
+  const character = leveler({
+    questsInProgress: [], equipment: without('SHOULDER', 'WAIST', 'CHEST', 'LEGS', 'WRIST'),
+  });
+  const steps = computedSteps(character, 'leveling', 'en');
+  const covered = (title: string, category: GuideAction['category']) =>
+    steps.some(({ covers }) => covers({ title, category }));
+  assert.ok(covered('Run Shadowfang Keep for gear', 'route'));
+  assert.ok(covered('Mejora anillo, pecho y cuello comparando atributos', 'gear'));
+  assert.ok(covered('Compare and swap your Light Leather Pants', 'gear'));
+  assert.ok(!covered('Turn in your letter near Shadowfang Keep', 'route'));
+  assert.ok(!covered('Mejora tu Cooking con lo que recoges', 'route'));
+});
