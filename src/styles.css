@@ -3217,6 +3217,115 @@ footer {
   border-color: var(--gold);
   color: #f1dcb6;
 }
+.sheet {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line-strong);
+}
+.sheet h3 {
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.sheet h5 {
+  margin: 14px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gold);
+}
+.sheet .group-title {
+  margin-bottom: 4px;
+}
+.sheet .notice {
+  margin-top: 12px;
+}
+.sheet-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin-top: 4px;
+  color: var(--soft);
+  font-size: 14px;
+}
+.sheet-facts svg {
+  color: var(--gold);
+  vertical-align: -2px;
+}
+.sheet-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px 40px;
+  margin-top: 20px;
+}
+.sheet-detail,
+.sheet small {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.sheet-quests + .sheet-detail {
+  margin-top: 8px;
+}
+.sheet-quests,
+.disclosure .sheet-quests {
+  padding: 0;
+  list-style: none;
+}
+.sheet .disclosure {
+  margin-top: 14px;
+}
+.sheet-quest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+}
+.disclosure .sheet-quest + .sheet-quest {
+  margin-top: 0;
+}
+.sheet-quest .sheet-detail {
+  grid-column: 1 / -1;
+}
+.sheet-boss {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 40px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.sheet-boss > p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+}
+.sheet-boss strong {
+  font-weight: 600;
+}
+.sheet-boss ul {
+  display: grid;
+  gap: 8px;
+}
+.sheet-drop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.35;
+}
+.sheet-drop .item-icon {
+  width: 32px;
+  height: 32px;
+}
+.sheet-drop small {
+  display: block;
+}
 .panel .loot-title {
   margin: 28px 0 0;
 }
@@ -3423,6 +3532,8 @@ footer {
   }
 }
 @media (max-width: 640px) {
+  .sheet-boss:has(ul),
+  .sheet-columns,
   .loot-controls,
   .loot-row {
     grid-template-columns: minmax(0, 1fr);

@@ -684,6 +684,26 @@ test('a plan saved before the lists existed still shows its text', () => {
   assert.match(checklist([saved], leveler()), /The Defias Brotherhood gives about 6,200 experience/);
 });
 
+test('advice about the class trainer is dropped in any category', () => {
+  const steps = computedSteps(leveler(), 'leveling', 'es');
+  const covered = (title: string) =>
+    steps.some(({ covers }) => covers({ title, category: 'route' }));
+  assert.ok(covered('Confirma el instructor de Hunter en Forever'));
+  assert.ok(covered('Find your class trainer in Ironforge'));
+  assert.ok(!covered('Visita al instructor de Leatherworking'));
+  assert.ok(!covered('Aprende otra arma con el instructor de armas'));
+  assert.ok(!covered('Ahorra para el instructor de monta y montura'));
+  assert.ok(!covered('Learn First Aid from a trainer'));
+});
+
+test('a quest step links its dungeon when only its bosses and quests are known', () => {
+  const character = leveler({
+    level: 42,
+    questsInProgress: [{ id: 0, name: 'Eye', area: "Krol'dok Stronghold", experience: 900 }],
+  });
+  assert.equal(step(character, 'dungeon-quests')!.links![1].dungeon?.id, 'kroldok-stronghold');
+});
+
 test('advice that repeats a gear step in other words is dropped', () => {
   const character = leveler({
     questsInProgress: [], equipment: without('SHOULDER', 'WAIST', 'CHEST', 'LEGS', 'WRIST'),
