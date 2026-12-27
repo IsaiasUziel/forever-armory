@@ -16,6 +16,7 @@ import {
 } from './schemas';
 import { modelOptionsFor, modelsAreSaturated, whenModelsAreFree } from './ai-models';
 import { AppError } from './errors';
+import { afterChosenZone, repeatsStep } from './plan-review';
 import { professionFacts } from './profession-claims';
 import type { SharedStore } from './rate-limit';
 import { withQuestReference } from '../shared/quest-catalog';
@@ -68,7 +69,7 @@ export const guidePromptFor = (language: Language, level = 0) =>
   ].join('\n');
 
 type GuideSubject = Pick<Character, 'class' | 'race' | 'faction'> &
-  Partial<Pick<Character, 'level' | 'professions'>>;
+  Partial<Pick<Character, 'level' | 'professions' | 'questsInProgress'>>;
 
 const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 };
 
@@ -89,6 +90,8 @@ function withComputedSteps(
   written: GuideAction[],
   steps: ComputedStep[],
   notes: Record<string, StepNote>,
+  quests: Character['questsInProgress'],
+  answersQuestion: boolean,
 ): { actions: GuideAction[]; dropped: number; skipped: number } {
   const explained = steps.map(({ id, leads, action }) => {
     const note = notes[id];
@@ -96,11 +99,20 @@ function withComputedSteps(
       ...action,
       stepId: id,
       ...(note
-        ? { reason: note.reason, priority: leads ? action.priority : note.priority }
+        ? {
+            reason:
+              !answersQuestion && repeatsStep(note.reason, action) ? action.reason : note.reason,
+            priority: leads ? action.priority : note.priority,
+          }
         : {}),
     };
   });
-  const own = written.filter((action) => !steps.some(({ covers }) => covers(action)));
+  const uncovered = written.filter((action) => !steps.some(({ covers }) => covers(action)));
+  const zone = explained.find(({ stepId }) => stepId === 'quests');
+  const own =
+    zone && !answersQuestion
+      ? afterChosenZone(uncovered, steps, quests, zone.priority)
+      : uncovered;
   const leading = new Set(steps.filter(({ leads }) => leads).map(({ action }) => action.title));
   const order = ({ computed, title, priority }: GuideAction) =>
     computed && leading.has(title) ? -1 : PRIORITY_ORDER[priority];
@@ -124,6 +136,7 @@ export function reviewGuide(
   withoutTalents = false,
   dismissed: ComputedStep[] = [],
   decidedTips: string[] = [],
+  answersQuestion = false,
 ): { guide: Guide; quality: GuideQuality } {
   const { computedSteps: answered, ...parsed } = steps.length
     ? computedGuideAnswerSchema.parse(raw)
@@ -172,7 +185,7 @@ export function reviewGuide(
   );
   const kept = useful.length || steps.length ? useful : written;
   const { actions, dropped, skipped } = steps.length
-    ? withComputedSteps(kept, steps, notes)
+    ? withComputedSteps(kept, steps, notes, character.questsInProgress ?? [], answersQuestion)
     : {
         actions: [...kept].sort(
           (a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority],
@@ -383,6 +396,7 @@ export async function generateGuide(
       !input.question && talentsComplete(character),
       dismissed,
       [...(input.pinnedTips ?? []), ...(input.dismissedTips ?? [])],
+      Boolean(input.question),
     );
     await record(quality);
     return guide;

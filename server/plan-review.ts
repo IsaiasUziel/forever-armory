@@ -1,0 +1,42 @@
+import type { ComputedStep } from '../shared/computed-steps';
+import type { Character, GuideAction } from '../shared/types';
+
+const REPEATED_ENTRIES = 2;
+const ORDER_CLAIM = /\bantes de\b|\bprimer[oa]\b|\bbefore\b|\bfirst\b(?! aid)/i;
+const PRIORITIES: GuideAction['priority'][] = ['high', 'medium', 'low'];
+
+const escaped = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const mentions = (text: string, name: string) =>
+  new RegExp(`(?<![\\p{L}\\p{N}])${escaped(name)}(?![\\p{L}\\p{N}])`, 'iu').test(text);
+
+export function repeatsStep(reason: string, { groups = [] }: Pick<GuideAction, 'groups'>): boolean {
+  const named = new Set(
+    groups
+      .flatMap(({ entries }) => entries)
+      .filter(({ name, label }) => mentions(reason, name) || (label && mentions(reason, label)))
+      .map(({ name }) => name),
+  );
+  return named.size >= REPEATED_ENTRIES;
+}
+
+const laterOf = (a: GuideAction['priority'], b: GuideAction['priority']) =>
+  PRIORITIES[Math.max(PRIORITIES.indexOf(a), PRIORITIES.indexOf(b))];
+
+export function afterChosenZone(
+  tips: GuideAction[],
+  steps: ComputedStep[],
+  quests: Character['questsInProgress'],
+  chosenPriority: GuideAction['priority'],
+): GuideAction[] {
+  const chosen = new Set(steps.map(({ action }) => action.location));
+  const elsewhere = [
+    ...new Set(quests.flatMap(({ area }) => (area && !chosen.has(area) ? [area] : []))),
+  ];
+  return tips.flatMap((tip) => {
+    const text = [tip.title, tip.reason, tip.nextStep, tip.location].filter(Boolean).join('. ');
+    if (tip.category !== 'route' || !elsewhere.some((area) => mentions(text, area))) return [tip];
+    return ORDER_CLAIM.test(text)
+      ? []
+      : [{ ...tip, priority: laterOf(tip.priority, chosenPriority) }];
+  });
+}
