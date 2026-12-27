@@ -14,19 +14,19 @@ export const es: Messages = {
     skip: 'Saltar al contenido',
   },
   home: {
-    title: 'Conoce a tu personaje. Encuentra tu camino.',
+    title: 'Busca tu personaje de WoW Forever y planea qué hacer',
     intro:
-      'Busca un personaje de WoW Forever para ver su equipo, talentos y misiones, y conviértelos en un plan para los próximos niveles.',
+      'Mira su equipo, talentos y misiones, y crea un plan para los próximos niveles.',
     needTitle: 'Antes de buscar',
     needs: [
       'Escribe el nombre y el apellido exactos, sin reino.',
       'Los perfiles aparecen a partir del nivel 10, más o menos.',
-      'Sal del juego una vez: Blizzard publica los cambios al desconectarte.',
+      'Sal del juego una vez, porque Blizzard publica los cambios al desconectarte.',
     ],
     getTitle: 'Qué obtienes',
     gets: [
       ['Personaje', 'Equipo, atributos, talentos y una vista 3D opcional.'],
-      ['Guía', 'Un plan corto, escrito con ayuda de IA, con pasos que puedes ir marcando mientras juegas.'],
+      ['Guía', 'Un plan corto con pasos que marcas mientras juegas. Una IA ayuda a escribirlo.'],
       ['Mazmorras', 'El botín que le sirve a tu estilo, comparado con lo que llevas.'],
       ['Profesiones y misiones', 'Niveles, recetas y tu registro agrupado por zona.'],
       ['Mis personajes', 'Guarda los tuyos y mira aquí el siguiente paso de cada uno.'],
@@ -35,15 +35,15 @@ export const es: Messages = {
     loadingText: 'Pidiendo el perfil a Blizzard.',
   },
   install: {
-    title: 'Tenla a mano mientras juegas',
-    text: 'Instálala para abrirla en su propia ventana, en el móvil o en una segunda pantalla.',
+    title: 'Instala Forever Armory',
+    text: 'Se abre en su propia ventana, en el móvil o en una segunda pantalla.',
     action: 'Instalar',
     steps: {
       ios: 'Toca Compartir y añádela a la pantalla de inicio.',
       'mac-safari': 'En el menú de Safari, abre Archivo y añádela al Dock.',
     },
     separate:
-      'La app instalada guarda sus propios datos: tendrás que buscar y guardar allí tus personajes.',
+      'La app instalada guarda sus datos aparte. Tendrás que buscar y guardar allí tus personajes.',
   },
   lookup: {
     label: 'Buscar personaje',
@@ -164,7 +164,7 @@ export const es: Messages = {
     unspent: (points) =>
       points === 1 ? '1 punto por gastar' : `${points} puntos por gastar`,
     allSpent: 'Todos los puntos gastados',
-    unknown: 'Puntos libres desconocidos: revísalos en el juego.',
+    unknown: 'No sabemos cuántos puntos te quedan. Míralo en el juego.',
     hint: 'Pasa el cursor o toca un talento para leerlo.',
     rank: (rank, max) => `Rango ${rank} de ${max}`,
     noDescription: 'No hay descripción disponible.',
@@ -216,7 +216,7 @@ export const es: Messages = {
     complete: 'Completa',
     stepsLeft: (count) => (count === 1 ? 'Falta 1 paso' : `Faltan ${count} pasos`),
     intro: (max) =>
-      `De tu nivel actual hasta ${max}. Cantidades y precios son estimados: confírmalos en el juego antes de gastar.`,
+      `De tu nivel actual hasta ${max}. Las cantidades y los precios son estimados. Confírmalos en el juego antes de gastar.`,
     current: 'Nivel actual',
     route: 'Ruta restante',
     band: 'Nivel',
@@ -226,7 +226,7 @@ export const es: Messages = {
     done: (max) => `Este personaje ya tiene ${max} en Leatherworking.`,
     routeEnds: (end) => `La ruta llega a ${end}`,
     beyond: (end, max) =>
-      `Esta ruta solo cubre de 1 a ${end}. Leatherworking sigue hasta ${max}, pero esos pasos aún no están aquí.`,
+      `Esta ruta cubre de 1 a ${end}. Leatherworking sigue hasta ${max}, pero todavía no tenemos esos pasos.`,
     materials: 'Materiales restantes',
     sources: { farm: 'Recolectar', vendor: 'Vendedor', market: 'Subasta' },
     market: 'Estimado en subasta',
@@ -279,8 +279,8 @@ export const es: Messages = {
       sameLevel: 'A ese nivel ya hay algo mejor:',
       here: 'en esta mazmorra',
       none: 'No conocemos nada claramente mejor',
-      scope: 'Cuánto te dura cada pieza se calcula solo con el botín conocido de las mazmorras.',
-      note: 'El cálculo de cuánto te sirve una pieza no incluye recompensas de misiones, objetos fabricados ni la casa de subastas.',
+      scope: 'Para estimar cuánto te dura cada pieza usamos solo el botín de las mazmorras.',
+      note: 'Cuando estimamos cuánto te dura una pieza, no contamos recompensas de misiones, objetos fabricados ni la casa de subastas.',
     },
     sheet: {
       quests: 'Tus misiones allí',
@@ -313,7 +313,7 @@ export const es: Messages = {
         city: 'La entrada está dentro de una ciudad de la facción contraria.',
         zone: 'La entrada está en una zona de la facción contraria, así que viaja con tu grupo.',
       },
-      note: 'Las misiones, sus recompensas y los jefes vienen de la referencia comunitaria WCLBox y del cliente del juego, y pueden cambiar en la partida. Solo se muestran las recompensas que mejoran tu equipo.',
+      note: 'Las misiones, las recompensas y los jefes vienen de WCLBox, una referencia comunitaria de Forever, y de los archivos del juego. Pueden cambiar en la partida. Solo mostramos las recompensas que mejoran tu equipo.',
     },
     noneSuited: 'Nada de aquí mejora con claridad lo que llevas para este estilo.',
     openTitle: 'Tus otros espacios vacíos',
@@ -357,7 +357,7 @@ export const es: Messages = {
     collectedHint:
       'Lo marcado se guarda en este navegador, y tu próximo plan ya no te mandará a buscarlo.',
     advice: {
-      equip: 'Equípala: mejora lo que llevas', covered: 'Ya recogiste algo parecido o mejor',
+      equip: 'Equípala, mejora lo que llevas', covered: 'Ya recogiste algo parecido o mejor',
     },
     note: 'El botín es el de WoW Forever, según las referencias comunitarias wowsims y WCLBox. Todavía no se conocen las probabilidades de caída en Forever. Cada sugerencia suma los atributos que valora tu estilo, con pesos aproximados. No cuenta efectos especiales, encantamientos ni bonos de conjunto.',
   },
@@ -369,9 +369,9 @@ export const es: Messages = {
     xp: (xp) => `${xp} XP`,
     reducedXp: (xp) => `unos ${xp} XP`,
     reducedNote: (level, full) =>
-      `Es una misión de nivel ${level}, así que te da menos que sus ${full} XP completos. La reducción viene de reportes de jugadores.`,
-    open: 'Buscar en Wowhead Classic',
-    openNote: 'Referencia de Classic: los pasos pueden cambiar en Forever.',
+      `Es una misión de nivel ${level}, así que te da menos que sus ${full} XP completos. Jugadores de Forever midieron cuánto se reduce.`,
+    open: 'Ver la misión en WCLBox',
+    openNote: 'Los enlaces llevan a WCLBox, una referencia comunitaria de Forever, en inglés.',
     noDetail: 'Blizzard no publica detalles de esta misión.',
   },
   guide: {
@@ -400,10 +400,10 @@ export const es: Messages = {
     notConfigured: 'Los planes necesitan una clave de IA en el servidor.',
     replaceNote: 'Un plan nuevo reemplaza al guardado, menos los pasos que fijes.',
     aiNote:
-      'Una IA explica los pasos y puede añadir consejos, así que puede equivocarse. Recibe el perfil público de tu personaje y lo que escribas en “Afinar mi plan”: no pongas datos personales.',
+      'Una IA explica los pasos y puede añadir consejos, así que puede equivocarse. Recibe el perfil público de tu personaje y lo que escribas en "Afinar mi plan". No pongas datos personales.',
     emptyTitle: (name) => `${name} aún no tiene un plan`,
     emptyText:
-      'Elige un objetivo y créalo. Queda guardado en este navegador para que marques los pasos mientras juegas.',
+      'Elige un objetivo y créalo. El plan queda guardado en este navegador para que marques los pasos mientras juegas.',
     progressTitle: 'Escribiendo tu plan',
     progressText: (seconds) => `Suele tardar de 10 a 25 segundos · ${seconds} s`,
     ready: 'Tu plan está listo.',
@@ -420,7 +420,6 @@ export const es: Messages = {
     copyFailed: 'No se pudo copiar',
     priority: { high: 'Empieza aquí', medium: 'Después', low: 'Cuando puedas' },
     evidence: {
-      'classic-reference': 'Referencia Classic',
       'blizzard-reference': 'Publicado por Blizzard',
       'character-data': 'De tu perfil',
       'needs-verification': 'Confírmalo en el juego',
@@ -443,14 +442,14 @@ export const es: Messages = {
     dismissedHint: 'Tus próximos planes no incluirán estos temas hasta que los recuperes.',
     restore: 'Recuperar',
     computedTrust:
-      'La app calcula los pasos marcados con tu perfil, los artículos de Blizzard y sus referencias de hechizos, objetos y misiones. La IA los ordena, explica el porqué y escribe el resto.',
+      'La app calcula los pasos marcados con tu perfil, los artículos de Blizzard y datos de la comunidad sobre Forever. Una IA los ordena, explica por qué te convienen y escribe los demás.',
     trust:
-      'Escrito por IA a partir de tu perfil. Blizzard no publica instructores, precios ni hechizos aprendidos: confírmalos en el juego.',
+      'Una IA ayudó a escribir este plan a partir de tu perfil. Blizzard no publica instructores, precios ni hechizos aprendidos, así que confírmalos en el juego.',
   },
   endgame: {
     title: 'Preparación para nivel 60',
     intro: (date) =>
-      `Tu perfil frente a lo que publicó Blizzard. Referencia revisada el ${date}.`,
+      `Compara tu perfil con lo que publicó Blizzard. Revisamos sus artículos el ${date}.`,
     official: 'Artículo de Blizzard',
     unknown: 'Blizzard no devolvió este dato de tu personaje.',
     raids: 'Bandas abiertas',
@@ -468,7 +467,7 @@ export const es: Messages = {
     unenchanted: 'Sin encantamiento',
     upgradeFirst: 'Por debajo de calidad rara',
     emptySlots: 'Espacios vacíos',
-    gearReady: 'Sin espacios vacíos, nada por debajo de raro y con encantamiento en los espacios habituales.',
+    gearReady: 'No tienes espacios vacíos ni piezas por debajo de raro, y los espacios habituales están encantados.',
     standing: 'PvP y reputaciones',
     pvp: 'Rango PvP',
     rank: (rank) => (rank === 0 ? 'Sin rango todavía' : `Rango ${rank}`),
@@ -519,7 +518,7 @@ export const es: Messages = {
       ]
         .filter(Boolean)
         .join(' · '),
-    intro: 'Blizzard no publica los hechizos aprendidos. Marca el rango que tienes; pasa el cursor o toca un rango para ver su efecto y costo.',
+    intro: 'Blizzard no publica los hechizos aprendidos. Marca el rango que tienes. Pasa el cursor o toca un rango para ver su efecto y costo.',
     loading: 'Cargando hechizos…',
     error: 'La referencia de hechizos no está disponible.',
     unavailable: 'Aún no hay referencia de hechizos para esta clase. Descríbelos en la pregunta.',
@@ -534,7 +533,7 @@ export const es: Messages = {
     },
     assumed: 'Supuesto, confírmalo en el juego',
     reported: 'Confirmado por ti',
-    note: (build) => `Referencia comunitaria, Forever ${build}. Las prioridades orientan, no son una lista de compras.`,
+    note: (build) => `Referencia comunitaria, Forever ${build}. Las prioridades son una guía. No necesitas comprar todos los rangos.`,
     rankTitle: (name, rank) => `${name} · Rango ${rank}`,
     requires: (level) => `Requiere nivel ${level}`,
     noDescription: 'Este rango no tiene descripción. Revisa tu libro de hechizos o a tu instructor.',
@@ -581,9 +580,9 @@ export const es: Messages = {
     'Secondary professions (cooking, fishing, first aid) are not returned by the professions endpoint.':
       'Blizzard no publica cocina, pesca ni primeros auxilios.',
     'Spent points exceed the level-based talent budget. Unspent points are unknown; check for bonus points or a delayed profile update.':
-      'Los puntos gastados superan lo esperado por nivel. Los puntos libres son desconocidos; puede haber puntos extra o un perfil atrasado.',
+      'Los puntos gastados superan lo esperado por nivel. No sabemos cuántos te quedan. Puede haber puntos extra o un perfil atrasado.',
     'No active talent group was returned. The active build and unspent points are unknown.':
-      'No hay un grupo de talentos activo. La configuración y los puntos libres son desconocidos.',
+      'Blizzard no devolvió un grupo de talentos activo. No sabemos cuál usas ni cuántos puntos te quedan.',
   },
   game: {
     Alliance: 'Alianza', Horde: 'Horda',
@@ -611,10 +610,10 @@ export const es: Messages = {
     BLIZZARD_UNAVAILABLE: 'Blizzard no pudo responder. Inténtalo más tarde.',
     BLIZZARD_AUTH_FAILED: 'El servidor no pudo autenticarse con Blizzard.',
     BLIZZARD_NOT_CONFIGURED: 'La búsqueda de personajes no está configurada en este servidor.',
-    AI_BUSY: 'La IA está muy ocupada ahora mismo. Inténtalo en un minuto: este intento no cuenta.',
+    AI_BUSY: 'La IA está muy ocupada ahora mismo. Inténtalo en un minuto. Este intento no cuenta.',
     AI_NOT_CONFIGURED: 'Los planes con IA no están configurados en este servidor.',
     AI_PAUSED:
-      'Los planes nuevos están en pausa por ahora. Vuelve a intentarlo más tarde: este intento no cuenta y tus planes guardados siguen aquí.',
+      'Los planes nuevos están en pausa por ahora. Vuelve a intentarlo más tarde. Este intento no cuenta y tus planes guardados siguen aquí.',
     AI_GENERATION_FAILED: 'La IA no devolvió un plan válido. Inténtalo en un momento.',
     CROSS_SITE: 'Los planes solo se pueden pedir desde la propia armería.',
     TALENTS_NOT_FOUND: 'Blizzard no tiene árboles de talentos para esta clase.',

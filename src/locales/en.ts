@@ -5,7 +5,7 @@ type Table = Record<string, string>;
 
 export const en = {
   app: {
-    tagline: 'Armory & field guide',
+    tagline: 'Armory and guide',
     home: 'Forever Armory home',
     language: 'Language',
     beta: 'Beta',
@@ -16,19 +16,19 @@ export const en = {
     skip: 'Skip to content',
   },
   home: {
-    title: 'Know your character. Find your path.',
+    title: 'Look up your WoW Forever character and plan what to do next',
     intro:
-      'Look up a WoW Forever character to see gear, talents and quests, and turn them into a plan for the next levels.',
+      'See its gear, talents and quests, and build a plan for the next levels.',
     needTitle: 'Before you search',
     needs: [
       'Use the exact first name and surname, without a realm.',
       'Profiles appear from about level 10.',
-      'Log out of the game once: Blizzard publishes changes on logout.',
+      'Log out of the game once, because Blizzard publishes changes on logout.',
     ],
     getTitle: 'What you get',
     gets: [
       ['Character', 'Gear, attributes, talents and an optional 3D view.'],
-      ['Guide', 'A short plan, written with the help of AI, with steps you can tick off as you play.'],
+      ['Guide', 'A short plan with steps you tick off as you play. An AI helps write it.'],
       ['Dungeons', 'The loot that suits your playstyle, compared with what you wear.'],
       ['Professions and quests', 'Skill levels, recipes and your log grouped by zone.'],
       ['My characters', 'Save yours and see the next step of each one here.'],
@@ -37,15 +37,15 @@ export const en = {
     loadingText: 'Requesting the profile from Blizzard.',
   },
   install: {
-    title: 'Keep it at hand while you play',
-    text: 'Install it to open it in its own window, on your phone or on a second screen.',
+    title: 'Install Forever Armory',
+    text: 'It opens in its own window, on your phone or on a second screen.',
     action: 'Install',
     steps: {
       ios: 'Tap Share, then add it to your Home Screen.',
       'mac-safari': 'In the Safari menu, open File and add it to the Dock.',
     },
     separate:
-      'The installed app keeps its own data: look up and save your characters again there.',
+      'The installed app keeps its own data. You will have to look up and save your characters again there.',
   },
   lookup: {
     label: 'Character lookup',
@@ -167,7 +167,7 @@ export const en = {
     unspent: (points: number) =>
       points === 1 ? '1 point to spend' : `${points} points to spend`,
     allSpent: 'All points spent',
-    unknown: 'Unspent points unknown: check in game.',
+    unknown: 'We do not know how many points you have left. Check in game.',
     hint: 'Hover or tap a talent to read it.',
     rank: (rank: number, max: number) => `Rank ${rank} of ${max}`,
     noDescription: 'No description is available.',
@@ -219,7 +219,7 @@ export const en = {
     complete: 'Complete',
     stepsLeft: (count: number) => (count === 1 ? '1 step left' : `${count} steps left`),
     intro: (max: number) =>
-      `From your current skill to ${max}. Counts and prices are estimates: check them in game before spending gold.`,
+      `From your current skill to ${max}. Counts and prices are estimates. Check them in game before spending gold.`,
     current: 'Current skill',
     route: 'Remaining route',
     band: 'Skill',
@@ -229,7 +229,7 @@ export const en = {
     done: (max: number) => `This character already has ${max} Leatherworking.`,
     routeEnds: (end: number) => `Route ends at ${end}`,
     beyond: (end: number, max: number) =>
-      `This route only covers skill 1 to ${end}. Leatherworking continues to ${max}, but those steps are not here yet.`,
+      `This route covers skill 1 to ${end}. Leatherworking continues to ${max}, but we do not have those steps yet.`,
     materials: 'Remaining materials',
     sources: { farm: 'Farm', vendor: 'Vendor', market: 'Market' } as Table,
     market: 'Market estimate',
@@ -267,8 +267,8 @@ export const en = {
       sameLevel: 'At that level there is already something better:',
       here: 'in this dungeon',
       none: 'We know of nothing clearly better',
-      scope: 'How long each piece lasts is based only on known dungeon loot.',
-      note: 'The estimate of how long a piece lasts leaves out quest rewards, crafted items and the auction house.',
+      scope: 'To estimate how long each piece lasts we use only dungeon loot.',
+      note: 'When we estimate how long a piece lasts, we leave out quest rewards, crafted items and the auction house.',
     },
     sheet: {
       quests: 'Your quests there',
@@ -301,7 +301,7 @@ export const en = {
         city: 'The entrance is inside a city of the opposing faction.',
         zone: 'The entrance is in a zone of the opposing faction, so travel with your group.',
       },
-      note: 'Quests, rewards and bosses come from the WCLBox community reference and the game client, and can differ from the game. Only the rewards that improve your gear are shown.',
+      note: 'Quests, rewards and bosses come from WCLBox, a community reference for Forever, and from the game files. They can differ in game. We show only the rewards that improve your gear.',
     },
     noneSuited: 'Nothing here clearly improves what you wear for this playstyle.',
     openTitle: 'Your other empty slots',
@@ -345,7 +345,7 @@ export const en = {
     collectedHint:
       'Your marks are saved in this browser, and your next plan will not send you after these pieces.',
     advice: {
-      equip: 'Equip it: better than what you wear', covered: 'You collected something similar or better',
+      equip: 'Equip it, it beats what you wear', covered: 'You collected something similar or better',
     },
     note: 'This is WoW Forever loot, taken from the wowsims and WCLBox community references. Forever drop chances are not known yet. Each suggestion adds up the stats your playstyle values, with approximate weights. It leaves out special effects, enchantments and set bonuses.',
   },
@@ -357,9 +357,9 @@ export const en = {
     xp: (xp: string) => `${xp} XP`,
     reducedXp: (xp: string) => `about ${xp} XP`,
     reducedNote: (level: number, full: string) =>
-      `This is a level ${level} quest, so it gives you less than its full ${full} XP. The reduction comes from player reports.`,
-    open: 'Look up on Wowhead Classic',
-    openNote: 'Classic reference: steps can differ in Forever.',
+      `This is a level ${level} quest, so it gives you less than its full ${full} XP. Forever players measured the reduction.`,
+    open: 'See the quest on WCLBox',
+    openNote: 'The links open WCLBox, a community reference for Forever.',
     noDetail: 'Blizzard publishes no details for this quest.',
   },
   guide: {
@@ -386,7 +386,7 @@ export const en = {
     notConfigured: 'Plans need an AI key on the server.',
     replaceNote: 'A new plan replaces the saved one, except the steps you pin.',
     aiNote:
-      'An AI explains the steps and may add advice, so it can be wrong. It receives the public profile of your character and what you write under “Refine my plan”: leave out personal details.',
+      'An AI explains the steps and may add advice, so it can be wrong. It receives the public profile of your character and what you write under "Refine my plan". Leave out personal details.',
     emptyTitle: (name: string) => `No plan for ${name} yet`,
     emptyText:
       'Pick a goal and build it. Your plan stays saved in this browser so you can tick off steps as you play.',
@@ -407,7 +407,6 @@ export const en = {
     copyFailed: 'Could not copy',
     priority: { high: 'Start here', medium: 'Up next', low: 'When ready' } as Table,
     evidence: {
-      'classic-reference': 'Classic reference',
       'blizzard-reference': 'Published by Blizzard',
       'character-data': 'From your profile',
       'needs-verification': 'Check in game',
@@ -431,14 +430,14 @@ export const en = {
     dismissedHint: 'Your next plans leave out these subjects until you restore them.',
     restore: 'Restore',
     computedTrust:
-      'The app works out the marked steps from your profile, Blizzard articles, and its spell, item, and quest references. AI orders them, explains why, and writes the rest.',
+      'The app works out the marked steps from your profile, Blizzard articles and community data about Forever. An AI orders them, explains why they help you and writes the others.',
     trust:
-      'Written by AI from your profile. Trainers, prices and learned spells are not published by Blizzard, so confirm them in game.',
+      'An AI helped write this plan from your profile. Blizzard does not publish trainers, prices or learned spells, so confirm them in game.',
   },
   endgame: {
     title: 'Level 60 preparation',
     intro: (date: string) =>
-      `Your profile against what Blizzard has published. Reference checked on ${date}.`,
+      `Compare your profile with what Blizzard has published. We checked its articles on ${date}.`,
     official: 'Blizzard article',
     unknown: 'Blizzard did not return this for your character.',
     raids: 'Open raids',
@@ -456,7 +455,7 @@ export const en = {
     unenchanted: 'No enchantment',
     upgradeFirst: 'Below rare quality',
     emptySlots: 'Empty slots',
-    gearReady: 'No empty slots, nothing below rare, and every usual slot is enchanted.',
+    gearReady: 'You have no empty slots and no pieces below rare, and the usual slots are enchanted.',
     standing: 'PvP and reputations',
     pvp: 'PvP rank',
     rank: (rank: number) => (rank === 0 ? 'No rank yet' : `Rank ${rank}`),
@@ -481,7 +480,7 @@ export const en = {
       [reported && `${reported} confirmed`, assumed && `${assumed} assumed`]
         .filter(Boolean)
         .join(' · '),
-    intro: 'Blizzard does not publish learned spells. Mark the rank you have; hover or tap any rank for its effect and cost.',
+    intro: 'Blizzard does not publish learned spells. Mark the rank you have. Hover or tap any rank for its effect and cost.',
     loading: 'Loading spells…',
     error: 'The spell reference is unavailable.',
     unavailable: 'There is no spell reference for this class yet. Describe your spells in the question.',
@@ -496,7 +495,7 @@ export const en = {
     } as Table,
     assumed: 'Assumed, check in game',
     reported: 'Confirmed by you',
-    note: (build: string) => `Community reference, Forever ${build}. Priorities are a guide, not a shopping list.`,
+    note: (build: string) => `Community reference, Forever ${build}. Priorities are a guide. You do not need to buy every rank.`,
     rankTitle: (name: string, rank: number) => `${name} · Rank ${rank}`,
     requires: (level: number) => `Requires level ${level}`,
     noDescription: 'No description is available for this rank. Check your spellbook or trainer.',
@@ -533,10 +532,10 @@ export const en = {
     BLIZZARD_UNAVAILABLE: 'Blizzard could not answer. Try again later.',
     BLIZZARD_AUTH_FAILED: 'The server could not sign in to Blizzard.',
     BLIZZARD_NOT_CONFIGURED: 'Character lookup is not configured on this server.',
-    AI_BUSY: 'The AI is very busy right now. Try again in a minute: this attempt does not count.',
+    AI_BUSY: 'The AI is very busy right now. Try again in a minute. This attempt does not count.',
     AI_NOT_CONFIGURED: 'AI plans are not configured on this server.',
     AI_PAUSED:
-      'New plans are paused for now. Try again later: this attempt does not count, and your saved plans are still here.',
+      'New plans are paused for now. Try again later. This attempt does not count, and your saved plans are still here.',
     AI_GENERATION_FAILED: 'The AI could not return a valid plan. Try again in a moment.',
     CROSS_SITE: 'Plans can only be requested from the armory itself.',
     TALENTS_NOT_FOUND: 'Blizzard has no talent trees for this class.',

@@ -207,7 +207,7 @@ export function PlanStep({
             </div>
           )}
           <p className="action-evidence" lang={lang}>
-            <span>{t.guide.evidence[action.evidence]}</span>
+            <span>{t.guide.evidence[action.evidence] ?? t.guide.evidence['needs-verification']}</span>
             {action.computed && <span>{t.guide.computed}</span>}
             {action.keptFrom && <span>{t.guide.keptFrom(action.keptFrom.level)}</span>}
             {cited.map(({ id, title, url }) => (

@@ -106,7 +106,7 @@ const text = {
       `${name} rank ${rank} (level ${level})`,
     upcoming: (ranks: string) => `Not available yet: ${ranks}.`,
     trainingReason: (build: string) =>
-      `The spell reference lists these as the main ranks for ${build} at your level.`,
+      `These are the main ranks for ${build} at your level, according to the Forever spell reference.`,
     questsTitle: (count: number, zone: string) =>
       count === 1 ? `Finish your quest in ${zone}` : `Work on your ${count} quests in ${zone}`,
     dungeonTitle: (count: number, dungeon: string) =>
@@ -222,7 +222,7 @@ const text = {
       `${name} rango ${rank} (nivel ${level})`,
     upcoming: (ranks: string) => `Todavía no disponibles: ${ranks}.`,
     trainingReason: (build: string) =>
-      `La referencia de hechizos los señala como los rangos principales de ${build} para tu nivel.`,
+      `Son los rangos principales de ${build} para tu nivel, según la referencia de hechizos de Forever.`,
     questsTitle: (count: number, zone: string) =>
       count === 1 ? `Completa tu misión de ${zone}` : `Avanza tus ${count} misiones de ${zone}`,
     dungeonTitle: (count: number, dungeon: string) =>
@@ -444,7 +444,7 @@ function trainingStep(
       trainer: trainer?.name ?? null,
       location: trainer?.city ?? null,
       evidence: 'needs-verification',
-      sourceIds: ['forever-spellbook', ...(trainer ? [trainer.id] : [])],
+      sourceIds: ['forever-spellbook', ...(trainer ? ['forever-trainers'] : [])],
       groups: listed(
         {
           title: t.spellsGroup,

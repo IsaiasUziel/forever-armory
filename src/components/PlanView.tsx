@@ -40,7 +40,7 @@ export function PlanView({
 
   async function copy() {
     const text = [
-      `${character.name} ${character.surname} — ${t.guide.goals[plan.goal]}`,
+      `${character.name} ${character.surname} · ${t.guide.goals[plan.goal]}`,
       guide.summary,
       ...guide.actions
         .map((action, index) => ({ action, index }))

@@ -234,7 +234,6 @@ export interface GuideAction {
   trainer: string | null;
   location: string | null;
   evidence:
-    | 'classic-reference'
     | 'blizzard-reference'
     | 'character-data'
     | 'needs-verification';
