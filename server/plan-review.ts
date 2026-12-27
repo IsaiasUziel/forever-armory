@@ -3,6 +3,8 @@ import type { Character, GuideAction } from '../shared/types';
 
 const REPEATED_ENTRIES = 2;
 const ORDER_CLAIM = /\bantes de\b|\bprimer[oa]\b|\bbefore\b|\bfirst\b(?! aid)/i;
+const LEARNING_TOPIC =
+  /\blearn|\btrain|\bunlock|\brank|class quest|quest for\b|\baprend|\bentren|instructor|\bdesbloque|\brango|misi[oó]n(?:es)? de (?:tu )?clase|misi[oó]n para\b/i;
 const PRIORITIES: GuideAction['priority'][] = ['high', 'medium', 'low'];
 
 const escaped = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -17,6 +19,19 @@ export function repeatsStep(reason: string, { groups = [] }: Pick<GuideAction, '
       .map(({ name }) => name),
   );
   return named.size >= REPEATED_ENTRIES;
+}
+
+export function teachesListedSpell(
+  { title, category }: Pick<GuideAction, 'title' | 'category'>,
+  steps: ComputedStep[],
+): boolean {
+  if (category !== 'training' && category !== 'route') return false;
+  if (!LEARNING_TOPIC.test(title)) return false;
+  return steps
+    .filter(({ id }) => id === 'training')
+    .flatMap(({ action }) => action.groups ?? [])
+    .flatMap(({ entries }) => entries)
+    .some(({ name }) => mentions(title, name));
 }
 
 const laterOf = (a: GuideAction['priority'], b: GuideAction['priority']) =>
