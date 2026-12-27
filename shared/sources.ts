@@ -17,7 +17,7 @@ const text = {
       'Community reference for quest levels and places. The experience easier quests lose follows what Forever players measured; Blizzard has not confirmed it.',
     lootTitle: 'WCLBox Forever dungeons',
     lootNote:
-      'Community reference for dungeon loot. Its drop chances are from Classic Era.',
+      'Community reference for Forever items. The list of what each boss drops comes from the wowsims project.',
     blizzardTitles: {
       raids: 'Blizzard: raids now live',
       onyxia: 'Blizzard: raid overview and Onyxia attunement',
@@ -46,7 +46,7 @@ const text = {
       'Referencia comunitaria de niveles y lugares de las misiones. La experiencia que pierden las más fáciles sigue lo que midieron jugadores de Forever; Blizzard no lo ha confirmado.',
     lootTitle: 'Mazmorras de Forever en WCLBox',
     lootNote:
-      'Referencia comunitaria del botín de mazmorras. Sus probabilidades son de Classic Era.',
+      'Referencia comunitaria de objetos de Forever. La lista de lo que suelta cada jefe viene del proyecto wowsims.',
     blizzardTitles: {
       raids: 'Blizzard: bandas ya disponibles',
       onyxia: 'Blizzard: resumen de bandas y acceso a Onyxia',

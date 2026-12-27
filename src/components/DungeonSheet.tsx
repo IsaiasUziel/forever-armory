@@ -85,7 +85,7 @@ function Boss({
   return (
     <li className="sheet-boss">
       <p>
-        <strong lang={boss ? 'en' : undefined}>{boss?.name ?? t.dungeons.trash}</strong>
+        <strong lang={boss ? 'en' : undefined}>{boss?.name ?? t.dungeons.sheet.others}</strong>
         {levels && <small>{t.dungeons.sheet.bossLevel(levels)}</small>}
         {boss?.rare && <small>{t.dungeons.sheet.rare}</small>}
       </p>
@@ -184,25 +184,20 @@ export function DungeonSheet({
   }, [dungeon, catalog, character, loot, style, collected]);
   const drops = { character, onOpen, sets: loot.sets };
   const rewards = { character, onOpen, sets: catalog.sets };
-  const { place, entryLevel, bosses } = catalog.dungeons[dungeon.id];
+  const { place, bosses } = catalog.dungeons[dungeon.id];
   const { active, ready, later, experience } = quests;
   const unknownRewards = [...active, ...ready, ...later].filter(
     ({ unknownReward }) => unknownReward,
   ).length;
   const wanted = suited.filter(isWanted);
-  const dropsOf = (boss: string | null) => wanted.filter((drop) => drop.boss === boss);
-  const common = dropsOf(null);
-  const lootStatus = (boss: string) => {
-    if (!dungeon.drops.length) return undefined;
-    return dungeon.drops.some((drop) => drop.boss === boss)
+  const listed = new Set(bosses.map(({ name }) => name));
+  const dropsOf = (boss: string) => wanted.filter((drop) => drop.bosses.includes(boss));
+  const elsewhere = wanted.filter((drop) => !drop.bosses.some((boss) => listed.has(boss)));
+  const lootStatus = (boss: string) =>
+    dungeon.drops.some((drop) => drop.bosses.includes(boss))
       ? t.dungeons.sheet.nothing
       : t.dungeons.sheet.noLoot;
-  };
   const land = enemyLand(dungeon, character);
-  const facts = [
-    t.dungeons.sheet.levels(dungeon.levels.join('–')),
-    entryLevel !== undefined && t.dungeons.sheet.entry(entryLevel),
-  ].filter(Boolean);
   return (
     <section className="sheet" aria-labelledby="sheet-title">
       <header aria-live="polite">
@@ -215,9 +210,7 @@ export function DungeonSheet({
               <MapPin size={15} aria-hidden="true" /> <span lang="en">{place}</span>
             </span>
           )}
-          {facts.map((fact) => (
-            <span key={String(fact)}>{fact}</span>
-          ))}
+          <span>{t.dungeons.sheet.levels(dungeon.levels.join('–'))}</span>
         </p>
         {land && <p className="notice">{t.dungeons.sheet.enemy[land]}</p>}
       </header>
@@ -275,7 +268,7 @@ export function DungeonSheet({
                 {...drops}
               />
             ))}
-            {common.length > 0 && <Boss boss={null} drops={common} {...drops} />}
+            {elsewhere.length > 0 && <Boss boss={null} drops={elsewhere} {...drops} />}
           </ul>
         </section>
       </div>

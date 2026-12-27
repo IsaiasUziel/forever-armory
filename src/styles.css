@@ -3469,14 +3469,8 @@ footer {
   line-height: 1.45;
 }
 .loot-source {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 12px;
   color: var(--muted);
   font-size: 13px;
-}
-.loot-source span + span {
-  color: var(--gold);
 }
 .loot-result {
   display: grid;

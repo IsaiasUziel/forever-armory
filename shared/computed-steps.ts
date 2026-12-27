@@ -8,6 +8,7 @@ import {
   type RaidReference,
 } from './endgame';
 import {
+  dropSource,
   enemyLand,
   improvedSlots,
   inReach,
@@ -120,8 +121,8 @@ const text = {
     questsReason: 'In no other zone do your active quests give more experience at your level.',
     dungeonReason: 'In no other dungeon do your active quests give more experience at your level.',
     lootTitle: (dungeon: string, count: number) => `Run ${dungeon} for gear in ${count} slots`,
-    drop: (slot: string, name: string, boss: string | null, chance?: string) =>
-      `${slot}: ${name} (${boss ?? 'regular enemies'}${chance ? `, ${chance} in Classic` : ''})`,
+    drop: (slot: string, name: string, source: string) =>
+      `${slot}: ${name} (${source})`,
     loot: (style: string, drops: string) => `Best drop per slot for your playstyle, ${style}: ${drops}.`,
     moreSlots: (count: number) =>
       count === 1 ? 'The loot improves 1 more slot.' : `The loot improves ${count} more slots.`,
@@ -188,8 +189,9 @@ const text = {
     atLevel: (level: number) => `level ${level}`,
     itemLevel: (itemLevel: number) => `item level ${itemLevel}`,
     xp: (experience: string) => `${experience} XP`,
-    dropSource: (boss: string | null, chance?: string) =>
-      `${boss ?? 'regular enemies'}${chance ? ` · ${chance} in Classic` : ''}`,
+    dropSources: {
+      several: 'several enemies', more: (count: number) => `and ${count} more`,
+    },
     spellsGroup: 'Look for these in your spellbook',
     upcomingGroup: 'Not available yet',
     spellsNote: 'If one is missing, ask your class trainer.',
@@ -236,8 +238,8 @@ const text = {
     dungeonReason: 'En ninguna otra mazmorra tus misiones activas dan más experiencia a tu nivel.',
     lootTitle: (dungeon: string, count: number) =>
       `Ve a ${dungeon} por equipo para ${count} espacios`,
-    drop: (slot: string, name: string, boss: string | null, chance?: string) =>
-      `${slot}: ${name} (${boss ?? 'enemigos comunes'}${chance ? `, ${chance} en Classic` : ''})`,
+    drop: (slot: string, name: string, source: string) =>
+      `${slot}: ${name} (${source})`,
     loot: (style: string, drops: string) => `Lo mejor por espacio para tu estilo de juego, ${style}: ${drops}.`,
     moreSlots: (count: number) =>
       count === 1 ? 'El botín mejora 1 espacio más.' : `El botín mejora ${count} espacios más.`,
@@ -307,8 +309,9 @@ const text = {
     atLevel: (level: number) => `nivel ${level}`,
     itemLevel: (itemLevel: number) => `nivel de objeto ${itemLevel}`,
     xp: (experience: string) => `${experience} XP`,
-    dropSource: (boss: string | null, chance?: string) =>
-      `${boss ?? 'enemigos comunes'}${chance ? ` · ${chance} en Classic` : ''}`,
+    dropSources: {
+      several: 'varios enemigos', more: (count: number) => `y ${count} más`,
+    },
     spellsGroup: 'Búscalos en tu libro de hechizos',
     upcomingGroup: 'Todavía no disponibles',
     spellsNote: 'Si falta alguno, consulta al instructor de tu clase.',
@@ -469,8 +472,12 @@ const aboutDungeonLoot = (title: string) => DUNGEON_TOPIC.test(title) && LOOT_TO
 function listDrops(review: DungeonReview, language: Language, limit = LISTED_DROPS): string {
   return bestDrops(review)
     .slice(0, limit)
-    .map(({ slot, piece, boss, chance }) =>
-      text[language].drop(slotLabel(slot, language), piece.name, boss, chance),
+    .map(({ slot, piece, bosses }) =>
+      text[language].drop(
+        slotLabel(slot, language),
+        piece.name,
+        dropSource(bosses, text[language].dropSources),
+      ),
     )
     .join('; ');
 }
@@ -489,7 +496,7 @@ const lootGroup = (
       itemEntry(
         lootItem(drop, character),
         language,
-        text[language].dropSource(drop.boss, drop.chance),
+        dropSource(drop.bosses, text[language].dropSources),
       ),
     ),
 });

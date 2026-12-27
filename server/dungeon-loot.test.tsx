@@ -4,6 +4,7 @@ import {
   canUse,
   collectedDrops,
   collectionOf,
+  dropSource,
   enemyLand,
   improvedSlots,
   LOOT_SLOTS,
@@ -51,7 +52,7 @@ const piece = (extra: Partial<LootItem> = {}): LootItem => ({
 const style = (characterClass: string, id: string) =>
   playstylesFor(characterClass).find((entry) => entry.id === id)!;
 const dungeon = (id: string, levels: [number, number], items: number[]): Dungeon => ({
-  id, name: id, levels, drops: items.map((item) => ({ item, boss: 'Boss', chance: '20%' })),
+  id, name: id, levels, drops: items.map((item) => ({ item, bosses: ['Boss'] })),
 });
 const review = (item: LootItem, character: Character, id: string) => {
   const { suited, others } = reviewDungeon(
@@ -392,10 +393,20 @@ test('the playstyle starts from the leading talent branch', () => {
   for (const name of CLASSES) assert.ok(playstylesFor(name).length, name);
 });
 
+test('a drop names up to three bosses and counts the rest', () => {
+  const source = (...bosses: string[]) => dropSource(bosses, en.dungeons.sources);
+  assert.equal(source(), 'Several enemies');
+  assert.equal(source('Herod'), 'Herod');
+  assert.equal(source('Hazzas', 'Morphaz', 'Weaver'), 'Hazzas, Morphaz, Weaver');
+  assert.equal(source('Hazzas', 'Morphaz', 'Weaver', 'Dreamscythe'), 'Hazzas and 3 more');
+});
+
 test('the loot reference is complete enough to show', () => {
   assert.ok(catalog.dungeons.length >= 30);
   for (const { name, levels, drops } of catalog.dungeons) {
     assert.ok(name && levels[0] > 0 && levels[0] <= levels[1], name);
+    assert.ok(drops.length >= 5, name);
+    assert.equal(new Set(drops.map(({ item }) => item)).size, drops.length, name);
     for (const { item } of drops) assert.ok(catalog.items[item], `${name}: ${item}`);
   }
   for (const [id, item] of Object.entries(catalog.items)) {

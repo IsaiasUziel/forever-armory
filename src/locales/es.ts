@@ -280,8 +280,7 @@ export const es: Messages = {
       here: 'en esta mazmorra',
       none: 'No conocemos nada claramente mejor',
       scope: 'Cuánto te dura cada pieza se calcula solo con el botín conocido de las mazmorras.',
-      note: (unknown: number) =>
-        `Para calcular cuánto te sirve una pieza no se cuentan recompensas de misiones, objetos fabricados ni subastas, y falta el botín de ${unknown} mazmorras.`,
+      note: 'El cálculo de cuánto te sirve una pieza no incluye recompensas de misiones, objetos fabricados ni la casa de subastas.',
     },
     sheet: {
       quests: 'Tus misiones allí',
@@ -304,12 +303,12 @@ export const es: Messages = {
       wings: 'Esta mazmorra tiene varias alas, así que alguna misión puede ser de otra.',
       noHistory: 'No se pudieron leer tus misiones terminadas, así que quizá ya hiciste alguna.',
       bosses: 'Jefes',
+      others: 'Otros enemigos',
       bossLevel: (level) => `Nivel ${level}`,
       rare: 'Raro, no siempre está',
       noLoot: 'Botín desconocido',
       nothing: 'Nada mejor para ti',
       levels: (levels) => `Niveles ${levels}`,
-      entry: (level) => `Entrada desde nivel ${level} en Classic`,
       enemy: {
         city: 'La entrada está dentro de una ciudad de la facción contraria.',
         zone: 'La entrada está en una zona de la facción contraria, así que viaja con tu grupo.',
@@ -317,7 +316,6 @@ export const es: Messages = {
       note: 'Las misiones, sus recompensas y los jefes vienen de la referencia comunitaria WCLBox y del cliente del juego, y pueden cambiar en la partida. Solo se muestran las recompensas que mejoran tu equipo.',
     },
     noneSuited: 'Nada de aquí mejora con claridad lo que llevas para este estilo.',
-    noData: 'Todavía no se conoce el botín de esta mazmorra.',
     openTitle: 'Tus otros espacios vacíos',
     openNone: 'Nada que te sirva en el botín conocido',
     others: (count: number) =>
@@ -325,9 +323,7 @@ export const es: Messages = {
     wearing: 'Llevas',
     change: 'Cambio si la reemplazas',
     fromLevel: (level: number) => `Desde nivel ${level}`,
-    trash: 'Enemigos comunes',
-    chance: (chance: string) => `${chance} en Classic`,
-    noChance: 'Probabilidad desconocida',
+    sources: { several: 'Varios enemigos', more: (count) => `y ${count} más` },
     needsOneHander: 'Necesita un arma de una mano',
     mayVary: 'Puede traer atributos extra que cambian en cada caída',
     noStats: 'Sin atributos fijos en la referencia',
@@ -363,7 +359,7 @@ export const es: Messages = {
     advice: {
       equip: 'Equípala: mejora lo que llevas', covered: 'Ya recogiste algo parecido o mejor',
     },
-    note: 'El botín y los atributos vienen de la referencia comunitaria WCLBox, y las probabilidades son de Classic Era. Las sugerencias suman los atributos que valora cada estilo, con pesos aproximados: no cuentan efectos especiales, encantamientos ni bonos de conjunto, y el texto de los efectos puede variar en el juego.',
+    note: 'El botín es el de WoW Forever, según las referencias comunitarias wowsims y WCLBox. Todavía no se conocen las probabilidades de caída en Forever. Cada sugerencia suma los atributos que valora tu estilo, con pesos aproximados. No cuenta efectos especiales, encantamientos ni bonos de conjunto.',
   },
   quests: {
     title: 'Registro de misiones',
