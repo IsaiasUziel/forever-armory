@@ -85,6 +85,7 @@ const NEW_GEAR_TOPIC =
   /(upgrade|improve|replace|update|mejor|reemplaz|cambi|actualiz).*(gear|armor|piece|slot|equip|pieza|espacio|armadura)|craft|fabric|\bcrea|^(upgrade|improve|replace|compare|mejora|reemplaza|compara|cambia)\b/i;
 const DUNGEON_TOPIC = /dungeon|mazmorra|calabozo/i;
 const LOOT_TOPIC = /gear|loot|upgrade|drop|equip|bot[ií]n|mejor|pieza/i;
+const ERRAND_TOPIC = /quest|misi[oó]n|turn in|deliver|\bnear\b|entrega|\bcerca\b/i;
 const COLLECTED_TOPIC =
   /(equip|equíp|wear|put on|p[oó]nte|usa).*(collected|already have|\bbags?\b|recogi|ya tienes|bolsa)/i;
 const QUEST_LOG_TOPIC =
@@ -594,7 +595,9 @@ function lootStep(
     covers: ({ title, category }) =>
       aboutDungeonLoot(title) ||
       (title.toLowerCase().includes(placeKey(name)) &&
-        (category === 'gear' || LOOT_TOPIC.test(title))),
+        (category === 'gear' ||
+          LOOT_TOPIC.test(title) ||
+          (category === 'route' && !ERRAND_TOPIC.test(title)))),
     settles: null,
     action: action({
       title: t.lootTitle(name, count),
@@ -708,8 +711,9 @@ function placeStep(
   return {
     id,
     covers: ({ title, category }) =>
-      (category === 'route' &&
-        (title.toLowerCase().includes(place) || (!inDungeon && QUEST_LOG_TOPIC.test(title)))) ||
+      (category === 'route' && !inDungeon && QUEST_LOG_TOPIC.test(title)) ||
+      ((category === 'route' || (inDungeon && category === 'gear')) &&
+        title.toLowerCase().includes(place)) ||
       (loot.length > 0 && aboutDungeonLoot(title)),
     settles: null,
     action: action({
