@@ -120,12 +120,12 @@ const CLASS_WEAPONS: Record<string, string[]> = {
   Warrior: [...SWORDS, ...AXES, ...MACES, ...BOWS, 'Dagger', 'Fist Weapon', 'Polearm', 'Staff', 'Shield'],
   Paladin: [...SWORDS, ...AXES, ...MACES, 'Polearm', 'Shield', 'Libram'],
   Hunter: [...SWORDS, ...AXES, ...BOWS, 'Dagger', 'Fist Weapon', 'Polearm', 'Staff'],
-  Rogue: ['One-Handed Swords', 'One-Handed Maces', ...BOWS, 'Dagger', 'Fist Weapon'],
+  Rogue: ['One-Handed Swords', 'One-Handed Axes', 'One-Handed Maces', ...BOWS, 'Dagger', 'Fist Weapon'],
   Priest: ['One-Handed Maces', 'Dagger', 'Staff', 'Wand'],
   Shaman: [...AXES, ...MACES, 'Dagger', 'Fist Weapon', 'Staff', 'Shield', 'Totem'],
   Mage: ['One-Handed Swords', 'Dagger', 'Staff', 'Wand'],
   Warlock: ['One-Handed Swords', 'Dagger', 'Staff', 'Wand'],
-  Druid: [...MACES, 'Dagger', 'Fist Weapon', 'Staff', 'Idol'],
+  Druid: [...MACES, 'Dagger', 'Fist Weapon', 'Polearm', 'Staff', 'Idol'],
 };
 const DUAL_WIELD = new Set(['Warrior', 'Hunter', 'Rogue']);
 const WEARABLE_BY_ALL = new Set(['Miscellaneous', 'Cloth']);

@@ -22,7 +22,7 @@ import { STAT_KEYS, wornStats, type StatKey } from '../shared/item-stats';
 import data from '../shared/loot-catalog.json';
 import { lootEquipment } from '../shared/loot-equipment';
 import { nextUpgrade } from '../shared/loot-outlook';
-import { likelyPlaystyle, plannedPlaystyle, playstylesFor } from '../shared/playstyles';
+import { likelyPlaystyle, plannedPlaystyle, playstylesFor, worth } from '../shared/playstyles';
 import type { Character, EquipmentItem } from '../shared/types';
 import { withWeaponPower } from '../shared/weapon-power';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -382,6 +382,29 @@ test('the plan uses the chosen playstyle, or a clear talent lead', () => {
   assert.equal(planned(build(5, 5)), undefined);
   assert.equal(planned(null), undefined);
   assert.equal(plannedPlaystyle({ class: 'Rogue', specialization: null })?.id, 'damage');
+});
+
+test('weapon damage counts for a druid in cat and bear form', () => {
+  const equipment = [weapon('MAIN_HAND', 20, true)];
+  const druid = hero({ class: 'Druid', level: 30, equipment });
+  const strong = piece({ slot: 'Two-Hand', type: 'Two-Handed Maces', stats: { dps: 29, strength: 5 } });
+  for (const id of ['cat', 'bear']) assert.equal(review(strong, druid, id).verdict, 'better', id);
+});
+
+test('druids can use polearms and rogues one-handed axes', () => {
+  const usable = (type: string, characterClass: string) =>
+    canUse(piece({ slot: 'One-Hand', type }), { class: characterClass, level: 60 });
+  assert.ok(usable('Polearm', 'Druid'));
+  assert.ok(usable('One-Handed Axes', 'Rogue'));
+  assert.ok(!usable('Polearm', 'Rogue'));
+  assert.ok(!usable('One-Handed Axes', 'Druid'));
+});
+
+test('Enhancement and Retribution gain from intellect and spell damage', () => {
+  const caster = { intellect: 10, spellDamage: 10 };
+  for (const [characterClass, id] of [['Shaman', 'enhancement'], ['Paladin', 'retribution']])
+    assert.ok(worth(caster, style(characterClass, id), 'CHEST') > worth({ strength: 10 }, style(characterClass, id), 'CHEST'), id);
+  assert.ok(worth(caster, style('Warrior', 'damage'), 'CHEST') === 0);
 });
 
 test('the playstyle starts from the leading talent branch', () => {
