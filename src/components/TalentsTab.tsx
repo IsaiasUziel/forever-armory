@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { ListOrdered, LoaderCircle, RefreshCw } from 'lucide-react';
 import type { Character, TalentTree } from '../../shared/types';
 import { errorText, useI18n } from '../i18n';
-import { NO_POINTS, treePoints } from '../lib/talent-plan';
+import { NO_POINTS, treePoints, type TalentPlan } from '../lib/talent-plan';
 import { leadBranch } from '../lib/talents';
 import { useTalentPlan } from '../lib/use-talent-plan';
-import { useTalentTrees } from '../lib/use-talent-trees';
+import type { useTalentTrees } from '../lib/use-talent-trees';
 import { PlanBar, PlanIntro, PlanOrder } from './TalentPlan';
 import { TalentTreePanel, treeStyle } from './TalentTreePanel';
 
@@ -14,18 +14,19 @@ export type TalentMode = 'current' | 'plan';
 export function TalentsTab({
   character,
   active,
+  talents: { trees, error, loading, retry },
+  plan,
+  onPlan,
 }: {
   character: Character;
   active: boolean;
+  talents: ReturnType<typeof useTalentTrees>;
+  plan: TalentPlan | null;
+  onPlan: (plan: TalentPlan | null) => void;
 }) {
   const { t } = useI18n();
-  const { data, error, loading, retry } = useTalentTrees(character, active);
-  const trees =
-    data && data.className.toLowerCase() === character.class.toLowerCase()
-      ? data.trees
-      : [];
   return trees.length > 0 ? (
-    <TalentTrees character={character} trees={trees} />
+    <TalentTrees character={character} trees={trees} plan={plan} onPlan={onPlan} />
   ) : (
     <section className="talents-page" aria-labelledby="talents-title">
       <TalentsSummary character={character} />
@@ -90,16 +91,20 @@ function TalentsSummary({
 export function TalentTrees({
   character,
   trees,
+  plan,
+  onPlan,
   initialMode = 'current',
 }: {
   character: Character;
   trees: TalentTree[];
+  plan: TalentPlan | null;
+  onPlan: (plan: TalentPlan | null) => void;
   initialMode?: TalentMode;
 }) {
   const { t } = useI18n();
   const [mode, setMode] = useState<TalentMode>(initialMode);
   const [picked, setPicked] = useState<string | null>(null);
-  const planner = useTalentPlan(character, trees);
+  const planner = useTalentPlan(character, trees, plan, onPlan);
   const planning = mode === 'plan';
   const { view } = planner;
   const points = planning ? view.points : (planner.current ?? NO_POINTS);

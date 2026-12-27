@@ -255,6 +255,25 @@ export const es: Messages = {
       afterReset: 'Tras reiniciar',
       marks: { now: 'Tómalo ahora', next: 'Siguiente', learned: 'Aprendido' },
     },
+    next: {
+      title: 'Tus próximos talentos',
+      intro: 'Del plan que hiciste en la pestaña Talentos.',
+      planned: 'Lo siguiente en tu plan',
+      now: 'Tómalo ahora',
+      group: 'En el orden de tu plan',
+      more: (points) =>
+        `Tu plan tiene ${points === 1 ? '1 punto más' : `${points} puntos más`}.`,
+      unplanned: (points) =>
+        points === 1
+          ? 'Tienes 1 punto más que tu plan todavía no cubre.'
+          : `Tienes ${points} puntos más que tu plan todavía no cubre.`,
+      estimate:
+        'Los puntos que tienes se estiman según tu nivel, así que confírmalos en el juego.',
+      respec:
+        'Tu plan de talentos empieza en el nivel 10. Para seguirlo, reinicia tus talentos en el juego.',
+      changed:
+        'Tus talentos ya no coinciden con tu plan de talentos. Actualízalo en la pestaña Talentos.',
+    },
   },
   professions: {
     title: 'Profesiones',

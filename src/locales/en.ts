@@ -259,6 +259,24 @@ export const en = {
       afterReset: 'After the reset',
       marks: { now: 'Take it now', next: 'Next', learned: 'Learned' },
     },
+    next: {
+      title: 'Your next talents',
+      intro: 'From the plan you made in the Talents tab.',
+      planned: 'Next in your plan',
+      now: 'Take it now',
+      group: 'In the order of your plan',
+      more: (points: number) =>
+        `Your plan has ${points === 1 ? '1 more point' : `${points} more points`}.`,
+      unplanned: (points: number) =>
+        points === 1
+          ? 'You have 1 more point that your plan does not cover yet.'
+          : `You have ${points} more points that your plan does not cover yet.`,
+      estimate: 'The points you have are estimated from your level, so confirm them in game.',
+      respec:
+        'Your talent plan starts at level 10. To follow it, reset your talents in game.',
+      changed:
+        'Your talents no longer match your talent plan. Update it in the Talents tab.',
+    },
   },
   professions: {
     title: 'Professions',

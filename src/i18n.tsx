@@ -6,7 +6,7 @@ import { readLanguage, writeLanguage } from './lib/storage';
 import { en, type Messages } from './locales/en';
 import { es } from './locales/es';
 
-const locales: Record<Language, Messages> = { en, es };
+export const locales: Record<Language, Messages> = { en, es };
 
 interface I18n {
   lang: Language;

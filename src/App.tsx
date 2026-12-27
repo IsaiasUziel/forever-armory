@@ -38,6 +38,8 @@ import { TalentsTab } from './components/TalentsTab';
 import { errorText, gameText, identityText, useI18n } from './i18n';
 import { ApiError, request } from './lib/api';
 import { planProgress } from './lib/plan-progress';
+import { nextTalents, type TalentPlan } from './lib/talent-plan';
+import { useTalentTrees } from './lib/use-talent-trees';
 import { publishTopSearches } from './lib/use-top-searches';
 import {
   characterKey,
@@ -46,12 +48,14 @@ import {
   readPlan,
   readPlaystyle,
   readRecent,
+  readTalentPlan,
   RECENT_LIMIT,
   recentKey,
   writeOwnCharacters,
   writePlan,
   writePlaystyle,
   writeRecent,
+  writeTalentPlan,
   type OwnCharacter,
   type RecentEntry,
   type SavedPlan,
@@ -218,6 +222,7 @@ export default function App() {
   const [character, setCharacter] = useState<Character | null>(null);
   const [plan, setPlan] = useState<SavedPlan | null>(null);
   const [playstyle, setPlaystyle] = useState<string | null>(null);
+  const [talentPlan, setTalentPlan] = useState<TalentPlan | null>(null);
   const [changes, setChanges] = useState<VisitChanges | null>(null);
   const [tab, setTab] = useState<Tab>('character');
   const [status, setStatus] = useState<AppStatus | null>(null);
@@ -227,6 +232,7 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [recent, setRecent] = useState<RecentEntry[]>(readRecent);
   const [own, setOwn] = useState<OwnCharacter[]>(readOwnCharacters);
+  const talents = useTalentTrees(character, tab === 'talents' || talentPlan !== null);
   const searchAbort = useRef<AbortController | null>(null);
   const started = useRef(false);
   const tabBar = useRef<HTMLElement>(null);
@@ -265,6 +271,7 @@ export default function App() {
       setCharacter(data);
       setPlan(readPlan(data));
       setPlaystyle(readPlaystyle(data));
+      setTalentPlan(readTalentPlan(data));
       countSearch(data);
       setSearchOpen(false);
       const visited = ownCharacter(data);
@@ -357,6 +364,12 @@ export default function App() {
     writePlaystyle(character, chosen);
   }
 
+  function updateTalentPlan(next: TalentPlan | null) {
+    if (!character) return;
+    setTalentPlan(next);
+    writeTalentPlan(character, next);
+  }
+
   function toggleOwn(current: Character) {
     changeOwn((previous) => [
       ...(isOwn ? [] : [ownCharacter(current)]),
@@ -403,6 +416,8 @@ export default function App() {
     />
   );
   const progress = plan && planProgress(plan);
+  const upcomingTalents =
+    character && talentPlan && nextTalents(talentPlan, talents.trees, character);
 
   return (
     <div className="app-shell">
@@ -570,6 +585,7 @@ export default function App() {
               <CharacterTab
                 character={character}
                 plan={plan}
+                talents={upcomingTalents}
                 changes={changes}
                 onDismissChanges={() => {
                   dismissChanges(character);
@@ -582,6 +598,9 @@ export default function App() {
                 key={characterKey(character)}
                 character={character}
                 active={tab === 'talents'}
+                talents={talents}
+                plan={talentPlan}
+                onPlan={updateTalentPlan}
               />
             </div>
             <div hidden={tab !== 'guide'}>
@@ -589,6 +608,7 @@ export default function App() {
                 key={characterKey(character)}
                 character={character}
                 plan={plan}
+                talents={upcomingTalents}
                 playstyle={playstyle}
                 onPlaystyle={updatePlaystyle}
                 aiConfigured={status?.aiConfigured !== false}

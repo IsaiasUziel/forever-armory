@@ -123,6 +123,7 @@ test('the plan shows what is pinned and what was dismissed', () => {
     <PlanView
       plan={carryChoices(dismissStep(togglePinned(first, 1), 2), second)}
       character={hero}
+      talents={null}
       catalog={null}
       headingRef={{ current: null }}
       onChange={() => undefined}
