@@ -3381,6 +3381,9 @@ footer {
     padding: 8px 10px;
     font-size: 13px;
   }
+  main:has(> div:not([hidden]) > .talents-page > .plan-bar) > .mobile-cta {
+    display: none;
+  }
   .mobile-cta .button {
     width: 100%;
     min-height: 48px;

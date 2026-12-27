@@ -160,7 +160,7 @@ export const es: Messages = {
   talents: {
     title: 'Talentos',
     none: 'Blizzard no devolvió talentos.',
-    points: (points) => `${points} puntos`,
+    points: (points) => (points === 1 ? '1 punto' : `${points} puntos`),
     unspent: (points) =>
       points === 1 ? '1 punto por gastar' : `${points} puntos por gastar`,
     allSpent: 'Todos los puntos gastados',
@@ -197,8 +197,6 @@ export const es: Messages = {
       startCurrent: 'Mis talentos actuales',
       startEmpty: 'El nivel 10, para reiniciar',
       allSpent: 'Ya gastaste todos los puntos hasta el nivel 60. Para planear otro reparto, empieza desde el nivel 10.',
-      unknownStart:
-        'Blizzard no devolvió tus talentos, así que este plan empieza en el nivel 10.',
       unknown:
         'Blizzard no devolvió tus talentos. Puedes leer y cambiar el plan, pero no podemos marcar los puntos que ya tienes.',
       estimated:
