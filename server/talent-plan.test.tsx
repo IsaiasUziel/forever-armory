@@ -458,6 +458,16 @@ test('the talents step names the planned talents that can be taken now', () => {
   assert.match(step.note!, /1 more point that your plan does not cover/);
   assert.match(withPlannedTalents(talentsAction, next, es).nextStep, /^Nivel 15: Strike, rango 1\/2\./);
 
+  const rested = hero(21, { [POWER]: 5 });
+  const many = nextTalents(planFor(rested, [...times(5, GUARD), ...times(4, FOCUS)]), trees, rested);
+  const long = withPlannedTalents(talentsAction, many, en);
+  assert.equal(long.groups?.[0].entries.length, 6);
+  assert.match(long.note!, /^These are the first 6 of the 7 you can take now\./);
+  assert.match(
+    withPlannedTalents(talentsAction, many, es).note!,
+    /^Aquí ves los 6 primeros de los 7 que puedes tomar ahora\./,
+  );
+
   const waiting = hero(14, { [POWER]: 5 });
   for (const [action, talents] of [
     [talentsAction, null],
@@ -478,8 +488,13 @@ test('the character and guide tabs show the next talent of the plan', () => {
   );
   const panel = renderToStaticMarkup(<NextTalentsPanel talents={ready} character={veteran} />);
   assert.equal(panel.match(/<h3>/g)?.length, 6);
-  assert.match(panel, /Your plan has 1 more point\./);
+  assert.match(panel, /These are the next 6 of 7\./);
   assert.match(panel, /<h3>Level 15 · Take it now<\/h3>[\s\S]*<h3>Level 16<\/h3>/);
+  assert.equal(es.talents.next.shown(6, 8), 'Aquí ves los 6 siguientes de 8.');
+  const short = nextTalents(planFor(veteran, [STRIKE]), trees, veteran)!;
+  assert.doesNotMatch(
+    renderToStaticMarkup(<NextTalentsPanel talents={short} character={veteran} />), /These are/,
+  );
   for (const status of ['changed', 'respec'] as const) {
     assert.match(renderToStaticMarkup(<NextTalent talents={{ status }} />), /talent plan/);
     assert.doesNotMatch(

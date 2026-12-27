@@ -265,8 +265,9 @@ export const en = {
       planned: 'Next in your plan',
       now: 'Take it now',
       group: 'In the order of your plan',
-      more: (points: number) =>
-        `Your plan has ${points === 1 ? '1 more point' : `${points} more points`}.`,
+      shown: (shown: number, total: number) => `These are the next ${shown} of ${total}.`,
+      shownNow: (shown: number, total: number) =>
+        `These are the first ${shown} of the ${total} you can take now.`,
       unplanned: (points: number) =>
         points === 1
           ? 'You have 1 more point that your plan does not cover yet.'
