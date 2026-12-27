@@ -205,9 +205,10 @@ export function rate(
   const improvesRole =
     coreWorth(piece.stats, style, slot) > coreWorth(total(current), style, slot);
   const needsOneHander = OFF_HAND_ONLY.has(piece.slot) && usesTwoHands;
+  const givesUpShield = style.usesShield === true && piece.slot === TWO_HAND;
   const verdict = (): Verdict => {
     if (character.equipment.some(({ id }) => id === drop.item)) return 'worn';
-    if (needsOneHander) return 'check';
+    if (needsOneHander || givesUpShield) return 'check';
     if (!replaces.length && next > 0) return 'empty';
     const clearlyBetter = gain >= LEAST_GAIN && next >= before * CLEARLY_BETTER;
     if (clearlyBetter && improvesRole) return 'better';

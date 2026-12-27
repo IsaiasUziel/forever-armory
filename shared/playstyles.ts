@@ -7,6 +7,7 @@ export interface Playstyle {
   branches: string[];
   value: Partial<Record<StatKey, number>>;
   weaponSlot: 'MAIN_HAND' | 'RANGED';
+  usesShield?: boolean;
 }
 
 type Values = Playstyle['value'];
@@ -17,7 +18,8 @@ const CASTER: Values = {
   crit: 0.7, spellCrit: 0.7, hit: 0.9, spellPiercing: 0.3,
 };
 const HEALER: Values = {
-  ...SURVIVAL, healing: 0.5, intellect: 0.8, spirit: 0.5, mana5: 2, crit: 0.4, spellCrit: 0.4,
+  stamina: 0.15, armor: 0.01, healing: 1, intellect: 0.3, spirit: 0.2, mana5: 0.45,
+  crit: 0.4, spellCrit: 0.4,
 };
 const MELEE: Values = {
   ...SURVIVAL, attackPower: 0.5, hit: 0.9, crit: 0.9, dps: 5,
@@ -25,8 +27,8 @@ const MELEE: Values = {
 const STRENGTH: Values = { ...MELEE, strength: 1, agility: 0.6 };
 const AGILITY: Values = { ...MELEE, agility: 1, strength: 0.5 };
 const TANK: Values = {
-  stamina: 1, armor: 0.1, defense: 1.5, dodge: 0.9, parry: 0.9, block: 0.6, blockValue: 0.5,
-  strength: 0.4, agility: 0.5, hit: 0.4, attackPower: 0.15, health5: 0.5, dps: 2,
+  stamina: 1, armor: 0.07, defense: 0.5, dodge: 0.15, parry: 0.15, blockValue: 0.7,
+  strength: 0.55, agility: 0.5, hit: 0.4, crit: 0.4, attackPower: 0.25, health5: 0.1, dps: 1.2,
 };
 
 const style = (
@@ -34,21 +36,29 @@ const style = (
   weaponSlot: Playstyle['weaponSlot'] = 'MAIN_HAND',
 ): Playstyle => ({ id, name: { en, es }, branches, value, weaponSlot });
 
+const shieldTank = (value: Values): Playstyle => ({
+  ...style('tank', 'Tank', 'Tanque', ['Protection'], value),
+  usesShield: true,
+});
+
 const PLAYSTYLES: Record<string, Playstyle[]> = {
   Warrior: [
     style('damage', 'Damage', 'Daño', ['Arms', 'Fury'], STRENGTH),
-    style('tank', 'Tank', 'Tanque', ['Protection'], TANK),
+    shieldTank(TANK),
   ],
   Paladin: [
-    style('holy', 'Holy healer', 'Sanador Holy', ['Holy'], HEALER),
+    style('holy', 'Holy healer', 'Sanador Holy', ['Holy'], {
+      ...HEALER, intellect: 0.45, spirit: 0.1,
+    }),
     style('shockadin', 'Shockadin (Holy damage)', 'Shockadin (daño Holy)', [], {
       ...CASTER, holyDamage: 1, spirit: 0.1, stamina: 0.5,
     }),
     style('retribution', 'Retribution', 'Retribution', ['Retribution'], {
       ...STRENGTH, spellDamage: 0.75, holyDamage: 0.75, intellect: 0.55, crit: 1.2, dps: 7,
     }),
-    style('tank', 'Tank', 'Tanque', ['Protection'], {
-      ...TANK, spellDamage: 0.4, holyDamage: 0.4, intellect: 0.3,
+    shieldTank({
+      ...TANK, spellDamage: 0.4, holyDamage: 0.4, intellect: 0.3, block: 0.35, crit: 0.3,
+      blockValue: 0.25,
     }),
   ],
   Hunter: [
@@ -75,7 +85,9 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
       ...STRENGTH, agility: 0.75, intellect: 1.1, spellDamage: 0.7, natureDamage: 0.35,
       fireDamage: 0.35, hit: 1.1, crit: 1.45, dps: 7,
     }),
-    style('restoration', 'Restoration', 'Restoration', ['Restoration'], HEALER),
+    style('restoration', 'Restoration', 'Restoration', ['Restoration'], {
+      ...HEALER, crit: 0.5, spellCrit: 0.5, intellect: 0.4, spirit: 0.1,
+    }),
   ],
   Mage: [
     style('arcane', 'Arcane', 'Arcane', ['Arcane'], { ...CASTER, arcaneDamage: 1 }),
@@ -98,9 +110,12 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
       ...AGILITY, strength: 1, dps: 4.5,
     }),
     style('bear', 'Feral (bear)', 'Feral (oso)', [], {
-      ...TANK, defense: 0.8, parry: 0, block: 0, blockValue: 0, agility: 0.8, dps: 2.6,
+      ...TANK, armor: 0.15, defense: 0.8, dodge: 0.1, parry: 0, blockValue: 0, strength: 0.4,
+      agility: 0.4, hit: 0.6, crit: 0.3, attackPower: 0.2, health5: 0.05, dps: 2.6,
     }),
-    style('restoration', 'Restoration', 'Restoration', ['Restoration'], HEALER),
+    style('restoration', 'Restoration', 'Restoration', ['Restoration'], {
+      ...HEALER, intellect: 0.45, spirit: 0.35, crit: 0.25, spellCrit: 0.25,
+    }),
   ],
 };
 

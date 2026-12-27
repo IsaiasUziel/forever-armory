@@ -131,6 +131,42 @@ test('a shield is not suggested over a two-hander', () => {
   assert.equal(rated.verdict, 'check');
 });
 
+test('a tank that uses a shield is not told to take a two-hander', () => {
+  const axe = piece({ slot: 'Two-Hand', type: 'Two-Handed Axes', stats: { dps: 60, stamina: 30 } });
+  for (const characterClass of ['Warrior', 'Paladin'])
+    for (const equipment of [[], [weapon('MAIN_HAND', 5)], [weapon('MAIN_HAND', 5, true)]])
+      assert.equal(review(axe, hero({ class: characterClass, equipment }), 'tank').verdict, 'check');
+  const warrior = hero({ class: 'Warrior', equipment: [weapon('MAIN_HAND', 5)] });
+  assert.equal(review(axe, warrior, 'damage').verdict, 'better');
+  const mace = piece({ slot: 'Two-Hand', type: 'Two-Handed Maces', stats: { dps: 60 } });
+  const bear = hero({ class: 'Druid', equipment: [weapon('MAIN_HAND', 5, true)] });
+  assert.equal(review(mace, bear, 'bear').verdict, 'better');
+});
+
+test('healing power leads every healer and mana alone does not replace it', () => {
+  const healers = [
+    ['Paladin', 'holy'], ['Priest', 'healer'], ['Shaman', 'restoration'], ['Druid', 'restoration'],
+  ];
+  for (const [characterClass, id] of healers) {
+    const { value } = style(characterClass, id);
+    const rest = Object.entries(value).filter(([key]) => key !== 'healing');
+    assert.ok(rest.every(([, points]) => points < value.healing!), characterClass);
+    const wearing = hero({ class: characterClass, equipment: [worn('HEAD', ['+20 Spell Healing'])] });
+    assert.equal(review(piece({ stats: { mana5: 8 } }), wearing, id).verdict, 'worse');
+    assert.equal(review(piece({ stats: { healing: 26 } }), wearing, id).verdict, 'better');
+  }
+});
+
+test('tanks prefer stamina to dodge and parry, and bears value armor more', () => {
+  const tanks = [['Warrior', 'tank'], ['Paladin', 'tank'], ['Druid', 'bear']];
+  for (const [characterClass, id] of tanks) {
+    const wearing = hero({ class: characterClass, equipment: [worn('HEAD', ['+12 Stamina'])] });
+    const avoidance = piece({ stats: { dodge: 12, parry: 15 } });
+    assert.equal(review(avoidance, wearing, id).verdict, 'worse', characterClass);
+  }
+  assert.ok(style('Druid', 'bear').value.armor! > style('Warrior', 'tank').value.armor!);
+});
+
 test('one-handers go to the weaker hand of classes that use two weapons', () => {
   const equipment = [weapon('MAIN_HAND', 20), weapon('OFF_HAND', 5)];
   const sword = piece({ slot: 'One-Hand', type: 'One-Handed Swords', stats: { dps: 12 } });
