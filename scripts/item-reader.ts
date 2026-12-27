@@ -92,7 +92,7 @@ const PLAIN: Rule[] = [
   [new RegExp(`^Block Value ${N}$`), 'blockValue'],
   [new RegExp(`^\\(${N} damage per second\\)$`), 'dps'],
 ];
-const HIT_CHANCE = /^\[?(?:There is a chance (?:of hitting|to hit)|Chance(?: to hit)?): (.+?)\]?$/;
+const HIT_CHANCE = /^\[?(?:There is a chance (?:of hitting|to hit)|Chance(?: to [Hh]it)?): (.+?)\]?$/;
 const EFFECT = /^(Equip|Use|Chance on hit): (.+)$/i;
 
 function apply(rules: Rule[], text: string, stats: ItemStats): boolean {

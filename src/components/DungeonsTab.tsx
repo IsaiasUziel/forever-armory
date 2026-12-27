@@ -10,6 +10,7 @@ import {
 import { ArrowRight, ChevronDown, LoaderCircle, RefreshCw, Shield } from 'lucide-react';
 import {
   collectedDrops,
+  dropSource,
   enemyLand,
   improvedSlots,
   inReach,
@@ -151,7 +152,7 @@ function useItemCards(): ItemCards {
 function Piece({ drop }: { drop: RatedDrop }) {
   const { t } = useI18n();
   const { character, catalog, open } = useItemCards();
-  const { piece, slot, boss, chance, fromLevel } = drop;
+  const { piece, slot, bosses, fromLevel } = drop;
   const item = useMemo(
     () => lootEquipment(drop, catalog.sets, character),
     [drop, catalog, character],
@@ -178,8 +179,9 @@ function Piece({ drop }: { drop: RatedDrop }) {
           </p>
         ))}
         <p className="loot-source">
-          <span lang={boss ? 'en' : undefined}>{boss ?? t.dungeons.trash}</span>
-          <span>{chance ? t.dungeons.chance(chance) : t.dungeons.noChance}</span>
+          <span lang={bosses.length ? 'en' : undefined}>
+            {dropSource(bosses, t.dungeons.sources)}
+          </span>
         </p>
       </div>
       {tooltip}
@@ -365,7 +367,7 @@ function LootList({ drops }: { drops: RatedDrop[] }) {
   return (
     <ul className="loot-list">
       {drops.map((drop) => (
-        <li key={`${drop.item}-${drop.boss}`} className="loot-row">
+        <li key={drop.item} className="loot-row">
           <Piece drop={drop} />
           <div className="loot-current">
             {drop.replaces.length ? (
@@ -578,9 +580,7 @@ export function DungeonsTab({
           onOpen={setOpened}
         />
         <h3 className="group-title loot-title">{t.dungeons.suited(dungeon.name)}</h3>
-        {!dungeon.drops.length ? (
-          <p className="notice">{t.dungeons.noData}</p>
-        ) : suited.length ? (
+        {suited.length ? (
           <>
             <p className="muted">
               {suited.length > 1 && `${t.dungeons.order} `}
@@ -602,8 +602,7 @@ export function DungeonsTab({
         )}
         <CollectedList drops={collectedDrops(ranked)} onPick={openDungeon} />
         <p className="hint">
-          {t.dungeons.note}{' '}
-          {t.dungeons.outlook.note(catalog.dungeons.filter(({ drops }) => !drops.length).length)}
+          {t.dungeons.note} {t.dungeons.outlook.note}
         </p>
       </section>
       <ItemDialog item={opened} onClose={() => setOpened(null)} />

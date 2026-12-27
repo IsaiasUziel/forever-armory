@@ -426,7 +426,7 @@ test('the loot step names the dungeon that improves the most slots', () => {
   const loot = step(character, 'dungeon-loot')!;
   assert.equal(loot.title, 'Run Shadowfang Keep for gear in 5 slots');
   assert.match(loot.nextStep, /^Best drop per slot for your playstyle, Elemental: /);
-  assert.match(loot.nextStep, /Waist: Belt of Arugal \(Archmage Arugal, 40% in Classic\)/);
+  assert.match(loot.nextStep, /Waist: Belt of Arugal \(Archmage Arugal\)/);
   assert.match(loot.nextStep, /The loot improves 1 more slot\. The entrance is in a zone of the opposing/);
   assert.equal(loot.location, 'Shadowfang Keep');
   assert.equal(loot.evidence, 'needs-verification');

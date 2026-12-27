@@ -1,4 +1,5 @@
-const REPOSITORY = 'wowsims/forever';
+import { readSimDatabase, simCommit, SIM_REPOSITORY } from './sim-database';
+
 const HEALING = '4';
 const SPELL_DAMAGE = '5';
 
@@ -18,22 +19,9 @@ export interface ClientWeapon {
   spellDamage: number;
 }
 
-async function read<T>(url: string): Promise<T> {
-  const response = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
-  if (!response.ok) throw new Error(`${url} -> HTTP ${response.status}`);
-  return (await response.json()) as T;
-}
-
 export async function readClientWeapons() {
-  const { sha } = await read<{ sha: string }>(
-    `https://api.github.com/repos/${REPOSITORY}/commits/HEAD`,
-  );
   const files = await Promise.all(
-    ['leftover_db', 'db'].map((name) =>
-      read<{ items: SimItem[] }>(
-        `https://raw.githubusercontent.com/${REPOSITORY}/${sha}/assets/database/${name}.json`,
-      ),
-    ),
+    (['leftover_db', 'db'] as const).map((name) => readSimDatabase<{ items: SimItem[] }>(name)),
   );
   const weapons = new Map<number, ClientWeapon>();
   for (const { id, weaponSpeed, scalingOptions } of files.flatMap(({ items }) => items)) {
@@ -46,6 +34,6 @@ export async function readClientWeapons() {
       spellDamage: stats[SPELL_DAMAGE] ?? 0,
     });
   }
-  if (!weapons.size) throw new Error(`${REPOSITORY} has no weapons`);
-  return { source: `https://github.com/${REPOSITORY} (MIT)`, commit: sha, weapons };
+  if (!weapons.size) throw new Error(`${SIM_REPOSITORY} has no weapons`);
+  return { source: `https://github.com/${SIM_REPOSITORY} (MIT)`, commit: await simCommit(), weapons };
 }

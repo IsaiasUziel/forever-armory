@@ -24,7 +24,7 @@ export function usefulRewards(
   const { suited } = reviewDungeon(
     {
       id: name, name, levels: [0, 0],
-      drops: rewards.map(({ item }) => ({ item, boss: null })),
+      drops: rewards.map(({ item }) => ({ item, bosses: [] })),
     },
     items, character, style, collection,
   );

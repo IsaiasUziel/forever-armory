@@ -268,8 +268,7 @@ export const en = {
       here: 'in this dungeon',
       none: 'We know of nothing clearly better',
       scope: 'How long each piece lasts is based only on known dungeon loot.',
-      note: (unknown: number) =>
-        `How long a piece lasts leaves out quest rewards, crafted items and the auction house, and the loot of ${unknown} dungeons is still unknown.`,
+      note: 'The estimate of how long a piece lasts leaves out quest rewards, crafted items and the auction house.',
     },
     sheet: {
       quests: 'Your quests there',
@@ -292,12 +291,12 @@ export const en = {
       wings: 'This dungeon has several wings, so some quests may belong to another one.',
       noHistory: 'Your finished quests could not be read, so you may have done some of these.',
       bosses: 'Bosses',
+      others: 'Other enemies',
       bossLevel: (level: string) => `Level ${level}`,
       rare: 'Rare, not always there',
       noLoot: 'Loot unknown',
       nothing: 'Nothing better for you',
       levels: (levels: string) => `Levels ${levels}`,
-      entry: (level: number) => `Entry from level ${level} in Classic`,
       enemy: {
         city: 'The entrance is inside a city of the opposing faction.',
         zone: 'The entrance is in a zone of the opposing faction, so travel with your group.',
@@ -305,7 +304,6 @@ export const en = {
       note: 'Quests, rewards and bosses come from the WCLBox community reference and the game client, and can differ from the game. Only the rewards that improve your gear are shown.',
     },
     noneSuited: 'Nothing here clearly improves what you wear for this playstyle.',
-    noData: 'The loot of this dungeon is not known yet.',
     openTitle: 'Your other empty slots',
     openNone: 'Nothing suited in the known loot',
     others: (count: number) =>
@@ -313,9 +311,7 @@ export const en = {
     wearing: 'You wear',
     change: 'Change if you swap',
     fromLevel: (level: number) => `From level ${level}`,
-    trash: 'Regular enemies',
-    chance: (chance: string) => `${chance} in Classic`,
-    noChance: 'Chance unknown',
+    sources: { several: 'Several enemies', more: (count: number) => `and ${count} more` },
     needsOneHander: 'Needs a one-handed weapon',
     mayVary: 'May come with extra stats that change with each drop',
     noStats: 'No fixed stats listed',
@@ -351,7 +347,7 @@ export const en = {
     advice: {
       equip: 'Equip it: better than what you wear', covered: 'You collected something similar or better',
     },
-    note: 'Loot and stats come from the WCLBox community reference, and the drop chances are from Classic Era. Suggestions add up the stats each playstyle values, with approximate weights: special effects, enchantments and set bonuses are not counted, and the wording of effects can differ from the game.',
+    note: 'This is WoW Forever loot, taken from the wowsims and WCLBox community references. Forever drop chances are not known yet. Each suggestion adds up the stats your playstyle values, with approximate weights. It leaves out special effects, enchantments and set bonuses.',
   },
   quests: {
     title: 'Quest log',

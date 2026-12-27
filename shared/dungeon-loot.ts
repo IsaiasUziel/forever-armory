@@ -35,8 +35,7 @@ export interface LootItem {
 
 export interface Drop {
   item: number;
-  boss: string | null;
-  chance?: string;
+  bosses: string[];
 }
 
 export interface Dungeon {
@@ -92,6 +91,18 @@ const SLOTS: Record<string, string[]> = {
 };
 export const LOOT_SLOTS = new Set(Object.keys(SLOTS));
 const HANDS_IN_USE = /^(MAIN|OFF)_HAND$/;
+const NAMED_BOSSES = 3;
+
+export function dropSource(
+  bosses: string[],
+  { several, more }: { several: string; more: (count: number) => string },
+): string {
+  if (!bosses.length) return several;
+  return bosses.length > NAMED_BOSSES
+    ? `${bosses[0]} ${more(bosses.length - 1)}`
+    : bosses.join(', ');
+}
+
 export const competesFor = ({ slot }: LootItem, worn: string): boolean =>
   SLOTS[slot].some(
     (entry) => entry === worn || (HANDS_IN_USE.test(entry) && HANDS_IN_USE.test(worn)),
@@ -262,12 +273,12 @@ export function wearCollected(
     .flatMap((item) => {
       const piece = items[item];
       return piece && piece.requiredLevel <= level && canUse(piece, character)
-        ? [rate({ item, boss: null }, piece, character, style)]
+        ? [rate({ item, bosses: [] }, piece, character, style)]
         : [];
     })
     .sort((a, b) => b.gain - a.gain || a.item - b.item)
     .reduce((outfit, { item, piece }) => {
-      const rating = rate({ item, boss: null }, piece, outfit, style);
+      const rating = rate({ item, bosses: [] }, piece, outfit, style);
       return isSuited(rating) ? equip(outfit, rating) : outfit;
     }, character);
 }

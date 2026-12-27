@@ -17,6 +17,17 @@ const DUNGEON_INSTANCE = '1';
 const DUNGEON_DIFFICULTIES = new Set(['0', '1']);
 const UNNAMED_SOURCE = 'Trash mobs';
 const ENCOUNTERS_LISTED_BY_MEMBER = new Set(['The Lost Dwarves', 'The Vault']);
+const LEAST_BOSS_ITEMS = 3;
+const NOT_BOSSES = new Set([
+  'Balcony Minibosses', 'Dark Coffer', 'Tribute', "Sothos and Jarien's Heirlooms",
+]);
+const BOSS_NAMES: Record<string, string> = {
+  Geilhast: 'Gelihast',
+  Kirtonos: 'Kirtonos the Herald',
+  'Ras Frostwhisperer': 'Ras Frostwhisper',
+  'Handler Ashka': 'War Handler Ashka',
+  'Overseer Mugg': 'Overlord Mugg',
+};
 const PLACES: Record<string, string> = {
   'hall-of-thanes': 'Ironforge',
   'ruins-of-lordaeron': 'Tirisfal Glades',
@@ -31,7 +42,7 @@ const FACTIONS: Record<string, string | undefined> = {
 const RACES: Record<string, string> = { Orcs: 'Orc', Tauren: 'Tauren', Trolls: 'Troll' };
 
 interface SiteDungeon {
-  qianzhi?: { where?: string; enterClassic?: number };
+  qianzhi?: { where?: string };
   bosses?: { n: string; v?: string }[];
   detail?: unknown;
 }
@@ -90,10 +101,12 @@ function clientBosses(name: string): string[] {
     .map(({ Name_lang }) => Name_lang);
 }
 
+const knownName = (name: string) => BOSS_NAMES[name] ?? name;
+
 function readBoss({ n: name, v: note = '' }: { n: string; v?: string }, limit: number): SheetBoss {
   const [, low, high = low] = /(\d+)(?:\s*[–-]\s*(\d+))?/.exec(note) ?? [];
   return {
-    name,
+    name: knownName(name),
     ...(low && Number(high) <= limit ? { level: [Number(low), Number(high)] } : {}),
     ...(/rare/i.test(note) ? { rare: true } : {}),
   };
@@ -107,6 +120,17 @@ function withClientBosses(listed: SheetBoss[], names: string[]): SheetBoss[] {
     bosses.splice(earlier + 1, 0, { name });
   });
   return bosses;
+}
+
+function withLootBosses(listed: SheetBoss[], drops: { bosses: string[] }[]): SheetBoss[] {
+  const known = new Set(listed.map(({ name }) => name));
+  const items = new Map<string, number>();
+  for (const name of drops.flatMap(({ bosses }) => bosses))
+    items.set(name, (items.get(name) ?? 0) + 1);
+  const missing = [...items].filter(
+    ([name, count]) => count >= LEAST_BOSS_ITEMS && !known.has(name) && !NOT_BOSSES.has(name),
+  );
+  return [...listed, ...missing.map(([name]) => ({ name }))];
 }
 
 function readSide(side: string): Pick<SheetQuest, 'faction' | 'races'> {
@@ -125,18 +149,20 @@ function readChain({ chain }: SiteQuest): Pick<SheetQuest, 'after'> {
 }
 
 const dungeons: Record<string, DungeonSheet> = {};
-for (const { id, name, levels } of loot.dungeons) {
+for (const { id, name, levels, drops } of loot.dungeons) {
   const { qianzhi, bosses = [], detail } = await need<SiteDungeon>(`${data}/dungeons/${id}.json`);
   const linked = [...JSON.stringify(detail ?? {}).matchAll(/"id":"quest-(\d+)"/g)];
   const place = PLACES[id] ?? qianzhi?.where;
   dungeons[id] = {
     ...(place ? { place } : {}),
-    ...(qianzhi?.enterClassic ? { entryLevel: qianzhi.enterClassic } : {}),
-    bosses: withClientBosses(
-      bosses
-        .filter(({ n }) => n !== UNNAMED_SOURCE)
-        .map((boss) => readBoss(boss, levels[1] + LEVELS_ABOVE_DUNGEON)),
-      clientBosses(name),
+    bosses: withLootBosses(
+      withClientBosses(
+        bosses
+          .filter(({ n }) => n !== UNNAMED_SOURCE)
+          .map((boss) => readBoss(boss, levels[1] + LEVELS_ABOVE_DUNGEON)),
+        clientBosses(name).map(knownName),
+      ),
+      drops,
     ),
     quests: [...new Set(linked.map(([, quest]) => Number(quest)))],
   };

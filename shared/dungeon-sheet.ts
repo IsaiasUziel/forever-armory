@@ -30,7 +30,6 @@ export interface SheetQuest {
 
 export interface DungeonSheet {
   place?: string;
-  entryLevel?: number;
   bosses: SheetBoss[];
   quests: number[];
 }
