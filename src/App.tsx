@@ -351,6 +351,12 @@ export default function App() {
     writePlan(character, next);
   }
 
+  function updatePlaystyle(chosen: string | null) {
+    if (!character) return;
+    setPlaystyle(chosen);
+    writePlaystyle(character, chosen);
+  }
+
   function toggleOwn(current: Character) {
     changeOwn((previous) => [
       ...(isOwn ? [] : [ownCharacter(current)]),
@@ -584,6 +590,7 @@ export default function App() {
                 character={character}
                 plan={plan}
                 playstyle={playstyle}
+                onPlaystyle={updatePlaystyle}
                 aiConfigured={status?.aiConfigured !== false}
                 onPlan={updatePlan}
               />
@@ -594,10 +601,7 @@ export default function App() {
                 character={character}
                 active={tab === 'dungeons'}
                 playstyle={playstyle}
-                onPlaystyle={(chosen) => {
-                  setPlaystyle(chosen);
-                  writePlaystyle(character, chosen);
-                }}
+                onPlaystyle={updatePlaystyle}
               />
             </div>
             <div hidden={tab !== 'professions'}>

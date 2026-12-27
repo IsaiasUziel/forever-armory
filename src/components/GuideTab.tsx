@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ChevronDown, Compass, Crown, Flame, LoaderCircle, Shield, Sparkles, Swords } from 'lucide-react';
-import { chosenPlaystyle } from '../../shared/playstyles';
+import { chosenPlaystyle, plannedPlaystyle, playstylesFor } from '../../shared/playstyles';
 import { trainingPrioritiesFor, upcomingCoreRanks } from '../../shared/training-priorities';
 import type {
   Character,
@@ -98,12 +98,14 @@ export function GuideTab({
   character,
   plan,
   playstyle,
+  onPlaystyle,
   aiConfigured,
   onPlan,
 }: {
   character: Character;
   plan: SavedPlan | null;
   playstyle: string | null;
+  onPlaystyle: (playstyle: string | null) => void;
   aiConfigured: boolean;
   onPlan: (plan: SavedPlan) => void;
 }) {
@@ -140,7 +142,8 @@ export function GuideTab({
       trainingPrioritiesFor(character, goal, spells.catalog?.spells ?? [], playstyle),
     [character, goal, spells.catalog, playstyle],
   );
-  const chosen = chosenPlaystyle(character, goal, playstyle);
+  const styles = goal === 'pvp' ? [] : playstylesFor(character.class);
+  const byTalents = plannedPlaystyle(character)?.name[lang];
 
   useEffect(() => () => abort.current?.abort(), []);
   useEffect(() => {
@@ -270,7 +273,22 @@ export function GuideTab({
             })}
           </div>
         </fieldset>
-        {chosen && <p className="chosen-style">{t.guide.playstyle(chosen.name[lang])}</p>}
+        {styles.length > 1 && (
+          <label className="style-field">
+            {t.dungeons.style}
+            <select
+              value={chosenPlaystyle(character, goal, playstyle)?.id ?? ''}
+              onChange={(event) => onPlaystyle(event.target.value || null)}
+            >
+              <option value="">{t.guide.byTalents(byTalents)}</option>
+              {styles.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name[lang]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {buildButton}
         <p className="quota">
           {!aiConfigured

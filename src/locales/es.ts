@@ -378,7 +378,7 @@ export const es: Messages = {
     title: 'Tu guía',
     setup: 'Prepara tu plan',
     goalLabel: '¿Qué quieres hacer?',
-    playstyle: (name: string) => `Estilo de juego: ${name}. Puedes cambiarlo en Mazmorras.`,
+    byTalents: (name) => `Según tus talentos${name ? `: ${name}` : ''}`,
     goals: { leveling: 'Subir nivel', raids: 'Bandas', dungeons: 'Mazmorras', pvp: 'PvP' },
     build: 'Crear mi plan',
     rebuild: 'Crear un plan nuevo',
