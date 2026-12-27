@@ -79,3 +79,50 @@ test('future unlocks are not suggested and Cleanse avoids redundant Purify sugge
   assert.ok(high.has('paladin-cleanse'));
   assert.ok(!high.has('paladin-purify'));
 });
+
+const priorityOf = (
+  characterClass: string, race: string, branch: string, key: string, talents: string[] = [], goal: 'leveling' | 'dungeons' = 'leveling',
+) => {
+  const learned = talents.map((name) => ({ id: null, name, rank: 1, maxRank: 1 }));
+  const character = {
+    ...holyCharacter, class: characterClass, race, level: 60,
+    specialization: { ...holyCharacter.specialization!, name: branch, branches: [{ name: branch, spentPoints: 16, talents: learned }] },
+  };
+  const plan = trainingPrioritiesFor(character, goal, spellCatalogFor(characterClass, race)!.spells);
+  return plan.spells.find((spell) => spell.key === key)?.priority;
+};
+
+test('core spells follow how each branch fights in Forever', () => {
+  for (const [characterClass, race, branch, key] of [
+    ['Warrior', 'Human', 'Arms', 'warrior-whirlwind'],
+    ['Warrior', 'Human', 'Protection', 'warrior-rend'],
+    ['Warrior', 'Human', 'Protection', 'warrior-thunder-clap'],
+    ['Paladin', 'Dwarf', 'Protection', 'paladin-holy-strike'],
+    ['Hunter', 'Dwarf', 'Beast Mastery', 'hunter-aimed-shot'],
+    ['Hunter', 'Dwarf', 'Survival', 'hunter-arcane-shot'],
+    ['Hunter', 'Dwarf', 'Survival', 'hunter-aspect-of-the-beast'],
+    ['Rogue', 'Human', 'Assassination', 'rogue-shank'],
+    ['Rogue', 'Human', 'Combat', 'rogue-shank'],
+    ['Rogue', 'Human', 'Subtlety', 'rogue-rupture'],
+    ['Rogue', 'Human', 'Subtlety', 'rogue-garrote'],
+    ['Shaman', 'Dwarf', 'Enhancement', 'shaman-lightning-bolt'],
+    ['Shaman', 'Dwarf', 'Enhancement', 'shaman-windfury-totem'],
+    ['Shaman', 'Dwarf', 'Elemental Combat', 'shaman-searing-totem'],
+    ['Shaman', 'Dwarf', 'Elemental Combat', 'shaman-magma-totem'],
+    ['Mage', 'Gnome', 'Arcane', 'mage-fire-blast'],
+    ['Druid', 'Night Elf', 'Feral Combat', 'druid-faerie-fire'],
+  ])
+    for (const goal of ['leveling', 'dungeons'] as const)
+      assert.equal(priorityOf(characterClass, race, branch, key, [], goal), 'core', `${branch} ${key} ${goal}`);
+});
+
+test('a spell that depends on a talent is core only once the talent is learned', () => {
+  const slam = (...talents: string[]) => priorityOf('Warrior', 'Human', 'Arms', 'warrior-slam', talents);
+  assert.equal(slam(), 'situational');
+  assert.equal(slam('Improved Slam'), 'core');
+  const searingPain = (branch: string, ...talents: string[]) =>
+    priorityOf('Warlock', 'Gnome', branch, 'warlock-searing-pain', talents);
+  assert.equal(searingPain('Demonology'), 'situational');
+  assert.equal(searingPain('Demonology', 'Demonic Brand'), 'core');
+  assert.equal(searingPain('Destruction', 'Demonic Brand'), 'situational');
+});

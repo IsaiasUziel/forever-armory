@@ -45,7 +45,7 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
       ...CASTER, holyDamage: 1, spirit: 0.1, stamina: 0.5,
     }),
     style('retribution', 'Retribution', 'Retribution', ['Retribution'], {
-      ...STRENGTH, spellDamage: 0.3, holyDamage: 0.3, intellect: 0.2,
+      ...STRENGTH, spellDamage: 0.75, holyDamage: 0.75, intellect: 0.55, crit: 1.2, dps: 7,
     }),
     style('tank', 'Tank', 'Tanque', ['Protection'], {
       ...TANK, spellDamage: 0.4, holyDamage: 0.4, intellect: 0.3,
@@ -72,7 +72,8 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
       ...CASTER, natureDamage: 0.8, fireDamage: 0.3,
     }),
     style('enhancement', 'Enhancement', 'Enhancement', ['Enhancement'], {
-      ...STRENGTH, agility: 0.7, intellect: 0.3,
+      ...STRENGTH, agility: 0.75, intellect: 1.1, spellDamage: 0.7, natureDamage: 0.35,
+      fireDamage: 0.35, hit: 1.1, crit: 1.45, dps: 7,
     }),
     style('restoration', 'Restoration', 'Restoration', ['Restoration'], HEALER),
   ],
@@ -94,10 +95,10 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
       ...CASTER, natureDamage: 0.5, arcaneDamage: 0.5,
     }),
     style('cat', 'Feral (cat)', 'Feral (gato)', ['Feral Combat'], {
-      ...AGILITY, strength: 1, dps: 0,
+      ...AGILITY, strength: 1, dps: 4.5,
     }),
     style('bear', 'Feral (bear)', 'Feral (oso)', [], {
-      ...TANK, defense: 0.8, parry: 0, block: 0, blockValue: 0, agility: 0.8, dps: 0,
+      ...TANK, defense: 0.8, parry: 0, block: 0, blockValue: 0, agility: 0.8, dps: 2.6,
     }),
     style('restoration', 'Restoration', 'Restoration', ['Restoration'], HEALER),
   ],

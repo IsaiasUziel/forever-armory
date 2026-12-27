@@ -27,7 +27,13 @@ export function trainingPrioritiesFor(
   };
 
   const prefix = `${character.class.toLowerCase()}-`;
-  const core: Tools = { ...policy.core, ...build.core, ...build.goals[goal === 'raids' ? 'dungeons' : goal] };
+  const learned = new Set(
+    character.specialization?.branches.flatMap(({ talents }) => talents.map(({ name }) => name)),
+  );
+  const core: Tools = Object.fromEntries(
+    Object.entries({ ...policy.core, ...build.core, ...build.goals[goal === 'raids' ? 'dungeons' : goal] })
+      .filter(([key]) => !build.needsTalent?.[key] || learned.has(build.needsTalent[key])),
+  );
   const byKey = new Map(spells.map((spell) => [spell.key, spell]));
   const priorities: SpellTrainingPriority[] = spells.map((spell) => {
     const key = spell.key.startsWith(prefix) ? spell.key.slice(prefix.length) : spell.key;
@@ -51,7 +57,7 @@ export function trainingPrioritiesFor(
     available: true,
     build: branch,
     goal,
-    note: `${branch} ${character.class} priorities are heuristics from the usual role of the branch and the Forever spell list, not a shopping list. Learned ranks, trainer prices, quest prerequisites, and exact savings are unknown. Spellbook tabs do not restrict what you should learn.`,
+    note: `${branch} ${character.class} priorities are heuristics from Forever class guides, simulator rotations, and the Forever spell list, not a shopping list. Learned ranks, trainer prices, quest prerequisites, and exact savings are unknown. Spellbook tabs do not restrict what you should learn.`,
     spells: priorities,
   };
 }

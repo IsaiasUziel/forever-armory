@@ -1,30 +1,18 @@
 import type { Goal } from './types';
 
-/**
- * Training heuristics per class and talent branch. Pure data: a build without
- * an entry simply gets no priorities. Keys are spell-catalog keys without the
- * class prefix; spells a character's race or level cannot use are ignored, so
- * racial spells can be listed next to shared ones.
- *
- * Written from Classic role knowledge and the Forever spell reference. They
- * are not derived from Forever combat data.
- */
 export type Tools = Record<string, string>;
 
 export interface BuildPolicy {
   core: Tools;
   goals: Record<Exclude<Goal, 'raids'>, Tools>;
-  /** Off-role tools whose ranks can wait. */
   defer?: Tools;
+  needsTalent?: Record<string, string>;
 }
 
 export interface ClassPolicy {
-  /** Core for every branch of the class. */
   core?: Tools;
   situational?: Tools;
-  /** Utility whose first rank already unlocks what matters. */
   firstRankOnly?: string[];
-  /** Once the replacement is trainable, the older spell stops being core. */
   replacedBy?: Record<string, string>;
   builds: Record<string, BuildPolicy>;
 }
@@ -89,6 +77,7 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
       bloodrage: 'Generates rage to open a fight.',
     },
     situational: {
+      slam: 'Slow two-handed hit; worth more ranks with the Improved Slam talent.',
       'thunder-clap': 'Slows enemy attacks; mainly useful when enemies hit you for a while.',
       'demoralizing-shout': 'Reduces enemy attack power in longer or larger fights.',
       hamstring: 'Keeps runners and players in range.',
@@ -102,7 +91,10 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
           overpower: 'Cheap, hard-hitting answer to a dodge.',
           execute: 'Finishes low-health enemies.',
           'tactical-mastery': 'Keeps rage when you change stance.',
+          whirlwind: 'Hits up to four nearby enemies with your weapon.',
+          slam: 'Heavy weapon hit between your swings.',
         },
+        needsTalent: { slam: 'Improved Slam' },
         goals: {
           leveling: { 'victory-rush': 'Heals you after each kill, cutting downtime.', hamstring: 'Stops enemies from fleeing into more enemies.' },
           dungeons: { cleave: 'Adds damage on packs.', 'demoralizing-shout': 'Reduces damage on your tank.' },
@@ -131,10 +123,12 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
           revenge: 'Cheap threat after blocking, dodging, or parrying.',
           'shield-block': 'Blocks and enables Revenge.',
           'shield-bash': 'Interrupts casters while using a shield.',
+          'thunder-clap': 'Slows attacks and helps hold packs.',
+          rend: 'Steady bleed damage over longer fights.',
         },
         goals: {
           leveling: { charge: 'Opens the fight with rage.', 'victory-rush': 'Heals you after each kill.' },
-          dungeons: { taunt: 'Recovers enemies attacking your group.', 'thunder-clap': 'Slows attacks and helps hold packs.', 'demoralizing-shout': 'Reduces incoming damage.', 'shield-wall': 'Emergency survival.', 'mocking-blow': 'Backup taunt.' },
+          dungeons: { taunt: 'Recovers enemies attacking your group.', 'demoralizing-shout': 'Reduces incoming damage.', 'shield-wall': 'Emergency survival.', 'mocking-blow': 'Backup taunt.' },
           pvp: { hamstring: 'Keeps opponents in reach.', disarm: 'Weakens weapon users.', 'shield-wall': 'Survive a burst.' },
         },
         defer: { slam: 'A two-handed damage attack.', recklessness: 'Raises damage you take.', overpower: 'Needs a different stance than your tanking one.' },
@@ -194,6 +188,7 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
           consecration: 'Holds several enemies at once.',
           judgement: 'Releases your seal on the target.',
           'hammer-of-the-righteous': 'Hits several nearby enemies.',
+          'holy-strike': 'Your direct instant melee attack.',
           'holy-light': 'Self-healing between and during fights.',
         },
         goals: {
@@ -238,6 +233,7 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
       'Beast Mastery': {
         core: {
           'arcane-shot': 'Instant ranged damage.',
+          'aimed-shot': 'Heavy ranged hit once available.',
           'call-pet': 'Your pet is the center of this build.',
           'revive-pet': 'Recover a fallen pet.',
           'feed-pet': 'Keeps the pet happy and effective.',
@@ -273,6 +269,8 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
           'immolation-trap': 'Reliable trap damage.',
           'freezing-trap': 'Crowd control.',
           lacerate: 'Bleed damage in melee.',
+          'arcane-shot': 'Instant ranged damage.',
+          'aspect-of-the-beast': 'Melee attack power; your aspect for fighting up close.',
         },
         goals: {
           leveling: { 'aspect-of-the-monkey': 'Dodge while fighting in melee.', 'feign-death': 'Escapes a bad pull.' },
@@ -287,6 +285,7 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
     core: {
       'sinister-strike': 'Reliable combo-point builder.',
       eviscerate: 'Main damage finisher.',
+      shank: 'Hits and gives energy back.',
       'slice-and-dice': 'Attack speed finisher for longer fights.',
       stealth: 'Opens fights and avoids them.',
       evasion: 'Survives melee enemies.',
@@ -326,6 +325,8 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
             vanish: 'Resets a fight or repeats an opener.',
             'cheap-shot': 'Stun opener.',
             sap: 'Control before a fight starts.',
+            garrote: 'Bleed opener that works with any weapon.',
+            rupture: 'Bleed finisher.',
           }],
         ] as [string, Tools][]
       ).map(([name, core]) => [name, {
@@ -445,9 +446,11 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
           'chain-lightning': 'Damage on several enemies.',
           'lesser-healing-wave': 'Fast self-heal.',
           'mana-spring-totem': 'Mana regeneration.',
+          'searing-totem': 'Extra damage while you cast.',
+          'magma-totem': 'Area damage; replaces Searing Totem against groups.',
         },
         goals: {
-          leveling: { 'searing-totem': 'Extra damage while you cast.', 'ghost-wolf': 'Faster travel.' },
+          leveling: { 'ghost-wolf': 'Faster travel.' },
           dungeons: { 'ancestral-spirit': RESURRECT, purge: 'Removes enemy buffs.', 'tremor-totem': 'Counters fear effects.' },
           pvp: { 'frost-shock': 'Slows opponents.', 'grounding-totem': 'Absorbs a hostile spell.', purge: 'Strips buffs.', 'earthbind-totem': 'Area slow.' },
         },
@@ -459,11 +462,13 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
           'windfury-weapon': 'Extra attacks for your weapon.',
           'flame-shock': 'Damage over time.',
           'strength-of-earth-totem': 'Strength for melee damage.',
+          'lightning-bolt': 'Pulls from range; with Maelstrom Weapon, cast it at five charges.',
+          'windfury-totem': 'Extra attacks; it adds to your own Windfury Weapon.',
           'lesser-healing-wave': 'Fast self-heal.',
         },
         goals: {
           leveling: { 'ghost-wolf': 'Faster travel.', 'searing-totem': 'Extra damage in stationary fights.' },
-          dungeons: { 'windfury-totem': 'Extra attacks for melee allies.', 'grace-of-air-totem': 'Agility for allies.', 'mana-spring-totem': 'Mana for allies.', 'ancestral-spirit': RESURRECT },
+          dungeons: { 'grace-of-air-totem': 'Agility for allies.', 'mana-spring-totem': 'Mana for allies.', 'ancestral-spirit': RESURRECT },
           pvp: { 'frost-shock': 'Slows opponents.', purge: 'Strips buffs.', 'grounding-totem': 'Absorbs a hostile spell.', 'earthbind-totem': 'Area slow.' },
         },
         defer: { 'chain-lightning': 'A caster spell for Elemental builds.' },
@@ -508,7 +513,7 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
     builds: Object.fromEntries(
       (
         [
-          ['Arcane', { 'arcane-missiles': 'Your main Arcane damage.', 'arcane-explosion': 'Instant area damage.', frostbolt: 'Damage with a slow to keep enemies away.' }, { 'arcane-explosion': 'Instant area damage.' }, { 'felfire': 'A Fire spell outside this build.' }],
+          ['Arcane', { 'arcane-missiles': 'Arcane damage; strongest when Missile Barrage triggers.', 'fire-blast': 'Instant damage.', 'arcane-explosion': 'Instant area damage.', frostbolt: 'Damage with a slow to keep enemies away.' }, { 'arcane-explosion': 'Instant area damage.' }, { 'felfire': 'A Fire spell outside this build.' }],
           ['Fire', { fireball: 'Your main damage spell.', 'fire-blast': 'Instant damage.', scorch: 'Fast Fire damage.' }, { flamestrike: 'Area damage on packs.' }, { 'frost-ward': 'Only against frost damage.' }],
           ['Frost', { frostbolt: 'Damage with a slow; your main spell.', 'cone-of-cold': 'Instant area damage and slow.', 'fire-blast': 'Instant finisher.' }, { blizzard: 'Area damage and control on packs.' }, { scorch: 'Fire filler that Frost talents do not support.', flamestrike: 'Fire area damage outside this build.' }],
         ] as [string, Tools, Tools, Tools][]
@@ -540,14 +545,15 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
       'create-spellstone': 'Situational caster item.',
       'shadow-ward': 'Only against shadow damage.',
       fear: 'Strong control that can pull extra enemies.',
+      'searing-pain': 'Causes high threat; it pays off with the Demonic Brand talent.',
     },
     replacedBy: { 'demon-skin': 'demon-armor' },
     builds: Object.fromEntries(
       (
         [
           ['Affliction', { 'bane-of-agony': 'Long damage over time.', 'drain-life': 'Damage that heals you.', 'drain-soul': 'Soul shards from kills.' }],
-          ['Demonology', { 'summon-imp': 'Early demon companion.', 'summon-voidwalker': 'Demon that protects you. Check the class quest.', 'health-funnel': 'Keeps your demon alive.', 'bane-of-agony': 'Long damage over time.', immolate: 'Direct and periodic Fire damage.' }],
-          ['Destruction', { immolate: 'Direct and periodic Fire damage.', 'searing-pain': 'Fast Fire damage; it causes high threat.', 'bane-of-agony': 'Long damage over time.' }],
+          ['Demonology', { 'summon-imp': 'Early demon companion.', 'summon-voidwalker': 'Demon that protects you. Check the class quest.', 'health-funnel': 'Keeps your demon alive.', 'bane-of-agony': 'Long damage over time.', immolate: 'Direct and periodic Fire damage.', 'searing-pain': 'Marks the target with Demonic Brand so your demon hits it harder.' }],
+          ['Destruction', { immolate: 'Direct and periodic Fire damage.', 'bane-of-agony': 'Long damage over time.' }],
         ] as [string, Tools][]
       ).map(([name, core]) => [name, {
         core,
@@ -557,6 +563,7 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
           pvp: { fear: 'Core control.', 'howl-of-terror': 'Area fear.', 'death-coil': 'Instant control and healing.', 'curse-of-tongues': 'Slows enemy casting.', 'summon-felhunter': 'Demon for fighting casters. Check the class quest.' },
         },
         defer: warlockNiche,
+        needsTalent: { 'searing-pain': 'Demonic Brand' },
       } satisfies BuildPolicy]),
     ),
   },
@@ -604,6 +611,7 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
           shred: 'Heavy attack from behind.',
           rip: 'Bleed finisher.',
           'ferocious-bite': 'Direct damage finisher.',
+          'faerie-fire': 'Reduces enemy armor.',
           'omen-of-clarity': 'Chance for free abilities.',
         },
         goals: {

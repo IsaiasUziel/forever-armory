@@ -1,4 +1,3 @@
-/** Spanish for every reason in training-policies.ts, keyed by its English text. */
 export const POLICY_ES: Record<string, string> = {
   "Your basic rage spender; keep a current rank.":
     "Tu gasto básico de ira; mantén un rango actual.",
@@ -22,6 +21,12 @@ export const POLICY_ES: Record<string, string> = {
     "Respuesta barata y potente cuando te esquivan.",
   "Finishes low-health enemies.":
     "Remata enemigos con poca vida.",
+  "Hits up to four nearby enemies with your weapon.":
+    "Golpea con tu arma hasta a cuatro enemigos cercanos.",
+  "Heavy weapon hit between your swings.":
+    "Golpe fuerte de arma entre tus ataques automáticos.",
+  "Slow two-handed hit; worth more ranks with the Improved Slam talent.":
+    "Golpe lento a dos manos; compensa subirlo con el talento Improved Slam.",
   "Keeps rage when you change stance.":
     "Conserva ira al cambiar de actitud.",
   "Needs a shield; not part of a damage setup.":
@@ -278,6 +283,10 @@ export const POLICY_ES: Record<string, string> = {
     "Saca a un oponente del combate por un rato.",
   "Answers druid forms and pets.":
     "Responde a formas de druida y mascotas.",
+  "Heavy ranged hit once available.":
+    "Disparo potente en cuanto lo tengas disponible.",
+  "Melee attack power; your aspect for fighting up close.":
+    "Poder de ataque cuerpo a cuerpo; tu aspecto para pelear de cerca.",
   "Your heavy opener.":
     "Tu apertura más fuerte.",
   "Strong damage on one or more targets.":
@@ -332,6 +341,8 @@ export const POLICY_ES: Record<string, string> = {
     "Apertura de daga desde el sigilo.",
   "Bleed opener that works with any weapon.":
     "Apertura de sangrado que funciona con cualquier arma.",
+  "Hits and gives energy back.":
+    "Golpea y te devuelve energía.",
   "Bleed finisher.":
     "Remate de sangrado.",
   "Direct weapon damage; keep the newest version you can use.":
@@ -482,6 +493,8 @@ export const POLICY_ES: Record<string, string> = {
     "Regeneración de maná.",
   "A melee enhancement.":
     "Mejora para cuerpo a cuerpo.",
+  "Area damage; replaces Searing Totem against groups.":
+    "Daño en área; sustituye a Searing Totem contra grupos.",
   "Extra damage while you cast.":
     "Daño extra mientras lanzas.",
   "Removes enemy buffs.":
@@ -502,8 +515,10 @@ export const POLICY_ES: Record<string, string> = {
     "Hechizo de lanzador para Elemental.",
   "Extra damage in stationary fights.":
     "Daño extra en combates estáticos.",
-  "Extra attacks for melee allies.":
-    "Ataques extra para aliados cuerpo a cuerpo.",
+  "Extra attacks; it adds to your own Windfury Weapon.":
+    "Ataques extra; se suma a tu propio Windfury Weapon.",
+  "Pulls from range; with Maelstrom Weapon, cast it at five charges.":
+    "Inicia el combate a distancia; con Maelstrom Weapon, lánzalo con cinco cargas.",
   "Agility for allies.":
     "Agilidad para aliados.",
   "Mana for allies.":
@@ -546,8 +561,8 @@ export const POLICY_ES: Record<string, string> = {
     "Reduce el daño mágico y la curación recibida.",
   "Spare mana for longer fights.":
     "Maná de reserva para combates largos.",
-  "Your main Arcane damage.":
-    "Tu daño Arcane principal.",
+  "Arcane damage; strongest when Missile Barrage triggers.":
+    "Daño Arcane; rinde más cuando se activa Missile Barrage.",
   "Instant area damage.":
     "Daño instantáneo en área.",
   "Damage with a slow to keep enemies away.":
@@ -648,8 +663,10 @@ export const POLICY_ES: Record<string, string> = {
     "Mantiene vivo a tu demonio.",
   "Direct and periodic Fire damage.":
     "Daño de fuego directo y periódico.",
-  "Fast Fire damage; it causes high threat.":
-    "Daño de fuego rápido; genera mucha amenaza.",
+  "Causes high threat; it pays off with the Demonic Brand talent.":
+    "Genera mucha amenaza; compensa con el talento Demonic Brand.",
+  "Marks the target with Demonic Brand so your demon hits it harder.":
+    "Marca al objetivo con Demonic Brand para que tu demonio le pegue más fuerte.",
   "Broad buff for you and your group.":
     "Beneficio amplio para ti y tu grupo.",
   "Control for beasts and dragonkin.":
@@ -756,7 +773,6 @@ export const POLICY_ES: Record<string, string> = {
 
 const COVERED = /^(.+) covers this role at your level\./;
 
-/** Falls back to English so a new policy line is never lost. */
 export function policyReasonEs(reason: string): string {
   const covered = COVERED.exec(reason);
   if (covered)
