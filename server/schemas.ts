@@ -74,7 +74,6 @@ export const guideOutputSchema = z.object({
         trainer: z.string().max(200).nullable(),
         location: z.string().max(300).nullable(),
         evidence: z.enum([
-          'classic-reference',
           'blizzard-reference',
           'character-data',
           'needs-verification',

@@ -2,7 +2,6 @@ import { highestEligibleRank } from './spell-selections';
 import { TRAINING_POLICIES, type Tools } from './training-policies';
 import type { CatalogSpell, Character, Goal, SelectedSpell, SpellTrainingPlan, SpellTrainingPriority, UpcomingRank } from './types';
 
-/** The single branch with the most points; null without points or on a tie. */
 export function dominantBranch(character: Character): string | null {
   const [first, second] = [...(character.specialization?.branches ?? [])]
     .filter((branch) => branch.spentPoints > 0)
@@ -11,7 +10,6 @@ export function dominantBranch(character: Character): string | null {
   return first.name;
 }
 
-/** Conservative training heuristics, not a price-aware optimizer or a spellbook. */
 export function trainingPrioritiesFor(
   character: Character,
   goal: Goal,
@@ -53,12 +51,11 @@ export function trainingPrioritiesFor(
     available: true,
     build: branch,
     goal,
-    note: `${branch} ${character.class} priorities are reference heuristics from Classic roles and the Forever spell list, not a shopping list. Learned ranks, trainer prices, quest prerequisites, and exact savings are unknown. Spellbook tabs do not restrict what you should learn.`,
+    note: `${branch} ${character.class} priorities are heuristics from the usual role of the branch and the Forever spell list, not a shopping list. Learned ranks, trainer prices, quest prerequisites, and exact savings are unknown. Spellbook tabs do not restrict what you should learn.`,
     spells: priorities,
   };
 }
 
-/** Core ranks that unlock within the next few levels, soonest first. */
 export function upcomingCoreRanks(
   plan: SpellTrainingPlan,
   spells: CatalogSpell[],
@@ -83,7 +80,6 @@ export function coreTrainingTargets(plan: SpellTrainingPlan): Map<string, number
   ));
 }
 
-/** Refresh assumptions for the current goal without discarding reported ranks. */
 export function applyTrainingPriorities(selections: SelectedSpell[], plan: SpellTrainingPlan): SelectedSpell[] {
   if (!plan.available) return selections.filter((spell) => spell.source === 'player-reported');
   const targets = coreTrainingTargets(plan);

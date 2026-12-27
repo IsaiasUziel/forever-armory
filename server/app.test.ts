@@ -147,14 +147,14 @@ test('AI output is schema-checked and unknown citations are removed', () => {
         trainer: null,
         location: null,
         evidence: 'character-data',
-        sourceIds: ['classic-paladin', 'invented-source'],
+        sourceIds: ['forever-paladin', 'invented-source'],
       },
     ],
     missingInformation: [],
   };
   const guide = normalizeGuide(raw, 'test-model', { class: 'Paladin', race: 'Dwarf', faction: 'Alliance' });
   assert.equal(guide.source, 'openrouter');
-  assert.deepEqual(guide.actions[0].sourceIds, ['classic-paladin']);
+  assert.deepEqual(guide.actions[0].sourceIds, ['forever-paladin']);
   assert.equal(guide.actions[0].evidence, 'needs-verification');
   assert.throws(() =>
     normalizeGuide({ summary: 'Invalid', actions: [] }, 'test-model', { class: 'Paladin', race: 'Dwarf', faction: 'Alliance' }),

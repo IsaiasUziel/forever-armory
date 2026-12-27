@@ -158,7 +158,7 @@ test('leveling steps name only ranks and quests the data supports', () => {
   assert.match(training.nextStep, /Not available yet: Lightning Bolt rank 5 \(level 26\)/);
   assert.ok(!training.nextStep.includes('Chain Lightning'));
   assert.equal(training.evidence, 'needs-verification');
-  assert.equal(training.trainer, null);
+  assert.equal(training.trainer, 'Eldrun Stormbreaker');
   const quests = step(leveler(), 'quests')!;
   assert.equal(quests.title, 'Work on your 2 quests in Redridge Mountains');
   assert.equal(
@@ -268,7 +268,7 @@ test('the training step names the reference trainer when there is one', () => {
   const training = step(paladin, 'training')!;
   assert.equal(training.trainer, 'Brandur Ironhammer');
   assert.equal(training.location, 'Ironforge');
-  assert.deepEqual(training.sourceIds, ['forever-spellbook', 'trainer-5149']);
+  assert.deepEqual(training.sourceIds, ['forever-spellbook', 'forever-trainers']);
 });
 
 test('below the cap only advice on the same subject is dropped', () => {

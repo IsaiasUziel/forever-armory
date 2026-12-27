@@ -77,7 +77,7 @@ test('the plan language changes the prompt, the sources, and the cache key', () 
     summary: 's', missingInformation: [],
     actions: [{ title: 't', category: 'route', priority: 'low', reason: 'r', nextStep: 'n', trainer: null, location: null, evidence: 'character-data', sourceIds: [] }],
   };
-  assert.match(normalizeGuide(raw, 'm', character, '', 'es').sources[0].note, /comunidad/);
+  assert.match(normalizeGuide(raw, 'm', character, '', 'es').sources[0].note, /Jugadores/);
 });
 
 test('quest prose stays out of the model context but zones and levels do not', () => {

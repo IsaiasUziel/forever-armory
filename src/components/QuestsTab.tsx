@@ -3,7 +3,7 @@ import { questExperience, questText } from '../../shared/quest-experience';
 import type { Character, QuestSummary } from '../../shared/types';
 import { formatCopper, useI18n } from '../i18n';
 
-const CLASSIC_QUEST_LIMIT = 10_000;
+const QUEST_PAGES = 'https://wowforever.wclbox.com/en/renwu';
 
 function Quest({ quest, character }: { quest: QuestSummary; character: Character }) {
   const { t, lang } = useI18n();
@@ -34,16 +34,14 @@ function Quest({ quest, character }: { quest: QuestSummary; character: Character
             {t.quests.reducedNote(quest.level!, amount(experience.full))}
           </p>
         )}
-        {quest.id < CLASSIC_QUEST_LIMIT && (
-          <a
-            className="text-link"
-            href={`https://www.wowhead.com/classic/quest=${quest.id}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {t.quests.open} <ExternalLink size={14} />
-          </a>
-        )}
+        <a
+          className="text-link"
+          href={`${QUEST_PAGES}/${quest.id}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {t.quests.open} <ExternalLink size={14} />
+        </a>
       </div>
     </details>
   );

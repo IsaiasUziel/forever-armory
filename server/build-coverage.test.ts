@@ -115,13 +115,16 @@ test('racial tools follow the race, not the class', () => {
   assert.ok(targets('Dwarf', 'Alliance').has('priest-desperate-prayer'));
 });
 
-test('trainers match faction, start at home, and are empty for pairs Classic never had', () => {
+test('trainers match faction, start at home, and cover the class and race pairs of Forever', () => {
   assert.equal(trainersFor({ class: 'Paladin', race: 'Dwarf', faction: 'Alliance' })[0].name, 'Brandur Ironhammer');
   assert.equal(trainersFor({ class: 'Paladin', race: 'Human', faction: 'Alliance' })[0].city, 'Stormwind');
   assert.equal(trainersFor({ class: 'Warrior', race: 'Undead', faction: 'Horde' })[0].city, 'Undercity');
-  assert.deepEqual(trainersFor({ class: 'Paladin', race: 'Undead', faction: 'Horde' }), []);
-  assert.deepEqual(trainersFor({ class: 'Shaman', race: 'Dwarf', faction: 'Alliance' }), []);
-  assert.ok(trainersFor({ class: 'Druid', race: 'Windshaper Skyborne', faction: 'Horde' }).every((t) => t.city === 'Thunder Bluff'));
+  const cities = (characterClass: string, race: string, faction: string) =>
+    trainersFor({ class: characterClass, race, faction }).map(({ city }) => city);
+  assert.deepEqual(cities('Paladin', 'Undead', 'Horde'), ['Undercity', 'Thunder Bluff']);
+  assert.deepEqual(cities('Shaman', 'Dwarf', 'Alliance'), ['Ironforge']);
+  assert.deepEqual(cities('Druid', 'Windshaper Skyborne', 'Horde'), ['Valanaar', 'Thunder Bluff']);
+  assert.ok(!cities('Druid', 'Tauren', 'Horde').includes('Valanaar'));
 });
 
 test('guide context and sources never leak another class', () => {
@@ -132,19 +135,19 @@ test('guide context and sources never leak another class', () => {
   assert.ok(!/paladin|brandur|ironforge/i.test(JSON.stringify({ ...context, character: null })));
   assert.equal(context.referenceTrainers[0].city, 'Orgrimmar');
   assert.ok(!/paladin|holy|brandur|ironforge/i.test(guideSystemPrompt));
-  assert.ok(guideSourcesFor(troll).some((source) => source.id === 'classic-shaman'));
+  assert.ok(guideSourcesFor(troll).some((source) => source.id === 'forever-shaman'));
 });
 
 test('invented or wrong-faction trainers are removed from a plan', () => {
   const raw = (trainer: string) => ({
     summary: 's', missingInformation: [],
-    actions: [{ title: 't', category: 'training', priority: 'high', reason: 'r', nextStep: 'n', trainer, location: 'Ironforge', evidence: 'classic-reference', sourceIds: [] }],
+    actions: [{ title: 't', category: 'training', priority: 'high', reason: 'r', nextStep: 'n', trainer, location: 'Ironforge', evidence: 'needs-verification', sourceIds: [] }],
   });
   const undead = { class: 'Paladin', race: 'Undead', faction: 'Horde' };
   const dwarf = { class: 'Paladin', race: 'Dwarf', faction: 'Alliance' };
   assert.equal(normalizeGuide(raw('Brandur Ironhammer'), 'm', undead).actions[0].trainer, null);
   assert.equal(normalizeGuide(raw('Brandur Ironhammer'), 'm', undead).actions[0].location, null);
-  assert.equal(normalizeGuide(raw('Brandur Ironhammer (Classic)'), 'm', dwarf).actions[0].trainer, 'Brandur Ironhammer (Classic)');
+  assert.equal(normalizeGuide(raw('Brandur Ironhammer (Ironforge)'), 'm', dwarf).actions[0].trainer, 'Brandur Ironhammer (Ironforge)');
   assert.equal(normalizeGuide(raw('Lady Nobody'), 'm', dwarf).actions[0].trainer, null);
   assert.equal(normalizeGuide(raw('Lady Nobody'), 'm', undead, 'I train with Lady Nobody').actions[0].trainer, 'Lady Nobody');
 });
