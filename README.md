@@ -36,6 +36,16 @@ Credentials stay on the Bun server. Bun loads `.env` automatically. Live guides 
 
 The list on the landing page comes through the CDN and can trail by up to a minute; whoever just searched sees the live list. Only the server can write to Convex, with a shared secret, and made-up names never reach the list because a character must first be found on Blizzard. Recent searches, spell selections, collected loot, saved plans, and the language still live only in the browser's `localStorage`. It supports public character lookup; Battle.net account sign-in and listing your account's characters are not implemented.
 
+## Mac app
+
+A small Mac window for the live site, to keep the plan next to the game. Building it needs macOS 14+, [Rust](https://rustup.rs), and Xcode's command line tools:
+
+```sh
+companion/build.sh
+```
+
+Open `companion/dist/Forever Armory.app`, or drag it to Applications first. **Window > Always on Top** keeps it above the game, and Control-Option-Command-A shows or hides it from any app. The app is not notarized, so a copy sent to another Mac must be allowed once in System Settings > Privacy & Security.
+
 ## What is real, and what needs validation
 
 | Feature | Behavior |
@@ -132,6 +142,7 @@ Tests cover Forever paths/namespaces, OAuth refresh/cache, partial endpoint fail
 - `server/app.ts`: API routes, request limits, errors, production files.
 - `server/rate-limit.ts`, `server/shared-store.ts`: rate limiter and its Vercel Runtime Cache store.
 - `server/persistence.ts`, `convex/`: lasting storage for the most searched list and plans. Only the server calls these functions.
+- `companion/`: the Mac app, a Rust window around the system web view. It adds nothing to the web build.
 - `api/index.ts`, `vercel.json`: Vercel entrypoint, routing, and security headers.
 - `shared/`: client/server contracts, displayed reference sources, and the generated spell, gear, quest, and loot catalogs.
 - `shared/endgame.ts`: level 60 reference and progress rules.

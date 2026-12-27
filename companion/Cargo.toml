@@ -1,0 +1,73 @@
+[package]
+name = "forever-armory-companion"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "forever-armory"
+path = "src/main.rs"
+
+[dependencies]
+block2 = "0.6.2"
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = [
+  "std",
+  "NSAppearance",
+  "NSApplication",
+  "NSButton",
+  "NSCell",
+  "NSColor",
+  "NSControl",
+  "NSEvent",
+  "NSFont",
+  "NSGraphics",
+  "NSLayoutAnchor",
+  "NSLayoutConstraint",
+  "NSMenu",
+  "NSMenuItem",
+  "NSPanel",
+  "NSResponder",
+  "NSStackView",
+  "NSText",
+  "NSTextField",
+  "NSUserInterfaceLayout",
+  "NSView",
+  "NSWindow",
+  "NSWorkspace",
+  "objc2-core-foundation",
+] }
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFCGTypes"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = [
+  "std",
+  "NSArray",
+  "NSBundle",
+  "NSError",
+  "NSGeometry",
+  "NSNotification",
+  "NSString",
+  "NSURL",
+  "NSURLError",
+  "NSURLRequest",
+  "NSUserDefaults",
+  "objc2-core-foundation",
+] }
+objc2-web-kit = { version = "0.3.2", default-features = false, features = [
+  "std",
+  "WKFrameInfo",
+  "WKNavigation",
+  "WKNavigationAction",
+  "WKNavigationDelegate",
+  "WKWebView",
+  "WKWebViewConfiguration",
+  "block2",
+  "objc2-app-kit",
+  "objc2-core-foundation",
+] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
