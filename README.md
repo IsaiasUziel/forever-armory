@@ -87,7 +87,7 @@ GitHub Actions runs the type check, the tests and the build on every pull reques
 
 `bun run catalog:quests` regenerates `shared/quest-catalog.json` from the WCLBox Forever quest database: level, experience, whether it needs a group, and the place where the work happens, which is not always the zone of the quest log. It reads each quest separately, so it takes about 30 minutes.
 
-`bun run catalog:loot` regenerates `shared/loot-catalog.json` from the WCLBox dungeon pages and item API, plus the item sets of the game client and the weapon damage and spell power of wowsims/forever.
+`bun run catalog:loot` regenerates `shared/loot-catalog.json` from the drop lists, weapon damage and spell power of wowsims/forever, the WCLBox item API and the item sets of the game client. It reads each item separately, so it takes about 15 minutes.
 
 `bun run catalog:dungeons` regenerates `shared/dungeon-catalog.json`: the bosses, entrance, quests and quest rewards of each dungeon sheet, from the WCLBox dungeon pages and item API plus the encounter names of the game client. Run it after the loot and quest catalogs, because it reads both.
 
