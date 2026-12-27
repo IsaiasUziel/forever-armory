@@ -59,7 +59,6 @@ export function PlanIntro({
   const { t } = useI18n();
   const text = t.talents.plan;
   const isEmpty = view.plan.order.length === 0;
-  const finished = !isEmpty && view.steps.every(({ state }) => state === 'learned');
   const estimated =
     view.status === 'ready' &&
     view.plan.start === 'current' &&
@@ -67,7 +66,7 @@ export function PlanIntro({
   return (
     <div className="plan-intro">
       <p className="muted">{text.hint}</p>
-      {isEmpty && current && current.total > 0 && (
+      {current && current.total > 0 && (
         <div className="plan-start" role="group" aria-label={text.startFrom}>
           <span className="muted" aria-hidden="true">
             {text.startFrom}
@@ -94,10 +93,10 @@ export function PlanIntro({
         <p className="notice">{text.allSpent}</p>
       )}
       {view.status === 'unknown' && (
-        <p className="notice">{isEmpty ? text.unknownStart : text.unknown}</p>
+        <p className="notice">{text.unknown}</p>
       )}
       {estimated && <p className="notice">{text.estimated}</p>}
-      {view.status === 'respec' && !isEmpty && (
+      {view.status === 'respec' && (
         <p className="notice">
           {text.respec(character.level, pointBudget(character.level))}
         </p>
@@ -129,7 +128,6 @@ export function PlanIntro({
           </button>
         </div>
       )}
-      {finished && view.status === 'ready' && <p className="notice">{text.finished}</p>}
     </div>
   );
 }
@@ -256,6 +254,10 @@ export function PlanOrder({
   const text = t.talents.plan;
   const heading = useRef<HTMLHeadingElement>(null);
   const upcoming = view.steps.find(({ state }) => state === 'now' || state === 'next');
+  const finished =
+    view.status === 'ready' &&
+    view.steps.length > 0 &&
+    view.steps.every(({ state }) => state === 'learned');
   return (
     <section className="plan-order" aria-labelledby="plan-order-title">
       <h3 id="plan-order-title" ref={heading} tabIndex={-1}>
@@ -264,6 +266,7 @@ export function PlanOrder({
       {view.plan.base.total > 0 && (
         <p className="muted">{text.spentBefore(view.plan.base.total)}</p>
       )}
+      {finished && <p className="muted">{text.finished}</p>}
       {view.steps.length > 0 ? (
         <ol>
           {view.steps.map((step, position) => (

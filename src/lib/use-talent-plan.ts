@@ -84,6 +84,9 @@ export function useTalentPlan(character: Character, trees: TalentTree[]) {
     remove,
     removeFrom,
     chooseStart(next: PlanStart) {
+      if (next === view.plan.start) return;
+      if (view.plan.order.length)
+        return store(newPlan(next, current), { kind: 'cleared' }, view.plan);
       setStart(next);
       setMessage(null);
     },

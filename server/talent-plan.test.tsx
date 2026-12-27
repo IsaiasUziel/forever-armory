@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Character, TalentNode, TalentTree } from '../shared/types';
-import { messageText } from '../src/components/TalentPlan';
+import { messageText, PlanIntro } from '../src/components/TalentPlan';
 import { TalentTrees, type TalentMode } from '../src/components/TalentsTab';
 import { readTalentPlan, writeTalentPlan } from '../src/lib/storage';
 import {
@@ -17,6 +18,7 @@ import {
   type PlanStart,
   type TalentPlan,
 } from '../src/lib/talent-plan';
+import { useTalentPlan } from '../src/lib/use-talent-plan';
 import { en } from '../src/locales/en';
 import { es } from '../src/locales/es';
 
@@ -359,8 +361,55 @@ test('the page says when the talents and the plan no longer match', () =>
 test('an unknown balance is disclosed', () =>
   withStorage(() => {
     assert.match(page(hero(12, { [POWER]: 5 })), /levels of this plan are an estimate/);
-    assert.match(page(hero(12, null)), /did not return your talents, so this plan starts at level 10/);
+    assert.match(page(hero(12, null)), /did not return your talents\. You can read and change the plan/);
   }));
+
+test('the first point does not change what is above the trees', () => {
+  const intro = (character: Character, start: PlanStart, order: number[]) => {
+    const current = currentPoints(character, trees);
+    const view = planView({ ...newPlan(start, current), order }, trees, character);
+    return renderToStaticMarkup(
+      <PlanIntro
+        planner={{ view, current, chooseStart: () => {}, fit: () => {} }}
+        character={character}
+      />,
+    );
+  };
+  const veteran = hero(20, { [POWER]: 5, [GUARD]: 3 });
+  assert.match(intro(veteran, 'current', []), /Start the plan from/);
+  assert.match(intro(veteran, 'empty', []), /reset your talents/);
+  for (const [character, start] of [
+    [veteran, 'current'], [veteran, 'empty'], [hero(12, {}), 'current'], [hero(12, null), 'empty'],
+  ] as const)
+    assert.equal(intro(character, start, []), intro(character, start, [FOCUS]));
+});
+
+test('changing where the plan starts clears it and offers it back', () =>
+  withStorage(() => {
+    const veteran = hero(16, { [POWER]: 5 });
+    const saved = planFor(veteran, [STRIKE]);
+    function Chosen({ start }: { start: PlanStart }) {
+      const planner = useTalentPlan(veteran, trees);
+      const [asked, setAsked] = useState(false);
+      if (!asked) {
+        setAsked(true);
+        planner.chooseStart(start);
+      }
+      const { view, canRestore } = planner;
+      return `${view.plan.start} ${view.plan.order.length} ${canRestore}`;
+    }
+    writeTalentPlan(veteran, saved);
+    assert.equal(renderToStaticMarkup(<Chosen start="current" />), 'current 1 false');
+    assert.deepEqual(readTalentPlan(veteran), saved);
+    assert.equal(renderToStaticMarkup(<Chosen start="empty" />), 'empty 0 true');
+    assert.equal(readTalentPlan(veteran), null);
+  }));
+
+test('one point is singular in both languages', () => {
+  assert.equal(en.talents.points(1), '1 point');
+  assert.equal(es.talents.points(1), '1 punto');
+  assert.equal(es.talents.points(0), '0 puntos');
+});
 
 test('plan texts exist in both languages', () => {
   const added = { kind: 'added', node: find(STRIKE).node, rank: 2, level: 27 } as const;

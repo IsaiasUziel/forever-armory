@@ -163,7 +163,7 @@ export const en = {
   talents: {
     title: 'Talents',
     none: 'Blizzard returned no talents.',
-    points: (points: number) => `${points} points`,
+    points: (points: number) => (points === 1 ? '1 point' : `${points} points`),
     unspent: (points: number) =>
       points === 1 ? '1 point to spend' : `${points} points to spend`,
     allSpent: 'All points spent',
@@ -200,10 +200,8 @@ export const en = {
       startCurrent: 'My current talents',
       startEmpty: 'Level 10, for a reset',
       allSpent: 'You have already spent every point up to level 60. To plan another build, start from level 10.',
-      unknownStart:
-        'Blizzard did not return your talents, so this plan starts at level 10.',
       unknown:
-        'Blizzard did not return your talents. You can still read and change the plan, but we cannot mark the points you already have.',
+        'Blizzard did not return your talents. You can read and change the plan, but we cannot mark the points you already have.',
       estimated:
         'Blizzard shows more points spent than your level gives, so the levels of this plan are an estimate.',
       respec: (level: number, points: number) =>
