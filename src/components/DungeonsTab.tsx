@@ -306,6 +306,11 @@ function Changes({ drop }: { drop: RatedDrop }) {
           ))}
         </ul>
       )}
+      {drop.capped.length > 0 && drop.verdict !== 'worn' && (
+        <p className="loot-capped">
+          {t.dungeons.capped(drop.capped.map((key) => t.dungeons.stats[key]))}
+        </p>
+      )}
       {(drop.verdict === 'better' || drop.verdict === 'empty') &&
         drop.advice !== 'covered' && <Outlook drop={drop} />}
       {drop.verdict !== 'worn' && (

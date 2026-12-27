@@ -322,6 +322,8 @@ export const es: Messages = {
       count === 1 ? '1 pieza más que puedes usar' : `${count} piezas más que puedes usar`,
     wearing: 'Llevas',
     change: 'Cambio si la reemplazas',
+    capped: (stats) =>
+      `Con esta pieza pasas del tope de ${stats.join(' y ')}. Lo que sobra cuenta poco o nada.`,
     fromLevel: (level: number) => `Desde nivel ${level}`,
     sources: { several: 'Varios enemigos', more: (count) => `y ${count} más` },
     needsOneHander: 'Necesita un arma de una mano',
@@ -359,7 +361,7 @@ export const es: Messages = {
     advice: {
       equip: 'Equípala, mejora lo que llevas', covered: 'Ya recogiste algo parecido o mejor',
     },
-    note: 'El botín es el de WoW Forever, según las referencias comunitarias wowsims y WCLBox. Todavía no se conocen las probabilidades de caída en Forever. Cada sugerencia suma los atributos que valora tu estilo, con pesos aproximados. No cuenta efectos especiales, encantamientos ni bonos de conjunto.',
+    note: 'El botín es el de WoW Forever, según las referencias comunitarias wowsims y WCLBox. Todavía no se conocen las probabilidades de caída en Forever. Cada sugerencia suma los atributos que valora tu estilo, con pesos aproximados. El golpe que pasa del tope contra jefes de banda (8% para ataques, 17% para hechizos) y la defensa que sobra cuando ya no pueden darte críticos cuentan poco o nada. No cuenta efectos especiales, encantamientos ni bonos de conjunto.',
   },
   quests: {
     title: 'Registro de misiones',
