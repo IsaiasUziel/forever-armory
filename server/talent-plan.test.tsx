@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { Character, TalentNode, TalentTree } from '../shared/types';
+import type { Character, GuideAction, TalentNode, TalentTree } from '../shared/types';
+import { NextTalent, NextTalentsPanel, withPlannedTalents } from '../src/components/NextTalents';
 import { messageText, PlanIntro } from '../src/components/TalentPlan';
 import { TalentTrees, type TalentMode } from '../src/components/TalentsTab';
 import { readTalentPlan, writeTalentPlan } from '../src/lib/storage';
@@ -13,9 +14,12 @@ import {
   isRemovable,
   lastRemovable,
   newPlan,
+  nextTalents,
   planView,
   removePoint,
+  type NextTalents,
   type PlanStart,
+  type PlanStep,
   type TalentPlan,
 } from '../src/lib/talent-plan';
 import { useTalentPlan } from '../src/lib/use-talent-plan';
@@ -285,7 +289,10 @@ function withStorage(run: (stored: Map<string, string>) => void) {
 const KEY = 'forever-armory.talent-plans.v1';
 const page = (character: Character, initialMode: TalentMode = 'plan') =>
   renderToStaticMarkup(
-    <TalentTrees character={character} trees={trees} initialMode={initialMode} />,
+    <TalentTrees
+      character={character} trees={trees} initialMode={initialMode}
+      plan={readTalentPlan(character)} onPlan={() => undefined}
+    />,
   );
 
 test('each character keeps its own plan until it is cleared', () =>
@@ -384,26 +391,102 @@ test('the first point does not change what is above the trees', () => {
     assert.equal(intro(character, start, []), intro(character, start, [FOCUS]));
 });
 
-test('changing where the plan starts clears it and offers it back', () =>
-  withStorage(() => {
-    const veteran = hero(16, { [POWER]: 5 });
-    const saved = planFor(veteran, [STRIKE]);
-    function Chosen({ start }: { start: PlanStart }) {
-      const planner = useTalentPlan(veteran, trees);
-      const [asked, setAsked] = useState(false);
-      if (!asked) {
-        setAsked(true);
-        planner.chooseStart(start);
-      }
-      const { view, canRestore } = planner;
-      return `${view.plan.start} ${view.plan.order.length} ${canRestore}`;
+test('changing where the plan starts clears it and offers it back', () => {
+  const veteran = hero(16, { [POWER]: 5 });
+  const saved = planFor(veteran, [STRIKE]);
+  function Chosen({ start }: { start: PlanStart }) {
+    const [plan, setPlan] = useState<TalentPlan | null>(saved);
+    const planner = useTalentPlan(veteran, trees, plan, setPlan);
+    const [asked, setAsked] = useState(false);
+    if (!asked) {
+      setAsked(true);
+      planner.chooseStart(start);
     }
-    writeTalentPlan(veteran, saved);
-    assert.equal(renderToStaticMarkup(<Chosen start="current" />), 'current 1 false');
-    assert.deepEqual(readTalentPlan(veteran), saved);
-    assert.equal(renderToStaticMarkup(<Chosen start="empty" />), 'empty 0 true');
-    assert.equal(readTalentPlan(veteran), null);
-  }));
+    const { view, canRestore } = planner;
+    return `${view.plan.start} ${view.plan.order.length} ${canRestore}`;
+  }
+  assert.equal(renderToStaticMarkup(<Chosen start="current" />), 'current 1 false');
+  assert.equal(renderToStaticMarkup(<Chosen start="empty" />), 'empty 0 true');
+});
+
+const upcoming = (character: Character, plan: TalentPlan) => {
+  const next = nextTalents(plan, trees, character);
+  if (next?.status !== 'ready') return next?.status ?? null;
+  const names = (steps: PlanStep[]) =>
+    steps.map(({ level, node: { name }, rank }) => `${level} ${name} ${rank}`);
+  return { now: names(next.now), later: names(next.later), unplanned: next.unplanned };
+};
+
+test('the next talents are the planned points the character has not taken', () => {
+  const plan = planFor(hero(14, { [POWER]: 5 }), [STRIKE, STRIKE, GUARD]);
+  assert.deepEqual(upcoming(hero(14, { [POWER]: 5 }), plan), {
+    now: [], later: ['15 Strike 1', '16 Strike 2', '17 Guard 1'], unplanned: 0,
+  });
+  assert.deepEqual(upcoming(hero(16, { [POWER]: 5, [STRIKE]: 1 }), plan), {
+    now: ['16 Strike 2'], later: ['17 Guard 1'], unplanned: 0,
+  });
+  assert.deepEqual(upcoming(hero(19, { [POWER]: 5 }), plan), {
+    now: ['15 Strike 1', '16 Strike 2', '17 Guard 1'], later: [], unplanned: 2,
+  });
+  assert.equal(upcoming(hero(17, { [POWER]: 5, [STRIKE]: 2, [GUARD]: 1 }), plan), null);
+});
+
+test('no next talent is named when the plan cannot be followed as it is', () => {
+  const veteran = hero(15, { [POWER]: 5 });
+  assert.equal(upcoming(hero(16, { [POWER]: 5, [FOCUS]: 1 }), planFor(veteran, [STRIKE])), 'changed');
+  assert.equal(upcoming(veteran, planFor(veteran, [FOCUS], 'empty')), 'respec');
+  assert.equal(upcoming(hero(15, null), planFor(veteran, [STRIKE])), null);
+  assert.equal(upcoming(hero(12, { [POWER]: 5 }), planFor(veteran, [STRIKE])), null);
+  assert.equal(nextTalents(planFor(veteran, [STRIKE]), [], veteran), null);
+});
+
+const talentsAction: GuideAction = {
+  title: 'Spend 3 talent points', category: 'talents', priority: 'high', reason: 'Points left.',
+  nextStep: 'Open the Talents tab.', trainer: null, location: null, evidence: 'character-data',
+  sourceIds: [], computed: true,
+};
+
+test('the talents step names the planned talents that can be taken now', () => {
+  const veteran = hero(17, { [POWER]: 5 });
+  const next = nextTalents(planFor(veteran, [STRIKE, STRIKE]), trees, veteran);
+  const step = withPlannedTalents(talentsAction, next, en);
+  assert.deepEqual(
+    step.groups?.[0].entries.map(({ label, name, detail }) => [label, name, detail]),
+    [['Level 15', 'Strike', 'rank 1/2 · Arms'], ['Level 16', 'Strike', 'rank 2/2 · Arms']],
+  );
+  assert.match(step.nextStep, /^Level 15: Strike, rank 1\/2\. Level 16: Strike, rank 2\/2\./);
+  assert.match(step.note!, /1 more point that your plan does not cover/);
+  assert.match(withPlannedTalents(talentsAction, next, es).nextStep, /^Nivel 15: Strike, rango 1\/2\./);
+
+  const waiting = hero(14, { [POWER]: 5 });
+  for (const [action, talents] of [
+    [talentsAction, null],
+    [talentsAction, { status: 'changed' }],
+    [talentsAction, nextTalents(planFor(waiting, [STRIKE]), trees, waiting)],
+    [{ ...talentsAction, category: 'gear' }, next],
+    [{ ...talentsAction, computed: false }, next],
+  ] as [GuideAction, NextTalents | null][])
+    assert.equal(withPlannedTalents(action, talents, en), action);
+});
+
+test('the character and guide tabs show the next talent of the plan', () => {
+  const veteran = hero(15, { [POWER]: 5 });
+  const ready = nextTalents(planFor(veteran, [STRIKE, ...times(5, GUARD), FOCUS]), trees, veteran)!;
+  assert.match(
+    renderToStaticMarkup(<NextTalent talents={ready} />),
+    /Take it now · Level 15[\s\S]*Strike[\s\S]*rank 1\/2/,
+  );
+  const panel = renderToStaticMarkup(<NextTalentsPanel talents={ready} character={veteran} />);
+  assert.equal(panel.match(/<h3>/g)?.length, 6);
+  assert.match(panel, /Your plan has 1 more point\./);
+  assert.match(panel, /<h3>Level 15 · Take it now<\/h3>[\s\S]*<h3>Level 16<\/h3>/);
+  for (const status of ['changed', 'respec'] as const) {
+    assert.match(renderToStaticMarkup(<NextTalent talents={{ status }} />), /talent plan/);
+    assert.doesNotMatch(
+      renderToStaticMarkup(<NextTalentsPanel talents={{ status }} character={veteran} />), /<h3>/,
+    );
+  }
+});
 
 test('one point is singular in both languages', () => {
   assert.equal(en.talents.points(1), '1 point');

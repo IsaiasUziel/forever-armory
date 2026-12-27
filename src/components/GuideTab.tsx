@@ -15,9 +15,11 @@ import { ApiError, request } from '../lib/api';
 import { goalsFor, initialGoal } from '../lib/goals';
 import { carryChoices, planChoices } from '../lib/plan-choices';
 import { readCollected, readQuota, writeQuota, type SavedPlan } from '../lib/storage';
+import type { NextTalents } from '../lib/talent-plan';
 import { useNow } from '../lib/use-now';
 import { useSpellCatalog } from '../lib/use-spell-catalog';
 import { EndgamePanel } from './EndgamePanel';
+import { NextTalentsPanel } from './NextTalents';
 import { PlanView } from './PlanView';
 import { SpellDetailsButton } from './SpellDetailsButton';
 import { SpellPicker } from './SpellPicker';
@@ -29,7 +31,6 @@ const GOAL_ICONS: Record<Goal, typeof Flame> = {
   pvp: Swords,
 };
 
-/** Renders nothing when the build has no reference priorities. */
 function NextUnlocks({
   character,
   catalog,
@@ -97,6 +98,7 @@ function NextUnlocks({
 export function GuideTab({
   character,
   plan,
+  talents,
   playstyle,
   onPlaystyle,
   aiConfigured,
@@ -104,6 +106,7 @@ export function GuideTab({
 }: {
   character: Character;
   plan: SavedPlan | null;
+  talents: NextTalents | null;
   playstyle: string | null;
   onPlaystyle: (playstyle: string | null) => void;
   aiConfigured: boolean;
@@ -397,6 +400,7 @@ export function GuideTab({
           <PlanView
             plan={plan}
             character={character}
+            talents={talents}
             catalog={spells.catalog}
             headingRef={heading}
             onChange={onPlan}
@@ -408,6 +412,7 @@ export function GuideTab({
             <p>{t.guide.emptyText}</p>
           </section>
         )}
+        {talents && <NextTalentsPanel talents={talents} character={character} />}
         <EndgamePanel character={character} />
         <NextUnlocks
           character={character}

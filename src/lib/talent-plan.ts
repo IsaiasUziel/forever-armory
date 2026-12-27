@@ -301,3 +301,24 @@ export function fitPlan(
     dropped: unfit.length,
   };
 }
+
+export type NextTalents =
+  | { status: 'respec' | 'changed' }
+  | { status: 'ready'; now: PlanStep[]; later: PlanStep[]; unplanned: number };
+
+export function nextTalents(
+  plan: TalentPlan,
+  trees: TalentTree[],
+  character: TalentReader,
+): NextTalents | null {
+  const unspent = character.specialization?.unspentPoints ?? null;
+  if (unspent === null || !trees.length) return null;
+  const { status, steps } = planView(plan, trees, character);
+  if (status === 'unknown') return null;
+  if (status !== 'ready') return { status };
+  const now = steps.filter(({ state }) => state === 'now');
+  const later = steps.filter(({ state }) => state === 'next' || state === 'later');
+  return now.length || later.length
+    ? { status, now, later, unplanned: Math.max(0, unspent - now.length) }
+    : null;
+}

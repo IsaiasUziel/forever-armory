@@ -1372,6 +1372,38 @@ footer {
   gap: 6px;
   margin-top: 14px;
 }
+.next-talent {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.next-talent .item-icon {
+  width: 38px;
+  height: 38px;
+  border-width: 1px;
+}
+.next-talent small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+.spec-card .next-talent,
+.next-talent-note {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.spec-card .next-talent small:first-child {
+  color: var(--gold);
+  font-weight: 600;
+}
+.next-talent-note {
+  font-size: 14px;
+  color: var(--soft);
+}
 .profile-limits {
   margin-top: 16px;
 }

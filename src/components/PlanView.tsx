@@ -1,22 +1,26 @@
 import { useState, type RefObject } from 'react';
 import { Check, ChevronDown, Copy, ExternalLink, Sparkles, Undo2 } from 'lucide-react';
-import type { Character, EquipmentItem, SpellCatalogResponse } from '../../shared/types';
-import { useI18n } from '../i18n';
+import type { Character, EquipmentItem, GuideAction, SpellCatalogResponse } from '../../shared/types';
+import { locales, useI18n } from '../i18n';
 import { dismissStep, restoreStep, togglePinned } from '../lib/plan-choices';
 import { planProgress } from '../lib/plan-progress';
 import type { SavedPlan } from '../lib/storage';
+import type { NextTalents } from '../lib/talent-plan';
 import { ItemDialog } from './ItemDialog';
+import { withPlannedTalents } from './NextTalents';
 import { PlanStep } from './PlanStep';
 
 export function PlanView({
   plan,
   character,
+  talents,
   catalog,
   headingRef,
   onChange,
 }: {
   plan: SavedPlan;
   character: Character;
+  talents: NextTalents | null;
   catalog: SpellCatalogResponse | null;
   headingRef: RefObject<HTMLHeadingElement | null>;
   onChange: (plan: SavedPlan) => void;
@@ -28,6 +32,12 @@ export function PlanView({
   const [justDismissed, setJustDismissed] = useState<number | null>(null);
   const { done, total, next } = planProgress(plan);
   const dismissed = plan.dismissed ?? [];
+  const shown = (action: GuideAction) =>
+    withPlannedTalents(
+      action,
+      talents,
+      locales[action.keptFrom?.language ?? plan.language],
+    );
 
   function toggle(index: number) {
     onChange({
@@ -47,7 +57,7 @@ export function PlanView({
         .filter(({ index }) => !dismissed.includes(index))
         .map(
           ({ action, index }, position) =>
-            `${plan.done.includes(index) ? '[x]' : '[ ]'} ${position + 1}. ${action.title}\n    ${action.nextStep}`,
+            `${plan.done.includes(index) ? '[x]' : '[ ]'} ${position + 1}. ${action.title}\n    ${shown(action).nextStep}`,
         ),
     ].join('\n\n');
     try {
@@ -121,7 +131,7 @@ export function PlanView({
             !dismissed.includes(index) ? (
               <PlanStep
                 key={index}
-                action={action}
+                action={shown(action)}
                 character={character}
                 catalog={catalog}
                 sources={guide.sources}

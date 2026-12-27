@@ -615,6 +615,7 @@ test('the plan marks which steps the app worked out', () => {
           goal: 'raids', language: 'en', level: 60, done: [], savedAt: 0,
         }}
         character={hero()}
+        talents={null}
         catalog={null}
         headingRef={{ current: null }}
         onChange={() => undefined}
@@ -633,6 +634,7 @@ const checklist = (actions: GuideAction[], character: Character) =>
         goal: 'leveling', language: 'en', level: 25, done: [], savedAt: 0,
       }}
       character={character}
+      talents={null}
       catalog={null}
       headingRef={{ current: null }}
       onChange={() => undefined}

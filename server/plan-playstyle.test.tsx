@@ -22,7 +22,7 @@ const form = (character: Character, playstyle: string | null, goal: Goal = 'dung
   } as unknown as SavedPlan;
   return renderToStaticMarkup(
     <GuideTab
-      character={character} plan={plan} playstyle={playstyle} aiConfigured
+      character={character} plan={plan} talents={null} playstyle={playstyle} aiConfigured
       onPlaystyle={() => undefined} onPlan={() => undefined}
     />,
   );

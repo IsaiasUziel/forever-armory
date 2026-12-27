@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import type { Character, TalentNode, TalentTree } from '../../shared/types';
-import { readTalentPlan, writeTalentPlan } from './storage';
 import {
   addPoint,
   currentPoints,
@@ -25,8 +24,12 @@ export type PlanMessage =
   | { kind: 'cleared' }
   | { kind: 'restored' };
 
-export function useTalentPlan(character: Character, trees: TalentTree[]) {
-  const [saved, setSaved] = useState(() => readTalentPlan(character));
+export function useTalentPlan(
+  character: Character,
+  trees: TalentTree[],
+  saved: TalentPlan | null,
+  onSave: (plan: TalentPlan | null) => void,
+) {
   const [start, setStart] = useState<PlanStart>(saved?.start ?? 'current');
   const [previous, setPrevious] = useState<TalentPlan | null>(null);
   const [message, setMessage] = useState<PlanMessage | null>(null);
@@ -34,11 +37,10 @@ export function useTalentPlan(character: Character, trees: TalentTree[]) {
   const view = planView(saved ?? newPlan(start, current), trees, character);
 
   function store(plan: TalentPlan, next: PlanMessage, replaced: TalentPlan | null = null) {
-    setSaved(plan.order.length ? plan : null);
+    onSave(plan.order.length ? plan : null);
     setStart(plan.start);
     setPrevious(replaced);
     setMessage(next);
-    writeTalentPlan(character, plan);
   }
 
   function add(tree: TalentTree, node: TalentNode) {

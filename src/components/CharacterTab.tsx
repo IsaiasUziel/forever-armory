@@ -29,11 +29,13 @@ import { gameText, useI18n } from '../i18n';
 import { planProgress } from '../lib/plan-progress';
 import type { SavedPlan } from '../lib/storage';
 import type { VisitChanges } from '../lib/visits';
+import type { NextTalents } from '../lib/talent-plan';
 import { leadBranch } from '../lib/talents';
 import { CharacterViewer } from './CharacterViewer';
 import { ItemDialog } from './ItemDialog';
 import { useItemTooltip, type TooltipSide } from './ItemTooltip';
 import { Link } from './Link';
+import { NextTalent } from './NextTalents';
 import { SinceLastVisit } from './SinceLastVisit';
 
 const leftSlots = ['HEAD', 'NECK', 'SHOULDER', 'BACK', 'CHEST', 'SHIRT', 'TABARD', 'WRIST'];
@@ -207,7 +209,13 @@ function Stats({ character }: { character: Character }) {
   );
 }
 
-function SpecCard({ character }: { character: Character }) {
+function SpecCard({
+  character,
+  talents,
+}: {
+  character: Character;
+  talents: NextTalents | null;
+}) {
   const { t } = useI18n();
   const build = character.specialization;
   const branches = build?.branches ?? [];
@@ -243,6 +251,7 @@ function SpecCard({ character }: { character: Character }) {
           ) : null}
         </p>
       )}
+      {talents && <NextTalent talents={talents} />}
       <Link className="text-link spec-link" href={characterPath(character, 'talents')}>
         {t.character.viewTalents} <ArrowRight size={15} />
       </Link>
@@ -253,11 +262,13 @@ function SpecCard({ character }: { character: Character }) {
 export function CharacterTab({
   character,
   plan,
+  talents,
   changes,
   onDismissChanges,
 }: {
   character: Character;
   plan: SavedPlan | null;
+  talents: NextTalents | null;
   changes: VisitChanges | null;
   onDismissChanges: () => void;
 }) {
@@ -305,7 +316,7 @@ export function CharacterTab({
       </section>
       <div className="character-details">
         <Stats character={character} />
-        <SpecCard character={character} />
+        <SpecCard character={character} talents={talents} />
       </div>
       <details className="disclosure profile-limits">
         <summary>

@@ -1,46 +1,39 @@
 import { useEffect, useState } from 'react';
-import type { Character, ClassTalentTrees } from '../../shared/types';
+import type { Character, ClassTalentTrees, TalentTree } from '../../shared/types';
 import { request } from './api';
 
 export interface TalentTreesState {
-  data: ClassTalentTrees | null;
+  trees: TalentTree[];
   error: unknown;
   loading: boolean;
 }
 
-/** Loads a class's talent trees once `enabled` turns true. */
+const IDLE: TalentTreesState = { trees: [], error: null, loading: false };
+
 export function useTalentTrees(
-  character: Pick<Character, 'region' | 'class'>,
+  character: Pick<Character, 'region' | 'class'> | null,
   enabled: boolean,
 ): TalentTreesState & { retry: () => void } {
   const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<TalentTreesState>({
-    data: null,
-    error: null,
-    loading: false,
-  });
-  const key = `${character.region}:${character.class}`;
-  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState({ ...IDLE, key: '' });
+  const region = character?.region;
+  const characterClass = character?.class;
+  const key = `${region}:${characterClass}`;
+  const state = loaded.key === key ? loaded : IDLE;
+  const ready = state.trees.length > 0;
   useEffect(() => {
-    if (!enabled || loadedKey === `${key}#${attempt}`) return;
+    if (!enabled || ready || !region || !characterClass) return;
     const controller = new AbortController();
-    setState((current) => ({ data: current.data, error: null, loading: true }));
+    setLoaded({ ...IDLE, key, loading: true });
     request<ClassTalentTrees>(
-      `/api/talent-trees?${new URLSearchParams({
-        region: character.region,
-        class: character.class,
-      })}`,
+      `/api/talent-trees?${new URLSearchParams({ region, class: characterClass })}`,
       { signal: controller.signal },
     )
-      .then(({ data }) => {
-        setState({ data, error: null, loading: false });
-        setLoadedKey(`${key}#${attempt}`);
-      })
+      .then(({ data }) => setLoaded({ ...IDLE, key, trees: data.trees }))
       .catch((error: unknown) => {
-        if (!controller.signal.aborted)
-          setState({ data: null, error, loading: false });
+        if (!controller.signal.aborted) setLoaded({ ...IDLE, key, error });
       });
     return () => controller.abort();
-  }, [enabled, key, attempt, loadedKey, character.region, character.class]);
+  }, [enabled, ready, key, attempt, region, characterClass]);
   return { ...state, retry: () => setAttempt((value) => value + 1) };
 }
