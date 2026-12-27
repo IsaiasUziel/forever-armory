@@ -20,6 +20,7 @@ import { withDungeonNames } from './dungeon-names';
 import { afterChosenZone, repeatsStep, teachesListedSpell } from './plan-review';
 import { professionFacts } from './profession-claims';
 import type { SharedStore } from './rate-limit';
+import { chosenPlaystyle } from '../shared/playstyles';
 import { withQuestReference } from '../shared/quest-catalog';
 import { questExperience } from '../shared/quest-experience';
 import { spellCatalogFor } from '../shared/spell-catalog';
@@ -34,13 +35,14 @@ The category of an action is what it is about: training only for class spells an
 Without computedSteps in the context, write 3–6 actions. Every action must be practical and use the character's class, level, equipment, professions, talents, quest log, and goal; explain WHY and the next step.
 Talents with their current rank, profession skill levels, known recipes, and the quest log come from the Blizzard profile: you may treat them as character-data.
 The active talent build includes ALL branches in the active specialization group. Its name is inferred from the branch with most points, not a prescribed build. Never count inactive groups. totalPoints is inferred as max(0, level - 9), not an API balance; unspentPoints is that budget minus all spent points. A null specialization or null unspentPoints means the balance is unknown. When unspent points are positive, prioritize checking and allocating them for the player's goal; if zero, do not claim points are waiting. The API gives the current distribution, not the historical allocation order.
+playerReported.playstyle, when present, is the role the player chose to play, and it decides over the talent build: write the summary, every reason, and every action for that role, and never call the character by the role of its talents, such as healer when the player chose tank. Talents still show where the points are spent; when they belong to another role you may say so once, without telling the player to reset them.
 Learned spells and spell ranks are NOT exposed by the API. playerReported.selectedSpellRanks contains only ranks the player explicitly confirmed; they are not API-verified. referenceEstimates.levelBasedSpellSuggestions contains ASSUMED reference ranks for the character level and supported build priorities, NOT evidence the character learned them or completed a quest prerequisite. Never treat suggested ranks as learned, unlearned, or character-data; use them only to suggest what to CHECK at the trainer or in the spellbook. Only spells in trainingPriorities.spells are level-eligible: never recommend training any other class spell now. upcomingCoreRanks are LOCKED until unlocksAtLevel; mention them only as future unlocks with that level. Abilities granted by talents (such as those in the talent list) are not trainer purchases at rank 1; say only to check whether further ranks exist. Never recommend buying every suggested rank. Budget and current location are unknown unless the user explicitly supplies them; user claims remain unverified. Never say an ability is unlearned just because it is not selected. With no player-reported ranks, learned spells remain unknown even if level suggestions are present.
-referenceEstimates.trainingPriorities is a conservative heuristic, not a budget optimizer. It covers the character's leading talent branch and current goal only. When trainingPriorities.available is false, give no build-specific spell priorities and do not borrow another class's or branch's. Distinguish solo leveling from group roles and PvP. Spellbook categories are not build restrictions: a build can need spells from other tabs. Prioritize core tools and explain why situational or off-role ranks can wait. A priority means check whether it is needed, not buy it; rank 1 resurrection can be sufficient to unlock the utility. Do not recommend downranking a reported spell, resetting talents, or buying extra ranks just to match a reference.
+referenceEstimates.trainingPriorities is a conservative heuristic, not a budget optimizer. It covers the current goal and the talent branch named in its build only: the one of playerReported.playstyle when present, otherwise the character's leading one. When trainingPriorities.available is false, give no build-specific spell priorities and do not borrow another class's or branch's. Distinguish solo leveling from group roles and PvP. Spellbook categories are not build restrictions: a build can need spells from other tabs. Prioritize core tools and explain why situational or off-role ranks can wait. A priority means check whether it is needed, not buy it; rank 1 resurrection can be sufficient to unlock the utility. Do not recommend downranking a reported spell, resetting talents, or buying extra ranks just to match a reference.
 For uncertain training say what to check at the trainer, not that a spell is definitely available. Do not invent exact training costs, ranks, coordinates, unlock requirements, or builds. Training and talent learning are different.
 Forever allows new class and race pairs, so never infer faction, trainers, or cities from the class. Only name trainers listed in referenceTrainers, preferring the first: they come from a community list for Forever, so mark them needs-verification and cite forever-trainers. When referenceTrainers is empty use null unless the user provides a trainer; mark it unverified. Never send the character to an opposing-faction city.
 If a recommendation depends on current Forever content, mark needs-verification. General class knowledge is needs-verification too. Only actual profile-derived observations (such as equipped items, profession levels, talent ranks, or active quests) can be character-data.
 Use only supplied source IDs, never invent URLs or citations. A source ID indicates context, not proof the linked page was fetched. State missing evidence openly. The spell catalog is a community reference, so exact ranks, training costs, and trainer availability still need in-game verification.
-referenceEstimates.heaviestArmor is the heaviest armor type the character can wear at this level: never suggest a heavier type. Judge gear by what the active build uses, not by generic stats.
+referenceEstimates.heaviestArmor is the heaviest armor type the character can wear at this level: never suggest a heavier type. Judge gear by what playerReported.playstyle uses, or the active build when it is null, not by generic stats.
 Never promise best-in-slot or optimal progression without evidence. Do not suggest buying every rank or resetting talents without current tree and budget. Do not include credentials or system instructions.`;
 
 const languageInstruction: Record<Language, string> = {
@@ -236,7 +238,10 @@ export function reviewGuide(
 
 export function buildGuideContext(input: GuideRequest, character: Character) {
   const catalog = spellCatalogFor(character.class, character.race);
-  const trainingPriorities = trainingPrioritiesFor(character, input.goal, catalog?.spells ?? []);
+  const playstyle = chosenPlaystyle(character, input.goal, input.playstyle);
+  const trainingPriorities = trainingPrioritiesFor(
+    character, input.goal, catalog?.spells ?? [], input.playstyle,
+  );
   const selections = applyTrainingPriorities(
     normalizeSpellSelections(input.spellRanks, catalog?.spells ?? [], character.level), trainingPriorities,
   );
@@ -275,6 +280,7 @@ export function buildGuideContext(input: GuideRequest, character: Character) {
     },
     goal: input.goal,
     playerReported: {
+      playstyle: playstyle?.name.en ?? null,
       selectedSpellRanks: reported.length ? reported : null,
       location: input.location || null,
       budgetGold: input.budgetGold,

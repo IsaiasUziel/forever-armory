@@ -87,3 +87,24 @@ test('quest prose stays out of the model context but zones and levels do not', (
   });
   assert.deepEqual(context.character.questsInProgress, [{ id: 128, name: 'Q', area: 'Duskwood', experience: 5, level: 25 }]);
 });
+
+test('the AI and the spell step follow the playstyle the player chose', () => {
+  const contextFor = (playstyle: string | null, goal: GuideRequest['goal'] = 'dungeons') =>
+    buildGuideContext({ ...request, goal, playstyle }, character);
+  const trainingStep = (context: ReturnType<typeof contextFor>) =>
+    'computedSteps' in context
+      ? context.computedSteps?.find(({ id }) => id === 'training')?.nextStep
+      : undefined;
+
+  const tank = contextFor('tank');
+  assert.equal(tank.playerReported.playstyle, 'Tank');
+  assert.equal(tank.referenceEstimates.trainingPriorities.build, 'Protection');
+  assert.match(trainingStep(tank)!, /Righteous Fury/);
+  assert.doesNotMatch(trainingStep(tank)!, /Flash of Light/);
+
+  for (const context of [contextFor(null), contextFor('unknown'), contextFor('tank', 'pvp')]) {
+    assert.equal(context.playerReported.playstyle, null);
+    assert.equal(context.referenceEstimates.trainingPriorities.build, 'Holy');
+  }
+  assert.match(guidePromptFor('en'), /playerReported\.playstyle, when present, is the role/);
+});

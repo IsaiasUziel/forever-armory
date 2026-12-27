@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { playstylesFor } from '../shared/playstyles';
 import { spellCatalogFor } from '../shared/spell-catalog';
 import { normalizeSpellSelections, suggestSpellSelections } from '../shared/spell-selections';
+import { TRAINING_POLICIES } from '../shared/training-policies';
 import { applyTrainingPriorities, coreTrainingTargets, trainingPrioritiesFor } from '../shared/training-priorities';
-import type { Character } from '../shared/types';
+import type { Character, Goal } from '../shared/types';
 
 export const holyCharacter: Character = {
   id: 1, slug: 'uzgar-ashhammer', name: 'Uzgar', surname: 'Ashhammer',
@@ -125,4 +127,40 @@ test('a spell that depends on a talent is core only once the talent is learned',
   assert.equal(searingPain('Demonology'), 'situational');
   assert.equal(searingPain('Demonology', 'Demonic Brand'), 'core');
   assert.equal(searingPain('Destruction', 'Demonic Brand'), 'situational');
+});
+
+test('the playstyle the player chose decides the branch, except for PvP', () => {
+  const planned = (
+    playstyle: string | null, goal: Goal = 'dungeons', extra: Partial<Character> = {},
+  ) => {
+    const character = { ...holyCharacter, ...extra };
+    const { spells: known } = spellCatalogFor(character.class, character.race)!;
+    return trainingPrioritiesFor(character, goal, known, playstyle);
+  };
+  const tank = planned('tank');
+  assert.equal(tank.build, 'Protection');
+  assert.ok(coreTrainingTargets(tank).has('paladin-righteous-fury'));
+  assert.ok(!coreTrainingTargets(tank).has('paladin-flash-of-light'));
+  assert.equal(planned('tank', 'leveling').build, 'Protection');
+  for (const plan of [planned('tank', 'pvp'), planned(null), planned('unknown'), planned('shockadin')])
+    assert.equal(plan.build, 'Holy');
+  assert.equal(planned('tank', 'dungeons', { specialization: null }).build, 'Protection');
+
+  const points = (...spent: [string, number][]) => ({
+    class: 'Warrior', race: 'Human',
+    specialization: {
+      ...holyCharacter.specialization!,
+      branches: spent.map(([name, spentPoints]) => ({ name, spentPoints, talents: [] })),
+    },
+  });
+  const damage = (...spent: [string, number][]) => planned('damage', 'dungeons', points(...spent)).build;
+  assert.equal(damage(['Arms', 5], ['Fury', 20]), 'Fury');
+  assert.equal(damage(['Arms', 3], ['Fury', 5], ['Protection', 20]), 'Fury');
+  assert.equal(damage(['Protection', 20]), 'Arms');
+});
+
+test('every playstyle but Shockadin leads to a branch with reference spells', () => {
+  for (const [name, { builds }] of Object.entries(TRAINING_POLICIES))
+    for (const { id, branches } of playstylesFor(name))
+      assert.equal(branches.some((branch) => branch in builds), id !== 'shockadin', `${name} ${id}`);
 });

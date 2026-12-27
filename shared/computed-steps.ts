@@ -402,9 +402,10 @@ function trainingStep(
   goal: Goal,
   language: Language,
   reported: SelectedSpell[],
+  playstyle: string | null | undefined,
 ): ComputedStep[] {
   const spells = spellCatalogFor(character.class, character.race)?.spells ?? [];
-  const plan = trainingPrioritiesFor(character, goal, spells);
+  const plan = trainingPrioritiesFor(character, goal, spells, playstyle);
   const known = new Map(reported.map(({ key, rank }) => [key, rank]));
   const checks = plan.spells
     .flatMap(({ key, priority, suggestedRank }) => {
@@ -1002,7 +1003,7 @@ export function computedSteps(
   if (!isMaxLevel(character.level))
     return [
       ...talentStep(character.specialization, language),
-      ...trainingStep(character, goal, language, reported),
+      ...trainingStep(character, goal, language, reported, playstyle),
       ...equipStep,
       ...levelingGearStep(dressed, language),
       ...placeSteps(character, goal, language, playstyle, collected),
