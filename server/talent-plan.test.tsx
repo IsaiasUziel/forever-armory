@@ -1,0 +1,369 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { renderToStaticMarkup } from 'react-dom/server';
+import type { Character, TalentNode, TalentTree } from '../shared/types';
+import { messageText } from '../src/components/TalentPlan';
+import { TalentTrees, type TalentMode } from '../src/components/TalentsTab';
+import { readTalentPlan, writeTalentPlan } from '../src/lib/storage';
+import {
+  addPoint,
+  currentPoints,
+  fitPlan,
+  isRemovable,
+  lastRemovable,
+  newPlan,
+  planView,
+  removePoint,
+  type PlanStart,
+  type TalentPlan,
+} from '../src/lib/talent-plan';
+import { en } from '../src/locales/en';
+import { es } from '../src/locales/es';
+
+const node = (
+  id: number,
+  name: string,
+  row: number,
+  ranks: number,
+  requires: number[] = [],
+): TalentNode => ({
+  id, talentId: id + 1000, name, row, col: (id % 4) + 1, requires,
+  ranks: Array.from({ length: ranks }, (_, index) => ({ description: `Effect ${index + 1}` })),
+});
+const POWER = 11, GUARD = 12, STRIKE = 13, MASTERY = 14, FOCUS = 21;
+const trees: TalentTree[] = [
+  {
+    id: 1, name: 'Arms',
+    nodes: [
+      node(POWER, 'Power', 1, 5), node(GUARD, 'Guard', 1, 5), node(STRIKE, 'Strike', 2, 2),
+      node(MASTERY, 'Mastery', 3, 1, [STRIKE]),
+      ...Array.from({ length: 12 }, (_, index) => node(30 + index, `Filler ${index}`, 1, 5)),
+    ],
+  },
+  { id: 2, name: 'Fury', nodes: [node(FOCUS, 'Focus', 1, 5)] },
+];
+const find = (id: number) => {
+  for (const tree of trees) {
+    const found = tree.nodes.find((entry) => entry.id === id);
+    if (found) return { tree, node: found };
+  }
+  throw new Error(`No talent ${id}`);
+};
+
+function hero(level: number, ranks: Record<number, number> | null): Character {
+  const branches = trees.map((tree) => {
+    const talents = tree.nodes.flatMap((entry) =>
+      ranks?.[entry.id]
+        ? [{ id: entry.talentId, name: entry.name, rank: ranks[entry.id], maxRank: entry.ranks.length }]
+        : [],
+    );
+    return {
+      name: tree.name, talents,
+      spentPoints: talents.reduce((total, { rank }) => total + rank, 0),
+    };
+  });
+  const spentPoints = branches.reduce((total, branch) => total + branch.spentPoints, 0);
+  const totalPoints = Math.max(0, level - 9);
+  return {
+    id: 1, slug: 'test-hero', name: 'Test', surname: 'Hero', region: 'us', level,
+    race: 'Human', raceId: 1, class: 'Warrior', classId: 1, gender: 'MALE', faction: 'Alliance',
+    ruleset: 'Normal', averageItemLevel: null, equipment: [], stats: [], professions: [],
+    questsInProgress: [], media: {}, appearance: {}, source: 'blizzard', fetchedAt: '', warnings: [],
+    specialization: ranks && {
+      name: 'Arms', spentPoints, totalPoints, branches,
+      unspentPoints: spentPoints <= totalPoints ? totalPoints - spentPoints : null,
+      talents: branches.flatMap(({ talents }) => talents),
+    },
+  };
+}
+
+const times = (count: number, id: number) => Array<number>(count).fill(id);
+
+function planFor(character: Character, ids: number[], start: PlanStart = 'current'): TalentPlan {
+  return ids.reduce((plan, id) => {
+    const found = find(id);
+    const change = addPoint(planView(plan, trees, character), found.tree, found.node);
+    assert.ok('plan' in change, `${found.node.name} was refused`);
+    return change.plan;
+  }, newPlan(start, currentPoints(character, trees)));
+}
+
+const refusal = (character: Character, plan: TalentPlan, id: number) => {
+  const found = find(id);
+  const change = addPoint(planView(plan, trees, character), found.tree, found.node);
+  return 'refusal' in change ? change.refusal : null;
+};
+const removal = (character: Character, plan: TalentPlan, index: number) => {
+  const view = planView(plan, trees, character);
+  const step = view.steps.find((entry) => entry.index === index);
+  assert.ok(step);
+  return removePoint(view, step, trees, character);
+};
+const listed = (character: Character, plan: TalentPlan) =>
+  planView(plan, trees, character).steps.map(
+    ({ level, node: { name }, rank, state }) => `${level} ${name} ${rank} ${state}`,
+  );
+
+test('a plan from zero gives one talent to each level from 10', () => {
+  const rookie = hero(11, {});
+  assert.deepEqual(listed(rookie, planFor(rookie, [POWER, FOCUS, POWER, GUARD])), [
+    '10 Power 1 now', '11 Focus 1 now', '12 Power 2 later', '13 Guard 1 later',
+  ]);
+  assert.deepEqual(listed(hero(9, {}), planFor(hero(9, {}), [POWER])), ['10 Power 1 next']);
+});
+
+test('a row opens with five points per row above it in the same tree', () => {
+  const rookie = hero(10, {});
+  const four = planFor(rookie, [...times(4, POWER), ...times(5, FOCUS)]);
+  const refused = refusal(rookie, four, STRIKE);
+  assert.ok(refused?.reason === 'row');
+  assert.equal(refused.points, 5);
+  assert.equal(refused.tree.name, 'Arms');
+  assert.equal(refusal(rookie, planFor(rookie, times(5, POWER)), STRIKE), null);
+});
+
+test('a talent waits for its prerequisite at maximum rank', () => {
+  const rookie = hero(10, {});
+  const ten = [...times(5, POWER), ...times(5, GUARD), STRIKE];
+  const refused = refusal(rookie, planFor(rookie, ten), MASTERY);
+  assert.ok(refused?.reason === 'requires');
+  assert.deepEqual(refused.talents.map(({ name }) => name), ['Strike']);
+  assert.equal(refusal(rookie, planFor(rookie, [...ten, STRIKE]), MASTERY), null);
+});
+
+test('ranks stop at their maximum and points at level 60', () => {
+  const rookie = hero(10, {});
+  assert.equal(refusal(rookie, planFor(rookie, times(5, POWER)), POWER)?.reason, 'max');
+  const full = planFor(rookie, [
+    ...Array.from({ length: 10 }, (_, index) => times(5, 30 + index)).flat(), POWER,
+  ]);
+  const view = planView(full, trees, rookie);
+  assert.equal(view.points.total, 51);
+  assert.equal(view.steps.at(-1)?.level, 60);
+  assert.equal(view.nextLevel, null);
+  assert.equal(refusal(rookie, full, GUARD)?.reason, 'points');
+});
+
+test('current talents count as spent, without a level, and stay in the plan', () => {
+  const veteran = hero(16, { [POWER]: 5 });
+  const plan = planFor(veteran, [STRIKE, GUARD, STRIKE]);
+  const view = planView(plan, trees, veteran);
+  assert.equal(view.known.total, 5);
+  assert.deepEqual(listed(veteran, plan), [
+    '15 Strike 1 now', '16 Guard 1 now', '17 Strike 2 later',
+  ]);
+  assert.equal(lastRemovable(view, find(POWER).node), undefined);
+  assert.equal(lastRemovable(view)?.level, 17);
+});
+
+test('a plan can ignore the current talents to prepare a reset', () => {
+  const veteran = hero(14, { [POWER]: 5 });
+  const plan = planFor(veteran, [GUARD, FOCUS], 'empty');
+  assert.equal(planView(plan, trees, veteran).status, 'respec');
+  assert.deepEqual(listed(veteran, plan), ['10 Guard 1 now', '11 Focus 1 now']);
+  assert.equal(planView(plan, trees, hero(14, {})).status, 'ready');
+});
+
+test('removing a point moves the later ones one level earlier', () => {
+  const rookie = hero(9, {});
+  const change = removal(rookie, planFor(rookie, [POWER, FOCUS, POWER, GUARD]), 0);
+  assert.ok('plan' in change);
+  assert.deepEqual(listed(rookie, change.plan), [
+    '10 Focus 1 next', '11 Power 1 later', '12 Guard 1 later',
+  ]);
+});
+
+test('a point that a later one needs stays, and the later one is named', () => {
+  const rookie = hero(10, {});
+  const lateSupport = planFor(rookie, [...times(5, POWER), STRIKE, GUARD]);
+  const refused = removal(rookie, lateSupport, 0);
+  assert.ok('refusal' in refused && refused.refusal.reason === 'needed');
+  assert.equal(refused.refusal.step.node.name, 'Strike');
+  assert.equal(refused.refusal.step.level, 15);
+  assert.match(
+    messageText(en, { kind: 'refused', node: find(POWER).node, refusal: refused.refusal }),
+    /^Power: Strike, at level 15, depends on this point/,
+  );
+
+  const earlySupport = planFor(rookie, [...times(5, POWER), GUARD, STRIKE]);
+  assert.ok('plan' in removal(rookie, earlySupport, 0));
+
+  const chain = planFor(rookie, [
+    ...times(5, POWER), ...times(5, GUARD), STRIKE, STRIKE, MASTERY,
+  ]);
+  const prerequisite = removal(rookie, chain, 10);
+  assert.ok('refusal' in prerequisite && prerequisite.refusal.reason === 'needed');
+  assert.equal(prerequisite.refusal.step.node.name, 'Mastery');
+});
+
+test('planned points already learned stop being pending', () => {
+  const before = hero(14, { [POWER]: 5 });
+  const plan = planFor(before, [STRIKE, GUARD, STRIKE]);
+  const after = hero(15, { [POWER]: 5, [STRIKE]: 1 });
+  assert.equal(planView(plan, trees, after).status, 'ready');
+  assert.deepEqual(listed(after, plan), [
+    '15 Strike 1 learned', '16 Guard 1 next', '17 Strike 2 later',
+  ]);
+  const view = planView(plan, trees, after);
+  assert.equal(isRemovable(view, view.steps[0]), false);
+});
+
+test('points learned in another order lose their level and the rest move up', () => {
+  const before = hero(14, { [POWER]: 5 });
+  const plan = planFor(before, [STRIKE, GUARD, STRIKE]);
+  assert.deepEqual(listed(hero(15, { [POWER]: 5, [GUARD]: 1 }), plan), [
+    'null Guard 1 learned', '16 Strike 1 next', '17 Strike 2 later',
+  ]);
+});
+
+test('a talent outside the plan is reported, and updating keeps what still fits', () => {
+  const before = hero(14, { [POWER]: 5 });
+  const plan = planFor(before, [STRIKE, STRIKE]);
+  const after = hero(16, { [POWER]: 5, [STRIKE]: 1, [FOCUS]: 1 });
+  const view = planView(plan, trees, after);
+  assert.equal(view.status, 'changed');
+  assert.deepEqual(
+    view.differences.map(({ node: { name }, learned, planned }) => [name, learned, planned]),
+    [['Focus', 1, 0]],
+  );
+  assert.equal(view.steps.length, 2);
+  const fitted = fitPlan(view, trees, after);
+  assert.equal(fitted.dropped, 0);
+  assert.equal(planView(fitted.plan, trees, after).status, 'ready');
+  assert.deepEqual(listed(after, fitted.plan), ['17 Strike 2 next']);
+});
+
+test('after a reset, updating reports the points that no longer fit', () => {
+  const before = hero(14, { [POWER]: 5 });
+  const after = hero(14, {});
+  const view = planView(planFor(before, [STRIKE, GUARD]), trees, after);
+  assert.equal(view.status, 'changed');
+  const { plan, dropped } = fitPlan(view, trees, after);
+  assert.equal(dropped, 1);
+  assert.deepEqual(plan.order, [GUARD]);
+});
+
+test('a plan saved for trees that changed keeps the points it can place', () => {
+  const rookie = hero(10, {});
+  const plan = { ...newPlan('current', null), order: [POWER, 999, STRIKE] };
+  const view = planView(plan, trees, rookie);
+  assert.equal(view.status, 'changed');
+  assert.deepEqual(view.unfit, [1, 2]);
+  assert.deepEqual(view.steps.map(({ node: { name } }) => name), ['Power']);
+  assert.deepEqual(fitPlan(view, trees, rookie).plan.order, [POWER]);
+});
+
+test('without talents from Blizzard a saved plan stays readable and marks nothing', () => {
+  const plan = planFor(hero(14, { [POWER]: 5 }), [STRIKE]);
+  const unknown = hero(16, null);
+  const view = planView(plan, trees, unknown);
+  assert.equal(view.status, 'unknown');
+  assert.deepEqual(listed(unknown, plan), ['15 Strike 1 later']);
+  assert.equal(newPlan('current', currentPoints(unknown, trees)).start, 'empty');
+});
+
+function withStorage(run: (stored: Map<string, string>) => void) {
+  const stored = new Map<string, string>();
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => stored.set(key, value),
+    },
+  });
+  try {
+    run(stored);
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else Reflect.deleteProperty(globalThis, 'localStorage');
+  }
+}
+
+const KEY = 'forever-armory.talent-plans.v1';
+const page = (character: Character, initialMode: TalentMode = 'plan') =>
+  renderToStaticMarkup(
+    <TalentTrees character={character} trees={trees} initialMode={initialMode} />,
+  );
+
+test('each character keeps its own plan until it is cleared', () =>
+  withStorage(() => {
+    const mine = hero(12, {});
+    const other = { region: 'eu', slug: 'other-hero' } as const;
+    const plan = planFor(mine, [POWER, FOCUS]);
+    writeTalentPlan(mine, plan);
+    writeTalentPlan(other, planFor(mine, [GUARD]));
+    assert.deepEqual(readTalentPlan(mine), plan);
+    writeTalentPlan(mine, null);
+    assert.equal(readTalentPlan(mine), null);
+    assert.deepEqual(readTalentPlan(other)?.order, [GUARD]);
+  }));
+
+test('corrupt stored plans are ignored and the page still renders', () =>
+  withStorage((stored) => {
+    const mine = hero(12, {});
+    const valid = planFor(mine, [POWER]);
+    const broken: unknown[] = [
+      null, 7, [], {}, { ...valid, start: 'later' }, { ...valid, base: null },
+      { ...valid, base: { ranks: { 11: 'five' }, trees: {}, total: 5 } },
+      { ...valid, order: 'Power' }, { ...valid, order: [] }, { ...valid, order: [1.5] },
+      { ...valid, order: times(52, POWER) },
+      { ...valid, start: 'empty', base: { ranks: { 11: 5 }, trees: {}, total: 5 } },
+    ];
+    for (const entry of broken) {
+      stored.set(KEY, JSON.stringify({ 'us|test-hero': entry }));
+      assert.equal(readTalentPlan(mine), null);
+    }
+    for (const raw of ['{', '[]', 'null', '"text"']) {
+      stored.set(KEY, raw);
+      assert.equal(readTalentPlan(mine), null);
+      assert.match(page(mine), /Choose a talent in the trees for level 10/);
+    }
+    writeTalentPlan(mine, valid);
+    assert.deepEqual(readTalentPlan(mine), valid);
+  }));
+
+test('the tab opens on the current talents, without planning controls', () =>
+  withStorage(() => {
+    const veteran = hero(16, { [POWER]: 5 });
+    writeTalentPlan(veteran, planFor(veteran, [STRIKE]));
+    const html = page(veteran, 'current');
+    assert.match(html, /aria-pressed="true"[^>]*>Current talents/);
+    assert.match(html, /aria-label="Strike, Rank 0 of 2"/);
+    assert.doesNotMatch(html, /Order by level|node-remove|is-planned/);
+  }));
+
+test('the plan lists each level and sets planned points apart in the trees', () =>
+  withStorage(() => {
+    const veteran = hero(15, { [POWER]: 5 });
+    writeTalentPlan(veteran, planFor(veteran, [STRIKE, GUARD]));
+    const html = page(veteran);
+    assert.match(html, /aria-label="Strike, Rank 1 of 2, Planned for level 15"/);
+    assert.match(html, /aria-label="Remove a point from Strike"/);
+    assert.doesNotMatch(html, /aria-label="Remove a point from Power"/);
+    assert.match(html, /aria-current="step"[\s\S]*?Level 15[\s\S]*?Strike[\s\S]*?rank 1\/2[\s\S]*?Take it now/);
+    assert.match(html, /5 points were already spent/);
+    assert.match(html, /7 of 51 points/);
+  }));
+
+test('the page says when the talents and the plan no longer match', () =>
+  withStorage(() => {
+    writeTalentPlan(hero(14, {}), planFor(hero(14, { [POWER]: 5 }), [STRIKE]));
+    const html = page(hero(15, { [POWER]: 5, [FOCUS]: 1 }));
+    assert.match(html, /Your talents no longer match this plan/);
+    assert.match(html, /Focus<\/span>: you have rank 1, the plan has rank 0/);
+    assert.match(html, /Update the plan/);
+    assert.doesNotMatch(html, /node-remove/);
+  }));
+
+test('an unknown balance is disclosed', () =>
+  withStorage(() => {
+    assert.match(page(hero(12, { [POWER]: 5 })), /levels of this plan are an estimate/);
+    assert.match(page(hero(12, null)), /did not return your talents, so this plan starts at level 10/);
+  }));
+
+test('plan texts exist in both languages', () => {
+  const added = { kind: 'added', node: find(STRIKE).node, rank: 2, level: 27 } as const;
+  assert.equal(messageText(en, added), 'Level 27: Strike, rank 2/2.');
+  assert.equal(messageText(es, added), 'Nivel 27: Strike, rango 2/2.');
+});

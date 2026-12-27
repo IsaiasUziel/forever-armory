@@ -181,13 +181,86 @@ export const en = {
     requires: (name: string) => `Requires ${name} at max rank`,
     rowGate: (points: number, tree: string) => `Requires ${points} points in ${tree}`,
     available: 'You can put a point here now.',
+    legend: 'Colors in the trees',
     legendLearned: 'Learned',
     legendMaxed: 'Max rank',
+    legendPlanned: 'Planned',
     legendAvailable: 'Available',
     legendLocked: 'Not learned',
     choose: 'Choose a tree',
     english: 'Talent names and texts come from Blizzard in English.',
     credit: 'Tree art and icons © Blizzard Entertainment.',
+    plan: {
+      mode: 'What the trees show',
+      current: 'Current talents',
+      title: 'Plan',
+      pending: (points: number) => (points === 1 ? '1 point' : `${points} points`),
+      hint: 'Choose a talent to take it at the next free level. To remove a point, use the minus button next to the talent, the Delete key or the list below the trees.',
+      startFrom: 'Start the plan from',
+      startCurrent: 'My current talents',
+      startEmpty: 'Level 10, for a reset',
+      allSpent: 'You have already spent every point up to level 60. To plan another build, start from level 10.',
+      unknownStart:
+        'Blizzard did not return your talents, so this plan starts at level 10.',
+      unknown:
+        'Blizzard did not return your talents. You can still read and change the plan, but we cannot mark the points you already have.',
+      estimated:
+        'Blizzard shows more points spent than your level gives, so the levels of this plan are an estimate.',
+      respec: (level: number, points: number) =>
+        `This plan starts at level 10 and your current talents are different. To follow it, reset your talents in game.${
+          points > 0
+            ? ` At level ${level} you can then spend ${points === 1 ? '1 point' : `${points} points`}.`
+            : ''
+        }`,
+      changed: 'Your talents no longer match this plan.',
+      difference: (learned: number, planned: number) =>
+        `you have rank ${learned}, the plan has rank ${planned}`,
+      unfit: (points: number) =>
+        points === 1
+          ? '1 planned point no longer fits the talent trees.'
+          : `${points} planned points no longer fit the talent trees.`,
+      changedHint:
+        'You can read the plan as you saved it. To change it, update it first. The update starts from the talents you have now and removes the planned points that no longer fit.',
+      fit: 'Update the plan',
+      finished: 'You have learned every point in this plan.',
+      placed: (points: number, total: number) => `${points} of ${total} points.`,
+      nextPoint: (level: number) => `The next one is for level ${level}.`,
+      removeLast: 'Remove last point',
+      clear: 'Clear plan',
+      restore: 'Restore the plan',
+      rank: (rank: number, max: number) => `rank ${rank}/${max}`,
+      removed: (name: string, moved: boolean) =>
+        `You removed a point from ${name}.${moved ? ' The points after it move one level earlier.' : ''}`,
+      fitted: (dropped: number) =>
+        dropped === 0
+          ? 'The plan now starts from your current talents.'
+          : `The plan now starts from your current talents. ${
+              dropped === 1
+                ? '1 point no longer fit and was removed.'
+                : `${dropped} points no longer fit and were removed.`
+            }`,
+      frozen: 'Update the plan before changing it. The button is above the trees.',
+      cleared: 'You cleared the plan.',
+      restored: 'The plan is back as it was.',
+      atMax: 'It is already at its maximum rank.',
+      allPlaced: (points: number) => `All ${points} points up to level 60 are placed.`,
+      alreadyLearned:
+        'You already have this point in game. To plan without it, clear the plan and start from level 10.',
+      needed: (name: string, level: number | null) =>
+        `${name}${level === null ? '' : `, at level ${level},`} depends on this point. Remove that one first.`,
+      removeOne: (name: string) => `Remove a point from ${name}`,
+      removeAt: (name: string, level: number) => `Remove ${name} from level ${level}`,
+      plannedAt: (levels: number[]) =>
+        `Planned for level ${levels.join(', ')}`,
+      canAdd: (level: number) => `You can take it at level ${level}.`,
+      order: 'Order by level',
+      spentBefore: (points: number) =>
+        `${points === 1 ? '1 point was' : `${points} points were`} already spent when you made this plan. Blizzard does not say at which level you took them.`,
+      empty: (level: number) => `Choose a talent in the trees for level ${level}.`,
+      noLevel: 'Already spent',
+      afterReset: 'After the reset',
+      marks: { now: 'Take it now', next: 'Next', learned: 'Learned' },
+    },
   },
   professions: {
     title: 'Professions',

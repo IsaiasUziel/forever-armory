@@ -178,13 +178,85 @@ export const es: Messages = {
     requires: (name) => `Requiere ${name} al rango máximo`,
     rowGate: (points, tree) => `Requiere ${points} puntos en ${tree}`,
     available: 'Ya puedes poner un punto aquí.',
+    legend: 'Colores de los árboles',
     legendLearned: 'Aprendido',
     legendMaxed: 'Rango máximo',
+    legendPlanned: 'Planeado',
     legendAvailable: 'Disponible',
     legendLocked: 'Sin aprender',
     choose: 'Elige un árbol',
     english: 'Los nombres y textos de los talentos llegan de Blizzard en inglés.',
     credit: 'Fondos e iconos © Blizzard Entertainment.',
+    plan: {
+      mode: 'Qué muestran los árboles',
+      current: 'Talentos actuales',
+      title: 'Plan',
+      pending: (points) => (points === 1 ? '1 punto' : `${points} puntos`),
+      hint: 'Elige un talento para tomarlo en el siguiente nivel libre. Para quitar un punto, usa el botón de menos junto al talento, la tecla Supr o la lista debajo de los árboles.',
+      startFrom: 'Empezar el plan desde',
+      startCurrent: 'Mis talentos actuales',
+      startEmpty: 'El nivel 10, para reiniciar',
+      allSpent: 'Ya gastaste todos los puntos hasta el nivel 60. Para planear otro reparto, empieza desde el nivel 10.',
+      unknownStart:
+        'Blizzard no devolvió tus talentos, así que este plan empieza en el nivel 10.',
+      unknown:
+        'Blizzard no devolvió tus talentos. Puedes leer y cambiar el plan, pero no podemos marcar los puntos que ya tienes.',
+      estimated:
+        'Blizzard muestra más puntos gastados de los que da tu nivel, así que los niveles de este plan son una estimación.',
+      respec: (level, points) =>
+        `Este plan empieza en el nivel 10 y tus talentos actuales son distintos. Para seguirlo, reinicia tus talentos en el juego.${
+          points > 0
+            ? ` Con nivel ${level} podrás gastar ${points === 1 ? '1 punto' : `${points} puntos`}.`
+            : ''
+        }`,
+      changed: 'Tus talentos ya no coinciden con este plan.',
+      difference: (learned, planned) =>
+        `tienes rango ${learned} y el plan tiene rango ${planned}`,
+      unfit: (points) =>
+        points === 1
+          ? '1 punto planeado ya no encaja en los árboles de talentos.'
+          : `${points} puntos planeados ya no encajan en los árboles de talentos.`,
+      changedHint:
+        'Puedes leer el plan como lo guardaste. Para cambiarlo, primero actualízalo. Al actualizar, el plan parte de los talentos que tienes ahora y pierde los puntos que ya no encajan.',
+      fit: 'Actualizar el plan',
+      finished: 'Ya aprendiste todos los puntos de este plan.',
+      placed: (points, total) => `${points} de ${total} puntos.`,
+      nextPoint: (level) => `El siguiente es para el nivel ${level}.`,
+      removeLast: 'Quitar el último punto',
+      clear: 'Borrar el plan',
+      restore: 'Recuperar el plan',
+      rank: (rank, max) => `rango ${rank}/${max}`,
+      removed: (name, moved) =>
+        `Quitaste un punto de ${name}.${moved ? ' Los puntos que le siguen se adelantan un nivel.' : ''}`,
+      fitted: (dropped) =>
+        dropped === 0
+          ? 'El plan ahora parte de tus talentos actuales.'
+          : `El plan ahora parte de tus talentos actuales. ${
+              dropped === 1
+                ? 'Quitamos 1 punto que ya no encajaba.'
+                : `Quitamos ${dropped} puntos que ya no encajaban.`
+            }`,
+      frozen: 'Actualiza el plan antes de cambiarlo. El botón está encima de los árboles.',
+      cleared: 'Borraste el plan.',
+      restored: 'El plan volvió a quedar como estaba.',
+      atMax: 'Ya está al rango máximo.',
+      allPlaced: (points) => `Ya colocaste los ${points} puntos hasta el nivel 60.`,
+      alreadyLearned:
+        'Ya tienes este punto en el juego. Para planear sin él, borra el plan y empieza desde el nivel 10.',
+      needed: (name, level) =>
+        `${name}${level === null ? '' : `, en el nivel ${level},`} depende de este punto. Quita ese primero.`,
+      removeOne: (name) => `Quitar un punto de ${name}`,
+      removeAt: (name, level) => `Quitar ${name} del nivel ${level}`,
+      plannedAt: (levels) => `Planeado para el nivel ${levels.join(', ')}`,
+      canAdd: (level) => `Puedes tomarlo en el nivel ${level}.`,
+      order: 'Orden por nivel',
+      spentBefore: (points) =>
+        `${points === 1 ? 'Ya habías gastado 1 punto' : `Ya habías gastado ${points} puntos`} al hacer este plan. Blizzard no indica en qué nivel los tomaste.`,
+      empty: (level) => `Elige un talento en los árboles para el nivel ${level}.`,
+      noLevel: 'Ya gastado',
+      afterReset: 'Tras reiniciar',
+      marks: { now: 'Tómalo ahora', next: 'Siguiente', learned: 'Aprendido' },
+    },
   },
   professions: {
     title: 'Profesiones',

@@ -7,6 +7,7 @@ import type {
   Region,
   SelectedSpell,
 } from '../../shared/types';
+import { MAX_POINTS, type TalentPlan, type TalentPoints } from './talent-plan';
 
 export function read(key: string): unknown {
   try {
@@ -288,6 +289,54 @@ export const writeCollected = (
     ...readCollectedStore(),
     [characterKey(character)]: [...items].sort((a, b) => a - b),
   });
+
+const TALENT_PLANS_KEY = 'forever-armory.talent-plans.v1';
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
+
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0;
+
+const isTalentPoints = (value: unknown): value is TalentPoints =>
+  isRecord(value) &&
+  isCount(value.total) &&
+  [value.ranks, value.trees].every(
+    (counts) => isRecord(counts) && Object.values(counts).every(isCount),
+  );
+
+const isTalentPlan = (value: unknown): value is TalentPlan =>
+  isRecord(value) &&
+  (value.start === 'current' || value.start === 'empty') &&
+  isTalentPoints(value.base) &&
+  (value.start === 'current' || value.base.total === 0) &&
+  Array.isArray(value.order) &&
+  value.order.length > 0 &&
+  value.order.length <= MAX_POINTS &&
+  value.order.every(isCount);
+
+function readTalentPlans(): Record<string, unknown> {
+  const parsed = read(TALENT_PLANS_KEY);
+  return isRecord(parsed) ? parsed : {};
+}
+
+export function readTalentPlan(
+  character: Pick<Character, 'region' | 'slug'>,
+): TalentPlan | null {
+  const saved = readTalentPlans()[characterKey(character)];
+  return isTalentPlan(saved) ? saved : null;
+}
+
+export function writeTalentPlan(
+  character: Pick<Character, 'region' | 'slug'>,
+  plan: TalentPlan | null,
+) {
+  const { [characterKey(character)]: _previous, ...others } = readTalentPlans();
+  write(
+    TALENT_PLANS_KEY,
+    plan?.order.length ? { ...others, [characterKey(character)]: plan } : others,
+  );
+}
 
 /* Language */
 

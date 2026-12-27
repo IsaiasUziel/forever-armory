@@ -1424,6 +1424,7 @@ footer {
 }
 .talent-legend .is-maxed { --swatch: #e3b54f; }
 .talent-legend .is-learned { --swatch: #63b847; }
+.talent-legend .is-planned { --swatch: var(--rare); }
 .talent-legend .is-available { --swatch: #63b847; }
 .talent-legend .is-available::before { border-style: dashed; }
 .talent-legend .is-locked { --swatch: #4a5046; }
@@ -1539,6 +1540,10 @@ footer {
   border-color: #e3b54f;
   box-shadow: 0 0 12px #e3b54f55, 0 2px 8px #000b;
 }
+.tree-node.is-planned .node-icon {
+  border-color: var(--rare);
+  box-shadow: 0 0 12px #73b4d955, 0 2px 8px #000b;
+}
 .tree-node:hover .node-icon,
 .tree-node:focus-visible .node-icon {
   transform: translateY(-2px);
@@ -1566,6 +1571,48 @@ footer {
 .is-maxed .node-rank {
   border-color: #8a6a26;
   color: #f0c968;
+}
+.is-planned .node-rank,
+.node-planned {
+  border-color: #4b7f9c;
+  color: #9fd0ec;
+}
+.node-planned {
+  position: absolute;
+  top: -8px;
+  right: -9px;
+  padding: 0 4px;
+  border: 1px solid #4b7f9c;
+  border-radius: 4px;
+  background: #0b0d0b;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.node-remove {
+  position: absolute;
+  z-index: 2;
+  top: -6px;
+  left: max(0px, calc(50% - var(--icon) / 2 - 24px));
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #4b7f9c;
+  border-radius: 50%;
+  background: #14202a;
+  color: #9fd0ec;
+}
+.node-remove::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
+}
+.node-remove:hover {
+  border-color: #f1dcb6;
+  color: #f1dcb6;
 }
 .node-name {
   display: -webkit-box;
@@ -1646,6 +1693,138 @@ footer {
   left: -11px;
   border-left: 6px solid transparent;
   border-right: 7px solid var(--link-color);
+}
+.talent-modes,
+.plan-start,
+.plan-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.talent-modes {
+  margin-bottom: 18px;
+}
+.talent-modes .button span {
+  color: var(--rare);
+  font-weight: 500;
+}
+.talent-modes .button[aria-pressed='true'],
+.plan-start .button[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: #2a2618;
+  color: #f1dcb6;
+}
+.plan-intro {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.plan-changed {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.plan-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin-top: 16px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: #151816;
+  font-size: 14px;
+}
+.plan-bar-copy {
+  flex: 1 1 300px;
+}
+.plan-message {
+  min-height: 1.6em;
+  color: #9fd0ec;
+}
+.plan-message.is-warning {
+  color: #e4cb8d;
+}
+.plan-order {
+  margin-top: 24px;
+}
+.plan-order h3 {
+  margin-bottom: 8px;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 500;
+}
+.plan-order h3:focus {
+  outline: none;
+}
+.plan-order ol {
+  columns: 3 300px;
+  column-gap: 24px;
+  margin-top: 12px;
+}
+.plan-row {
+  display: grid;
+  grid-template-columns: 68px 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 4px 8px 10px;
+  border-bottom: 1px solid var(--line);
+  border-left: 2px solid transparent;
+  break-inside: avoid;
+}
+.plan-row.is-now,
+.plan-row.is-next {
+  border-left-color: var(--gold);
+  background: #211f17;
+}
+.plan-row .item-icon {
+  width: 36px;
+  height: 36px;
+  border-color: #4b7f9c;
+}
+.plan-row.is-learned .item-icon {
+  border-color: #63b847;
+}
+.plan-level {
+  color: var(--soft);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.is-now .plan-level,
+.is-next .plan-level {
+  color: var(--gold);
+  font-weight: 600;
+}
+.plan-row-copy {
+  display: grid;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.plan-row-copy small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.plan-row-copy .plan-mark {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--gold);
+  font-weight: 600;
+}
+.plan-row.is-learned .plan-mark {
+  color: #9ad97f;
+}
+.card-planned {
+  color: #9fd0ec;
 }
 .talents-note {
   margin-top: 14px;
@@ -3188,6 +3367,20 @@ footer {
     border-top: 1px solid var(--line-strong);
     background: #151816;
   }
+  .plan-bar {
+    margin-right: -16px;
+    margin-left: -16px;
+    border-width: 1px 0 0;
+    border-radius: 0;
+  }
+  .plan-bar-copy {
+    flex-basis: 100%;
+  }
+  .plan-bar-actions .button {
+    flex: 1 1 auto;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
   .mobile-cta .button {
     width: 100%;
     min-height: 48px;
@@ -3626,6 +3819,7 @@ footer {
   .button,
   .text-button,
   .text-link,
+  .plan-row .icon-button,
   .loot-mark,
   .loot-open li {
     min-height: 44px;
