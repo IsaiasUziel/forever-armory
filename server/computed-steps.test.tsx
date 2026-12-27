@@ -427,7 +427,7 @@ test('the loot step names the dungeon that improves the most slots', () => {
   assert.equal(loot.title, 'Run Shadowfang Keep for gear in 5 slots');
   assert.match(loot.nextStep, /^Best drop per slot for your playstyle, Elemental: /);
   assert.match(loot.nextStep, /Waist: Belt of Arugal \(Archmage Arugal, 40% in Classic\)/);
-  assert.match(loot.nextStep, /It improves 1 more slot\. The entrance is in a zone of the opposing/);
+  assert.match(loot.nextStep, /The loot improves 1 more slot\. The entrance is in a zone of the opposing/);
   assert.equal(loot.location, 'Shadowfang Keep');
   assert.equal(loot.evidence, 'needs-verification');
   assert.deepEqual(loot.sourceIds, ['forever-api', 'forever-loot']);
@@ -716,4 +716,63 @@ test('advice that repeats a gear step in other words is dropped', () => {
   assert.ok(covered('Compare and swap your Light Leather Pants', 'gear'));
   assert.ok(!covered('Turn in your letter near Shadowfang Keep', 'route'));
   assert.ok(!covered('Mejora tu Cooking con lo que recoges', 'route'));
+});
+
+test('quest rewards become a step when no other dungeon step mentions them', () => {
+  const character = leveler({
+    questsInProgress: [], completedQuests: [], equipment: without('WAIST'),
+  });
+  const rewards = step(character, 'quest-rewards')!;
+  assert.equal(rewards.title, 'Get 1 quest reward in Blackfathom Deeps');
+  assert.match(
+    rewards.nextStep,
+    /^Quest rewards better than what you wear for Elemental: Waist: Heartwood Girdle \(Twilight Falls, starts with Argent Guard Manados in Darnassus\)\. You need a group/,
+  );
+  const [entry] = rewards.groups![0].entries;
+  assert.equal(entry.item!.name, 'Heartwood Girdle');
+  assert.deepEqual(rewards.links, [
+    { tab: 'dungeons', dungeon: { id: 'blackfathom-deeps', name: 'Blackfathom Deeps' } },
+  ]);
+  const twilight = { id: 1199, name: 'Twilight Falls' };
+  assert.equal(step({ ...character, completedQuests: [twilight] }, 'quest-rewards'), undefined);
+  assert.equal(step({ ...character, completedQuests: undefined }, 'quest-rewards'), undefined);
+  assert.equal(step(character, 'quest-rewards', 'pvp'), undefined);
+});
+
+const rewardNames = (character: Character, id: string) =>
+  step(character, id)
+    ?.groups?.find(({ title }) => title.startsWith('Quest rewards'))
+    ?.entries.map(({ name }) => name);
+
+test('a quest that lets the player choose promises only one piece', () => {
+  const rod = { id: 2768, name: 'Divino-matic Rod', area: "Zul'Farrak", experience: 5000 };
+  const character = leveler({
+    level: 45, class: 'Hunter', questsInProgress: [rod], specialization: null,
+    equipment: without('HEAD', 'FINGER_1'),
+  });
+  const quests = step(character, 'dungeon-quests')!;
+  assert.match(quests.nextStep, /\(Divino-matic Rod, choose 1 of 2\)\.$/);
+  assert.equal(rewardNames(character, 'dungeon-quests')!.length, 1);
+});
+
+test('rewards join the loot step of their dungeon instead of a second trip', () => {
+  const character = leveler({
+    questsInProgress: [], completedQuests: [], equipment: without('WAIST', 'FEET', 'HANDS'),
+  });
+  assert.equal(step(character, 'dungeon-loot')!.location, 'The Deadmines');
+  assert.deepEqual(rewardNames(character, 'dungeon-loot'), ['Dusty Mining Gloves']);
+  assert.ok(step(character, 'dungeon-loot')!.sourceIds.includes('forever-quests'));
+  assert.equal(step(character, 'quest-rewards'), undefined);
+});
+
+test('the reward step replaces other advice about its quests', () => {
+  const steps = computedSteps(
+    leveler({ questsInProgress: [], completedQuests: [], equipment: without('WAIST') }),
+    'leveling', 'es',
+  );
+  const covered = (title: string) =>
+    steps.some(({ covers }) => covers({ title, category: 'route' }));
+  assert.ok(covered('Haz las misiones de Blackfathom Deeps'));
+  assert.ok(covered('Consigue Heartwood Girdle'));
+  assert.ok(!covered('Sube Cooking con lo que recoges'));
 });
