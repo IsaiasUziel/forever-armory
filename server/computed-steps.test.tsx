@@ -714,8 +714,20 @@ test('advice that repeats a gear step in other words is dropped', () => {
   assert.ok(covered('Run Shadowfang Keep for gear', 'route'));
   assert.ok(covered('Mejora anillo, pecho y cuello comparando atributos', 'gear'));
   assert.ok(covered('Compare and swap your Light Leather Pants', 'gear'));
+  assert.ok(covered('Prepara la entrada a Shadowfang Keep', 'route'));
+  assert.ok(covered('Find a group for Shadowfang Keep', 'route'));
+  assert.ok(!covered('Prepara la entrada a Wailing Caverns', 'route'));
+  assert.ok(!covered('Move your points before Shadowfang Keep', 'talents'));
+  assert.ok(!covered('Completa tu misión de Shadowfang Keep', 'route'));
   assert.ok(!covered('Turn in your letter near Shadowfang Keep', 'route'));
   assert.ok(!covered('Mejora tu Cooking con lo que recoges', 'route'));
+});
+
+test('advice about the dungeon of a quest step is dropped as travel or gear', () => {
+  const { covers } = computedSteps(leveler(), 'leveling', 'en').find(({ id }) => id === 'dungeon-quests')!;
+  assert.ok(covers({ title: 'Prepara la entrada a The Deadmines', category: 'route' }));
+  assert.ok(covers({ title: 'Pack potions for the Deadmines', category: 'gear' }));
+  assert.ok(!covers({ title: 'Pack potions for Redridge Mountains', category: 'gear' }));
 });
 
 test('quest rewards become a step when no other dungeon step mentions them', () => {
