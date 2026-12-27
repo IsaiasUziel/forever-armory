@@ -17,7 +17,7 @@ const OTHER_REGION_PENALTY = 0.5;
 const plain = (text: string) =>
   text.normalize('NFD').replace(/[^\p{L}]/gu, '').toLowerCase();
 
-function edits(from: string, to: string): number {
+export function edits(from: string, to: string): number {
   let beforePrevious: number[] = [];
   let previous = Array.from({ length: to.length + 1 }, (_, index) => index);
   for (let row = 1; row <= from.length; row += 1) {

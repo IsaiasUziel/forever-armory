@@ -81,3 +81,42 @@ test('tips about other subjects keep their order words', () => {
   const removed = review('Te conviene.', [tip({ reason: 'Hazlas primero.' }), ...others]);
   assert.equal(removed.quality.actionsDropped, 1);
 });
+
+const listedSpell = steps.find(({ id }) => id === 'training')!.action.groups![0].entries[0].name;
+
+test('no tip explains how to get a spell the trainer step already lists', () => {
+  const repeated = [
+    tip({ title: `Completa la misión de clase para ${listedSpell}` }),
+    tip({ title: `Aprende ${listedSpell}`, category: 'training' }),
+    tip({ title: `Unlock ${listedSpell}` }),
+  ];
+  assert.deepEqual(titles(repeated), []);
+  assert.equal(review('Te conviene.', repeated).quality.actionsDropped, 3);
+  assert.equal(titles(repeated, true).includes(repeated[0].title), true);
+});
+
+test('tips that use a listed spell or teach another subject stay', () => {
+  const others = [
+    tip({ title: `Abre el combate con ${listedSpell}` }),
+    tip({ title: 'Completa la misión de clase para Underwater Basket' }),
+    tip({ title: `Mejora ${listedSpell} al subir de rango`, category: 'talents' }),
+  ];
+  assert.deepEqual(titles(others).sort(), others.map(({ title }) => title).sort());
+});
+
+test('dungeon names are corrected in every text of the plan', () => {
+  const { guide } = reviewGuide(
+    {
+      summary: 'Ve a Wailing Cavernes.', missingInformation: ['Grupo para Wailing Cavernes'],
+      actions: [
+        tip({
+          title: 'Entra en Wailing Cavernes', reason: 'Wailing Cavernes da experiencia.',
+          nextStep: 'Busca grupo para Wailing Cavernes.', location: 'Wailing Cavernes',
+        }),
+      ],
+    },
+    'model', hero, '', 'es',
+  );
+  assert.ok(!JSON.stringify(guide).includes('Cavernes'));
+  assert.equal(guide.actions[0].location, 'Wailing Caverns');
+});

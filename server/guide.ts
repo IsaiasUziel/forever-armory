@@ -16,7 +16,8 @@ import {
 } from './schemas';
 import { modelOptionsFor, modelsAreSaturated, whenModelsAreFree } from './ai-models';
 import { AppError } from './errors';
-import { afterChosenZone, repeatsStep } from './plan-review';
+import { withDungeonNames } from './dungeon-names';
+import { afterChosenZone, repeatsStep, teachesListedSpell } from './plan-review';
 import { professionFacts } from './profession-claims';
 import type { SharedStore } from './rate-limit';
 import { withQuestReference } from '../shared/quest-catalog';
@@ -141,7 +142,8 @@ export function reviewGuide(
   const { computedSteps: answered, ...parsed } = steps.length
     ? computedGuideAnswerSchema.parse(raw)
     : { ...guideOutputSchema.parse(raw), computedSteps: {} };
-  const withFacts = professionFacts(character.professions, language);
+  const withProfessions = professionFacts(character.professions, language);
+  const withFacts = (text: string) => withDungeonNames(withProfessions(text));
   const notes = Object.fromEntries(
     Object.entries<StepNote>(answered).map(([id, note]) => [
       id,
@@ -173,7 +175,10 @@ export function reviewGuide(
           ? ('needs-verification' as const)
           : a.evidence,
       trainer: knownTrainer(a.trainer),
-      location: a.trainer && !knownTrainer(a.trainer) ? null : a.location,
+      location:
+        a.location === null || (a.trainer && !knownTrainer(a.trainer))
+          ? null
+          : withDungeonNames(a.location),
       sourceIds: a.sourceIds.filter((id) => ids.has(id)),
     }),
   );
@@ -181,6 +186,7 @@ export function reviewGuide(
     (action) =>
       !(withoutTalents && action.category === 'talents') &&
       !dismissed.some(({ covers }) => covers(action)) &&
+      (answersQuestion || !teachesListedSpell(action, [...steps, ...dismissed])) &&
       !decidedTips.some((title) => sameTitle(title, action.title)),
   );
   const kept = useful.length || steps.length ? useful : written;
@@ -207,7 +213,7 @@ export function reviewGuide(
       ...parsed,
       summary: withFacts(parsed.summary),
       actions,
-      missingInformation,
+      missingInformation: missingInformation.map(withDungeonNames),
       source: 'openrouter',
       model,
       generatedAt: new Date().toISOString(),
