@@ -14,6 +14,7 @@ import {
   type Dungeon,
   type DungeonReview,
 } from './dungeon-loot';
+import { questRewards, rewardItem, type RewardLead } from './dungeon-rewards';
 import { isPartOf, placeKey } from './dungeon-sheet';
 import { reviewLevelingGear, type RatedPiece } from './gear-catalog';
 import { emptySlotArt } from './game-art';
@@ -50,6 +51,7 @@ export type ComputedStepId =
   | 'enchant'
   | 'upgrade'
   | 'dungeon-loot'
+  | 'quest-rewards'
   | 'attunement'
   | 'first-raid';
 
@@ -70,6 +72,7 @@ const UPCOMING_RANKS = 3;
 const LISTED_PIECES = 3;
 const LISTED_DROPS = 4;
 const LISTED_QUEST_DROPS = 3;
+const LISTED_REWARDS = 3;
 const LEAST_LOOT_SLOTS = 2;
 const SPELL_TOPIC = /spell|abilit|\brank|t[oó]tem|trainer|hechizo|habilidad|\brango|entrenador|instructor/i;
 const TRAINER_TOPIC = /trainer|entrenador|instructor/i;
@@ -121,12 +124,25 @@ const text = {
       `${slot}: ${name} (${boss ?? 'regular enemies'}${chance ? `, ${chance} in Classic` : ''})`,
     loot: (style: string, drops: string) => `Best drop per slot for your playstyle, ${style}: ${drops}.`,
     moreSlots: (count: number) =>
-      count === 1 ? 'It improves 1 more slot.' : `It improves ${count} more slots.`,
+      count === 1 ? 'The loot improves 1 more slot.' : `The loot improves ${count} more slots.`,
     enemyZone: 'The entrance is in a zone of the opposing faction, so travel with your group.',
     lootTab: 'In the Dungeons tab of this app you can see every drop, mark the ones you already have, and change the playstyle.',
     lootReason: 'Of the dungeons at your level, none improves more slots with its known loot.',
     questLoot: (dungeon: string, style: string, drops: string) =>
       `${dungeon} also drops gear for your playstyle, ${style}: ${drops}.`,
+    rewardsTitle: (count: number, dungeon: string) =>
+      count === 1
+        ? `Get 1 quest reward in ${dungeon}`
+        : `Get ${count} quest rewards in ${dungeon}`,
+    rewards: (style: string, rewards: string) =>
+      `Quest rewards better than what you wear for ${style}: ${rewards}.`,
+    reward: (slot: string, name: string, details: string) => `${slot}: ${name} (${details})`,
+    rewardChoice: (options: number) => `choose 1 of ${options}`,
+    rewardStart: (giver: string, zone?: string) =>
+      `starts with ${giver}${zone ? ` in ${zone}` : ''}`,
+    rewardGroup: 'Quest rewards that improve your gear',
+    rewardsReason: 'These quests always give the piece, so you do not depend on a drop.',
+    withGroup: 'You need a group for this dungeon.',
     equipTitle: (count: number) =>
       count === 1 ? 'Equip 1 piece you collected' : `Equip ${count} pieces you collected`,
     equip: (pieces: string) =>
@@ -224,7 +240,7 @@ const text = {
       `${slot}: ${name} (${boss ?? 'enemigos comunes'}${chance ? `, ${chance} en Classic` : ''})`,
     loot: (style: string, drops: string) => `Lo mejor por espacio para tu estilo de juego, ${style}: ${drops}.`,
     moreSlots: (count: number) =>
-      count === 1 ? 'Mejora 1 espacio más.' : `Mejora ${count} espacios más.`,
+      count === 1 ? 'El botín mejora 1 espacio más.' : `El botín mejora ${count} espacios más.`,
     enemyZone: 'La entrada está en una zona de la facción contraria, así que viaja con tu grupo.',
     lootTab:
       'En la pestaña Mazmorras de esta app puedes ver todo el botín, marcar lo que ya tienes y cambiar el estilo de juego.',
@@ -232,6 +248,19 @@ const text = {
       'Entre las mazmorras de tu nivel, ninguna mejora más espacios con el botín que se conoce.',
     questLoot: (dungeon: string, style: string, drops: string) =>
       `${dungeon} también suelta equipo para tu estilo de juego, ${style}: ${drops}.`,
+    rewardsTitle: (count: number, dungeon: string) =>
+      count === 1
+        ? `Consigue 1 recompensa de misión en ${dungeon}`
+        : `Consigue ${count} recompensas de misión en ${dungeon}`,
+    rewards: (style: string, rewards: string) =>
+      `Recompensas de misión mejores que lo que llevas para ${style}: ${rewards}.`,
+    reward: (slot: string, name: string, details: string) => `${slot}: ${name} (${details})`,
+    rewardChoice: (options: number) => `eliges 1 de ${options}`,
+    rewardStart: (giver: string, zone?: string) =>
+      `empieza con ${giver}${zone ? ` en ${zone}` : ''}`,
+    rewardGroup: 'Recompensas de misión que mejoran tu equipo',
+    rewardsReason: 'Estas misiones siempre dan la pieza, así que no dependes de que te caiga.',
+    withGroup: 'Necesitas un grupo para esta mazmorra.',
     equipTitle: (count: number) =>
       count === 1 ? 'Equípate 1 pieza que ya recogiste' : `Equípate ${count} piezas que ya recogiste`,
     equip: (pieces: string) =>
@@ -465,11 +494,86 @@ const lootGroup = (
     ),
 });
 
+interface StepExtra {
+  sentence: string;
+  group: PlanGroup;
+}
+
+function rewardExtra(
+  leads: RewardLead[],
+  style: Playstyle,
+  character: Character,
+  language: Language,
+): StepExtra | undefined {
+  if (!leads.length) return undefined;
+  const t = text[language];
+  const chosen = leads.slice(0, LISTED_REWARDS).map(({ drop, quest, options, active }) => ({
+    drop,
+    details: [
+      quest.name,
+      options && t.rewardChoice(options),
+      !active && quest.giver && t.rewardStart(quest.giver, quest.zone),
+    ].filter(Boolean),
+  }));
+  return {
+    sentence: t.rewards(
+      style.name[language],
+      chosen
+        .map(({ drop, details }) =>
+          t.reward(slotLabel(drop.slot, language), drop.piece.name, details.join(', ')),
+        )
+        .join('; '),
+    ),
+    group: {
+      title: t.rewardGroup,
+      entries: chosen.map(({ drop, details }) =>
+        itemEntry(rewardItem(drop, character), language, details.join(' · ')),
+      ),
+    },
+  };
+}
+
+function rewardStep(
+  { id, name }: Pick<Dungeon, 'id' | 'name'>,
+  leads: RewardLead[],
+  extra: StepExtra,
+  character: Character,
+  language: Language,
+): ComputedStep {
+  const t = text[language];
+  const pieces = leads.map(({ drop }) => drop.piece.name.toLowerCase());
+  const caveats = [
+    t.withGroup,
+    enemyLand({ id }, character) === 'zone' && t.enemyZone,
+  ].filter(Boolean);
+  return {
+    id: 'quest-rewards',
+    covers: ({ title, category }) =>
+      (category === 'route' || category === 'gear') &&
+      [placeKey(name), ...pieces].some((known) => title.toLowerCase().includes(known)),
+    settles: null,
+    action: action({
+      title: t.rewardsTitle(Math.min(leads.length, LISTED_REWARDS), name),
+      category: 'route',
+      priority: 'medium',
+      reason: t.rewardsReason,
+      nextStep: [extra.sentence, ...caveats].join(' '),
+      location: name,
+      evidence: 'needs-verification',
+      sourceIds: ['forever-api', 'forever-quests'],
+      groups: [extra.group],
+      note: caveats.join(' '),
+      links: [{ tab: 'dungeons', dungeon: { id, name } }],
+    }),
+  };
+}
+
 function lootStep(
   review: DungeonReview,
   style: Playstyle,
   character: Character,
   language: Language,
+  rewards?: StepExtra,
 ): ComputedStep {
   const t = text[language];
   const { name } = review.dungeon;
@@ -493,12 +597,18 @@ function lootStep(
       nextStep: [
         t.loot(style.name[language], listDrops(review, language)),
         ...caveats,
+        rewards?.sentence,
         t.lootTab,
-      ].join(' '),
+      ]
+        .filter(Boolean)
+        .join(' '),
       location: name,
       evidence: 'needs-verification',
-      sourceIds: ['forever-api', 'forever-loot'],
-      groups: [lootGroup(review, style, character, language)],
+      sourceIds: ['forever-api', 'forever-loot', ...(rewards ? ['forever-quests'] : [])],
+      groups: [
+        lootGroup(review, style, character, language),
+        ...(rewards ? [rewards.group] : []),
+      ],
       ...(caveats.length ? { note: caveats.join(' ') } : {}),
       links: [{ tab: 'dungeons', dungeon: { id: review.dungeon.id, name } }],
     }),
@@ -512,45 +622,60 @@ function dungeonSteps(
   playstyle: string | null | undefined,
   collected: number[],
   quests: QuestPlace | null,
-): { quest: ComputedStep[]; loot: ComputedStep[] } {
+): { quest: ComputedStep[]; loot: ComputedStep[]; rewards: ComputedStep[] } {
   const style =
     goal !== 'pvp' && character.equipment.length
       ? plannedPlaystyle(character, playstyle)
       : undefined;
-  const reviews = style
-    ? rankedLoot(character, style, collected).filter((review) => improvedSlots(review).length > 0)
-    : [];
+  const all = style ? rankedLoot(character, style, collected) : [];
+  const reviews = all.filter((review) => improvedSlots(review).length > 0);
+  const isOpen = ({ dungeon }: DungeonReview) =>
+    inReach(dungeon, character.level) && enemyLand(dungeon, character) !== 'city';
   const there = quests
     ? reviews.find(({ dungeon }) => isPartOf(dungeon.name, quests.name))
     : undefined;
+  const questDungeon = there?.dungeon ?? (quests ? dungeonNamed(quests.name) : undefined);
   const [best] = reviews.filter(
-    (review) =>
-      inReach(review.dungeon, character.level) &&
-      enemyLand(review.dungeon, character) !== 'city' &&
-      improvedSlots(review).length >= LEAST_LOOT_SLOTS,
+    (review) => isOpen(review) && improvedSlots(review).length >= LEAST_LOOT_SLOTS,
   );
+  const lootDungeon = best && best !== there ? best : undefined;
+  const leadsIn = (dungeon: Dungeon | undefined) =>
+    style && dungeon ? questRewards(dungeon, character, style, collected) : [];
+  const extraFor = (leads: RewardLead[]) =>
+    style && rewardExtra(leads, style, character, language);
+  const questLeads = leadsIn(questDungeon);
+  const promised = new Set(questLeads.map(({ drop }) => drop.item));
+  const lootLeads = leadsIn(lootDungeon?.dungeon).filter(({ drop }) => !promised.has(drop.item));
+  const [trip] =
+    questLeads.length || lootLeads.length
+      ? []
+      : all
+          .filter(isOpen)
+          .map(({ dungeon }) => ({ dungeon, leads: leadsIn(dungeon) }))
+          .sort((a, b) => b.leads.length - a.leads.length);
+  const tripExtra = trip && extraFor(trip.leads);
+  const loot: StepExtra[] =
+    there && style
+      ? [{
+          sentence: text[language].questLoot(
+            there.dungeon.name,
+            style.name[language],
+            listDrops(there, language, LISTED_QUEST_DROPS),
+          ),
+          group: lootGroup(there, style, character, language, LISTED_QUEST_DROPS),
+        }]
+      : [];
   return {
     quest: quests
-      ? [
-          placeStep(
-            'dungeon-quests',
-            quests,
-            language,
-            there && style
-              ? {
-                  sentence: text[language].questLoot(
-                    there.dungeon.name,
-                    style.name[language],
-                    listDrops(there, language, LISTED_QUEST_DROPS),
-                  ),
-                  group: lootGroup(there, style, character, language, LISTED_QUEST_DROPS),
-                }
-              : undefined,
-            there?.dungeon ?? dungeonNamed(quests.name),
-          ),
-        ]
+      ? [placeStep('dungeon-quests', quests, language, loot, extraFor(questLeads), questDungeon)]
       : [],
-    loot: style && best && best !== there ? [lootStep(best, style, character, language)] : [],
+    loot:
+      style && lootDungeon
+        ? [lootStep(lootDungeon, style, character, language, extraFor(lootLeads))]
+        : [],
+    rewards: tripExtra
+      ? [rewardStep(trip.dungeon, trip.leads, tripExtra, character, language)]
+      : [],
   };
 }
 
@@ -558,11 +683,13 @@ function placeStep(
   id: 'quests' | 'dungeon-quests',
   { name, experience, quests, elite }: QuestPlace,
   language: Language,
-  loot?: { sentence: string; group: PlanGroup },
+  loot: StepExtra[] = [],
+  rewards?: StepExtra,
   dungeon?: Pick<Dungeon, 'id' | 'name'>,
 ): ComputedStep {
   const t = text[language];
   const inDungeon = id === 'dungeon-quests';
+  const extras = [...loot, ...(rewards ? [rewards] : [])];
   const place = placeKey(name);
   const total = experience.toLocaleString(language);
   const names = (list: ListedQuest[]) => list.map((quest) => quest.name).join(', ');
@@ -576,7 +703,7 @@ function placeStep(
     covers: ({ title, category }) =>
       (category === 'route' &&
         (title.toLowerCase().includes(place) || (!inDungeon && QUEST_LOG_TOPIC.test(title)))) ||
-      (loot !== undefined && aboutDungeonLoot(title)),
+      (loot.length > 0 && aboutDungeonLoot(title)),
     settles: null,
     action: action({
       title: (inDungeon ? t.dungeonTitle : t.questsTitle)(quests.length + elite.length, name),
@@ -586,17 +713,17 @@ function placeStep(
       nextStep: [
         quests.length === 1 ? t.quest(total, quests[0].name) : t.quests(total, names(quests)),
         elite.length && t.eliteQuests(names(elite)),
-        loot?.sentence,
+        ...extras.map(({ sentence }) => sentence),
       ]
         .filter(Boolean)
         .join(' '),
       location: name,
       evidence: 'needs-verification',
-      sourceIds: ['forever-api', 'forever-quests', ...(loot ? ['forever-loot'] : [])],
+      sourceIds: ['forever-api', 'forever-quests', ...(loot.length ? ['forever-loot'] : [])],
       groups: listed(
         { title: t.questsGroup(total), entries: entries(quests) },
         { title: t.eliteGroup, entries: entries(elite) },
-        ...(loot ? [loot.group] : []),
+        ...extras.map(({ group }) => group),
       ),
       links: [
         { tab: 'quests' },
@@ -618,10 +745,10 @@ function placeSteps(
   const { zone, dungeon } = reviewLevelingQuests(character);
   const inZone = goal === 'leveling' ? zone : null;
   const inDungeon = goal === 'leveling' || goal === 'dungeons' ? dungeon : null;
-  const { quest, loot } = dungeonSteps(character, goal, language, playstyle, collected, inDungeon);
+  const { quest, loot, rewards } = dungeonSteps(character, goal, language, playstyle, collected, inDungeon);
   const zoneStep = inZone ? [placeStep('quests', inZone, language)] : [];
   const dungeonFirst = inZone && inDungeon && inDungeon.experience > inZone.experience;
-  return [...(dungeonFirst ? [...quest, ...zoneStep] : [...zoneStep, ...quest]), ...loot];
+  return [...(dungeonFirst ? [...quest, ...zoneStep] : [...zoneStep, ...quest]), ...loot, ...rewards];
 }
 
 function levelingGearStep(character: Character, language: Language): ComputedStep[] {
@@ -869,11 +996,13 @@ export function computedSteps(
       ...levelingGearStep(dressed, language),
       ...placeSteps(character, goal, language, playstyle, collected),
     ];
+  const { loot, rewards } = dungeonSteps(character, goal, language, playstyle, collected, null);
   return [
     ...talentStep(character.specialization, language),
     ...equipStep,
     ...gearSteps(dressed, language),
-    ...dungeonSteps(character, goal, language, playstyle, collected, null).loot,
+    ...loot,
+    ...rewards,
     ...(goal === 'raids'
       ? [
           ...attunementStep(character.endgame?.attunement, language),
