@@ -248,6 +248,17 @@ export const en = {
         `${name}${level === null ? '' : `, at level ${level},`} depends on this point. Remove that one first.`,
       removeOne: (name: string) => `Remove a point from ${name}`,
       removeAt: (name: string, level: number) => `Remove ${name} from level ${level}`,
+      move: { earlier: 'Take it earlier', later: 'Take it later' },
+      moveAt: {
+        earlier: (name: string, level: number | null) =>
+          `Take ${name}${level === null ? '' : ` from level ${level}`} earlier`,
+        later: (name: string, level: number | null) =>
+          `Take ${name}${level === null ? '' : ` from level ${level}`} later`,
+      },
+      moved: (name: string, level: number | null) =>
+        level === null ? `You moved ${name}.` : `You moved ${name} to level ${level}.`,
+      neededBefore: (name: string, level: number | null) =>
+        `${name}${level === null ? '' : `, at level ${level},`} needs this point before it.`,
       plannedAt: (levels: number[]) =>
         `Planned for level ${levels.join(', ')}`,
       canAdd: (level: number) => `You can take it at level ${level}.`,

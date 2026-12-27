@@ -1802,9 +1802,11 @@ footer {
 }
 .plan-row {
   display: grid;
-  grid-template-columns: 68px 36px minmax(0, 1fr) auto;
+  grid-template:
+    'icon level actions' auto
+    'icon copy actions' auto / 36px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  gap: 0 10px;
   min-height: 56px;
   padding: 8px 4px 8px 10px;
   border-bottom: 1px solid var(--line);
@@ -1817,6 +1819,7 @@ footer {
   background: #211f17;
 }
 .plan-row .item-icon {
+  grid-area: icon;
   width: 36px;
   height: 36px;
   border-color: #4b7f9c;
@@ -1825,8 +1828,9 @@ footer {
   border-color: #63b847;
 }
 .plan-level {
+  grid-area: level;
   color: var(--soft);
-  font-size: 14px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 .is-now .plan-level,
@@ -1834,7 +1838,15 @@ footer {
   color: var(--gold);
   font-weight: 600;
 }
+.plan-row-actions {
+  grid-area: actions;
+  display: flex;
+}
+.plan-row-actions .icon-button:disabled {
+  visibility: hidden;
+}
 .plan-row-copy {
+  grid-area: copy;
   display: grid;
   min-width: 0;
   font-size: 14px;

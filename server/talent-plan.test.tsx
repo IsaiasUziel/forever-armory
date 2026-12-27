@@ -12,11 +12,14 @@ import {
   currentPoints,
   fitPlan,
   isRemovable,
+  canMove,
   lastRemovable,
+  movePoint,
   newPlan,
   nextTalents,
   planView,
   removePoint,
+  type MoveDirection,
   type NextTalents,
   type PlanStart,
   type PlanStep,
@@ -202,6 +205,93 @@ test('a point that a later one needs stays, and the later one is named', () => {
   assert.equal(prerequisite.refusal.step.node.name, 'Mastery');
 });
 
+const moving = (
+  character: Character, plan: TalentPlan, position: number, direction: MoveDirection,
+) => {
+  const view = planView(plan, trees, character);
+  return movePoint(view, view.steps[position], direction);
+};
+
+test('a planned point moves past the closest different talent', () => {
+  const rookie = hero(9, {});
+  const plan = planFor(rookie, [POWER, FOCUS, FOCUS, GUARD]);
+  const later = moving(rookie, plan, 0, 'later');
+  assert.ok(later && 'plan' in later);
+  assert.deepEqual(listed(rookie, later.plan), [
+    '10 Focus 1 next', '11 Power 1 later', '12 Focus 2 later', '13 Guard 1 later',
+  ]);
+  assert.deepEqual([later.level, later.position], [11, 1]);
+
+  const earlier = moving(rookie, plan, 2, 'earlier');
+  assert.ok(earlier && 'plan' in earlier);
+  assert.deepEqual(earlier.plan.order, [FOCUS, POWER, FOCUS, GUARD]);
+  assert.deepEqual([earlier.level, earlier.position], [10, 0]);
+
+  const view = planView(plan, trees, rookie);
+  assert.deepEqual(
+    view.steps.map((step) => [canMove(view, step, 'earlier'), canMove(view, step, 'later')]),
+    [[false, true], [true, true], [true, true], [true, false]],
+  );
+});
+
+test('a move the game would not allow is refused with the reason', () => {
+  const rookie = hero(9, {});
+  const plan = planFor(rookie, [...times(5, POWER), STRIKE, FOCUS]);
+  const early = moving(rookie, plan, 5, 'earlier');
+  assert.ok(early && 'refusal' in early && early.refusal.reason === 'row');
+  const late = moving(rookie, plan, 4, 'later');
+  assert.ok(late && 'refusal' in late && late.refusal.reason === 'order');
+  assert.equal(
+    messageText(en, { kind: 'refused', node: find(POWER).node, refusal: late.refusal }),
+    'Power: Strike, at level 15, needs this point before it.',
+  );
+  const chain = planFor(rookie, [
+    ...times(5, POWER), ...times(5, GUARD), STRIKE, STRIKE, MASTERY,
+  ]);
+  const mastery = moving(rookie, chain, 12, 'earlier');
+  assert.ok(mastery && 'refusal' in mastery && mastery.refusal.reason === 'requires');
+});
+
+test('points already learned keep their place when the others move', () => {
+  const plan = planFor(hero(10, {}), [GUARD, POWER, FOCUS, POWER]);
+  const grown = hero(11, { [POWER]: 1 });
+  assert.deepEqual(listed(grown, plan), [
+    'null Power 1 learned', '11 Guard 1 now', '12 Focus 1 later', '13 Power 2 later',
+  ]);
+  assert.equal(moving(grown, plan, 0, 'later'), null);
+  const change = moving(grown, plan, 3, 'earlier');
+  assert.ok(change && 'plan' in change);
+  assert.deepEqual(
+    planView(change.plan, trees, grown).steps.map(({ node: { name }, rank }) => `${name} ${rank}`),
+    ['Power 1', 'Guard 1', 'Power 2', 'Focus 1'],
+  );
+});
+
+test('every move of a plan leaves it legal, with the same points', () => {
+  for (const [character, ids] of [
+    [hero(9, {}), [...times(5, POWER), STRIKE, FOCUS, ...times(5, GUARD), STRIKE, MASTERY]],
+    [hero(17, { [POWER]: 5, [GUARD]: 1 }), [STRIKE, ...times(4, GUARD), FOCUS, STRIKE, MASTERY]],
+  ] as [Character, number[]][]) {
+    const seen = new Set<string>();
+    const queue = [planFor(character, ids)];
+    for (let plan = queue.pop(); plan && seen.size < 400; plan = queue.pop()) {
+      const view = planView(plan, trees, character);
+      assert.deepEqual([view.status, view.unfit], ['ready', []]);
+      assert.deepEqual([...plan.order].sort(), [...ids].sort());
+      for (const step of view.steps)
+        for (const direction of ['earlier', 'later'] as const) {
+          const change = movePoint(view, step, direction);
+          if (!change || 'refusal' in change || seen.has(change.plan.order.join())) continue;
+          const landed = planView(change.plan, trees, character).steps[change.position];
+          assert.deepEqual([landed.node.id, landed.level], [step.node.id, change.level]);
+          seen.add(change.plan.order.join());
+          queue.push(change.plan);
+        }
+    }
+    assert.ok(seen.size > 20);
+  }
+});
+
 test('planned points already learned stop being pending', () => {
   const before = hero(14, { [POWER]: 5 });
   const plan = planFor(before, [STRIKE, GUARD, STRIKE]);
@@ -350,6 +440,8 @@ test('the plan lists each level and sets planned points apart in the trees', () 
     assert.match(html, /aria-label="Strike, Rank 1 of 2, Planned for level 15"/);
     assert.match(html, /aria-label="Remove a point from Strike"/);
     assert.doesNotMatch(html, /aria-label="Remove a point from Power"/);
+    assert.match(html, /aria-label="Take Strike from level 15 later"/);
+    assert.match(html, /disabled=""[^>]*aria-label="Take Strike from level 15 earlier"/);
     assert.match(html, /aria-current="step"[\s\S]*?Level 15[\s\S]*?Strike[\s\S]*?rank 1\/2[\s\S]*?Take it now/);
     assert.match(html, /5 points were already spent/);
     assert.match(html, /7 of 51 points/);
@@ -513,4 +605,7 @@ test('plan texts exist in both languages', () => {
   const added = { kind: 'added', node: find(STRIKE).node, rank: 2, level: 27 } as const;
   assert.equal(messageText(en, added), 'Level 27: Strike, rank 2/2.');
   assert.equal(messageText(es, added), 'Nivel 27: Strike, rango 2/2.');
+  const moved = { kind: 'moved', node: find(STRIKE).node, level: 27 } as const;
+  assert.equal(messageText(en, moved), 'You moved Strike to level 27.');
+  assert.equal(messageText(es, moved), 'Moviste Strike al nivel 27.');
 });

@@ -5,10 +5,12 @@ import {
   currentPoints,
   fitPlan,
   lastRemovable,
+  movePoint,
   newPlan,
   planView,
   rankOf,
   removePoint,
+  type MoveDirection,
   type PlanStart,
   type PlanStep,
   type Refusal,
@@ -18,6 +20,7 @@ import {
 export type PlanMessage =
   | { kind: 'added'; node: TalentNode; rank: number; level: number }
   | { kind: 'removed'; node: TalentNode; moved: boolean }
+  | { kind: 'moved'; node: TalentNode; level: number | null }
   | { kind: 'refused'; node: TalentNode; refusal: Refusal }
   | { kind: 'fitted'; dropped: number }
   | { kind: 'frozen' }
@@ -68,6 +71,17 @@ export function useTalentPlan(
     });
   }
 
+  function move(step: PlanStep, direction: MoveDirection): number | null {
+    const change = movePoint(view, step, direction);
+    if (!change) return null;
+    if ('refusal' in change) {
+      setMessage({ kind: 'refused', node: step.node, refusal: change.refusal });
+      return null;
+    }
+    store(change.plan, { kind: 'moved', node: step.node, level: change.level });
+    return change.position;
+  }
+
   function removeFrom(node: TalentNode) {
     if (view.status === 'changed') return setMessage({ kind: 'frozen' });
     const step = lastRemovable(view, node);
@@ -84,6 +98,7 @@ export function useTalentPlan(
     last: lastRemovable(view),
     add,
     remove,
+    move,
     removeFrom,
     chooseStart(next: PlanStart) {
       if (next === view.plan.start) return;
