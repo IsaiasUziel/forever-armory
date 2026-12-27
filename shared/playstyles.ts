@@ -1,5 +1,5 @@
 import type { ItemStats, StatKey } from './item-stats';
-import type { Character, Language } from './types';
+import type { Character, Goal, Language } from './types';
 
 export interface Playstyle {
   id: string;
@@ -109,7 +109,7 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
     style('cat', 'Feral (cat)', 'Feral (gato)', ['Feral Combat'], {
       ...AGILITY, strength: 1, dps: 4.5,
     }),
-    style('bear', 'Feral (bear)', 'Feral (oso)', [], {
+    style('bear', 'Feral (bear)', 'Feral (oso)', ['Feral Combat'], {
       ...TANK, armor: 0.15, defense: 0.8, dodge: 0.1, parry: 0, blockValue: 0, strength: 0.4,
       agility: 0.4, hit: 0.6, crit: 0.3, attackPower: 0.2, health5: 0.05, dps: 2.6,
     }),
@@ -121,6 +121,13 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
 
 export const playstylesFor = (characterClass: string): Playstyle[] =>
   PLAYSTYLES[characterClass] ?? [];
+
+export const chosenPlaystyle = (
+  character: Pick<Character, 'class'>,
+  goal: Goal,
+  picked?: string | null,
+): Playstyle | undefined =>
+  goal === 'pvp' ? undefined : playstylesFor(character.class).find(({ id }) => id === picked);
 
 export function likelyPlaystyle(
   character: Pick<Character, 'class' | 'specialization'>,

@@ -1,3 +1,4 @@
+import { chosenPlaystyle } from './playstyles';
 import { highestEligibleRank } from './spell-selections';
 import { TRAINING_POLICIES, type Tools } from './training-policies';
 import type { CatalogSpell, Character, Goal, SelectedSpell, SpellTrainingPlan, SpellTrainingPriority, UpcomingRank } from './types';
@@ -10,12 +11,29 @@ export function dominantBranch(character: Character): string | null {
   return first.name;
 }
 
+function trainedBranch(
+  character: Character,
+  goal: Goal,
+  playstyle?: string | null,
+): string | null {
+  const lead = dominantBranch(character);
+  const builds = TRAINING_POLICIES[character.class]?.builds ?? {};
+  const suited = (chosenPlaystyle(character, goal, playstyle)?.branches ?? []).filter(
+    (name) => name in builds,
+  );
+  if (!suited.length || (lead && suited.includes(lead))) return lead;
+  const spent = (branch: string) =>
+    character.specialization?.branches.find(({ name }) => name === branch)?.spentPoints ?? 0;
+  return suited.reduce((best, name) => (spent(name) > spent(best) ? name : best));
+}
+
 export function trainingPrioritiesFor(
   character: Character,
   goal: Goal,
   spells: CatalogSpell[],
+  playstyle?: string | null,
 ): SpellTrainingPlan {
-  const branch = dominantBranch(character);
+  const branch = trainedBranch(character, goal, playstyle);
   const policy = TRAINING_POLICIES[character.class];
   const build = branch ? policy?.builds[branch] : undefined;
   if (!policy || !build || !branch) return {

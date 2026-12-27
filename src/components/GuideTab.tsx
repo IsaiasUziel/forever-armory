@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ChevronDown, Compass, Crown, Flame, LoaderCircle, Shield, Sparkles, Swords } from 'lucide-react';
+import { chosenPlaystyle } from '../../shared/playstyles';
 import { trainingPrioritiesFor, upcomingCoreRanks } from '../../shared/training-priorities';
 import type {
   Character,
@@ -13,7 +14,7 @@ import { errorText, formatWait, useI18n } from '../i18n';
 import { ApiError, request } from '../lib/api';
 import { goalsFor, initialGoal } from '../lib/goals';
 import { carryChoices, planChoices } from '../lib/plan-choices';
-import { readCollected, readPlaystyle, readQuota, writeQuota, type SavedPlan } from '../lib/storage';
+import { readCollected, readQuota, writeQuota, type SavedPlan } from '../lib/storage';
 import { useNow } from '../lib/use-now';
 import { useSpellCatalog } from '../lib/use-spell-catalog';
 import { EndgamePanel } from './EndgamePanel';
@@ -96,11 +97,13 @@ function NextUnlocks({
 export function GuideTab({
   character,
   plan,
+  playstyle,
   aiConfigured,
   onPlan,
 }: {
   character: Character;
   plan: SavedPlan | null;
+  playstyle: string | null;
   aiConfigured: boolean;
   onPlan: (plan: SavedPlan) => void;
 }) {
@@ -134,9 +137,10 @@ export function GuideTab({
 
   const training = useMemo(
     () =>
-      trainingPrioritiesFor(character, goal, spells.catalog?.spells ?? []),
-    [character, goal, spells.catalog],
+      trainingPrioritiesFor(character, goal, spells.catalog?.spells ?? [], playstyle),
+    [character, goal, spells.catalog, playstyle],
   );
+  const chosen = chosenPlaystyle(character, goal, playstyle);
 
   useEffect(() => () => abort.current?.abort(), []);
   useEffect(() => {
@@ -176,7 +180,7 @@ export function GuideTab({
             location,
             budgetGold: budget === '' ? null : Number(budget),
             question,
-            playstyle: readPlaystyle(character),
+            playstyle,
             collectedLoot: readCollected(character),
             ...planChoices(plan),
             language: lang,
@@ -266,6 +270,7 @@ export function GuideTab({
             })}
           </div>
         </fieldset>
+        {chosen && <p className="chosen-style">{t.guide.playstyle(chosen.name[lang])}</p>}
         {buildButton}
         <p className="quota">
           {!aiConfigured

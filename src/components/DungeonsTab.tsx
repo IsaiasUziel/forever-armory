@@ -41,7 +41,7 @@ import { nextUpgrade } from '../../shared/loot-outlook';
 import { likelyPlaystyle, playstylesFor, type Playstyle } from '../../shared/playstyles';
 import type { Character, EquipmentItem } from '../../shared/types';
 import { useI18n } from '../i18n';
-import { readCollected, readPlaystyle, writeCollected, writePlaystyle } from '../lib/storage';
+import { readCollected, writeCollected } from '../lib/storage';
 import { useDungeonData } from '../lib/use-dungeon-data';
 import { DungeonSheet } from './DungeonSheet';
 import { ItemDialog } from './ItemDialog';
@@ -431,22 +431,25 @@ function EmptySlotSources({
 export function DungeonsTab({
   character,
   active,
+  playstyle,
+  onPlaystyle,
 }: {
   character: Character;
   active: boolean;
+  playstyle: string | null;
+  onPlaystyle: (playstyle: string) => void;
 }) {
   const { t, lang } = useI18n();
   const { data, failed, retry } = useDungeonData(active);
   const catalog = data?.loot;
   const heading = useRef<HTMLHeadingElement>(null);
   const styles = playstylesFor(character.class);
-  const [styleId, setStyleId] = useState(() => readPlaystyle(character));
   const [collected, setCollected] = useState<ReadonlySet<number>>(
     () => new Set(readCollected(character)),
   );
   const [opened, setOpened] = useState<EquipmentItem | null>(null);
   const [picked, setPicked] = usePickedDungeon();
-  const style = styles.find(({ id }) => id === styleId) ?? likelyPlaystyle(character);
+  const style = styles.find(({ id }) => id === playstyle) ?? likelyPlaystyle(character);
   const ranked = useMemo(
     () => (catalog && style ? reviewLoot(catalog, character, style, collected) : []),
     [catalog, character, style, collected],
@@ -541,10 +544,7 @@ export function DungeonsTab({
             {t.dungeons.style}
             <select
               value={style.id}
-              onChange={(event) => {
-                setStyleId(event.target.value);
-                writePlaystyle(character, event.target.value);
-              }}
+              onChange={(event) => onPlaystyle(event.target.value)}
             >
               {styles.map(({ id, name }) => (
                 <option key={id} value={id}>

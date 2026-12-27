@@ -44,11 +44,13 @@ import {
   ownCharacter,
   readOwnCharacters,
   readPlan,
+  readPlaystyle,
   readRecent,
   RECENT_LIMIT,
   recentKey,
   writeOwnCharacters,
   writePlan,
+  writePlaystyle,
   writeRecent,
   type OwnCharacter,
   type RecentEntry,
@@ -215,6 +217,7 @@ export default function App() {
   const { t, lang } = useI18n();
   const [character, setCharacter] = useState<Character | null>(null);
   const [plan, setPlan] = useState<SavedPlan | null>(null);
+  const [playstyle, setPlaystyle] = useState<string | null>(null);
   const [changes, setChanges] = useState<VisitChanges | null>(null);
   const [tab, setTab] = useState<Tab>('character');
   const [status, setStatus] = useState<AppStatus | null>(null);
@@ -261,6 +264,7 @@ export default function App() {
       );
       setCharacter(data);
       setPlan(readPlan(data));
+      setPlaystyle(readPlaystyle(data));
       countSearch(data);
       setSearchOpen(false);
       const visited = ownCharacter(data);
@@ -579,6 +583,7 @@ export default function App() {
                 key={characterKey(character)}
                 character={character}
                 plan={plan}
+                playstyle={playstyle}
                 aiConfigured={status?.aiConfigured !== false}
                 onPlan={updatePlan}
               />
@@ -588,6 +593,11 @@ export default function App() {
                 key={characterKey(character)}
                 character={character}
                 active={tab === 'dungeons'}
+                playstyle={playstyle}
+                onPlaystyle={(chosen) => {
+                  setPlaystyle(chosen);
+                  writePlaystyle(character, chosen);
+                }}
               />
             </div>
             <div hidden={tab !== 'professions'}>
