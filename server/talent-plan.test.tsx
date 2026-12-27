@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Character, GuideAction, TalentNode, TalentTree } from '../shared/types';
 import { NextTalent, NextTalentsPanel, withPlannedTalents } from '../src/components/NextTalents';
-import { messageText, PlanIntro } from '../src/components/TalentPlan';
+import { messageText, PlanIntro, PlanOrder } from '../src/components/TalentPlan';
 import { TalentTrees, type TalentMode } from '../src/components/TalentsTab';
 import { readTalentPlan, writeTalentPlan } from '../src/lib/storage';
 import {
@@ -25,7 +25,7 @@ import {
   type PlanStep,
   type TalentPlan,
 } from '../src/lib/talent-plan';
-import { useTalentPlan } from '../src/lib/use-talent-plan';
+import { useTalentPlan, type TalentPlanner } from '../src/lib/use-talent-plan';
 import { en } from '../src/locales/en';
 import { es } from '../src/locales/es';
 
@@ -593,6 +593,39 @@ test('the character and guide tabs show the next talent of the plan', () => {
       renderToStaticMarkup(<NextTalentsPanel talents={{ status }} character={veteran} />), /<h3>/,
     );
   }
+});
+
+test('a refused change explains itself in the row of the talent', () => {
+  const rookie = hero(9, {});
+  const saved = planFor(rookie, [...times(5, POWER), STRIKE, FOCUS]);
+  function Attempt({ change }: { change: (planner: TalentPlanner) => void }) {
+    const [plan, setPlan] = useState<TalentPlan | null>(saved);
+    const planner = useTalentPlan(rookie, trees, plan, setPlan);
+    const [asked, setAsked] = useState(false);
+    if (!asked) {
+      setAsked(true);
+      change(planner);
+    }
+    return <PlanOrder planner={planner} />;
+  }
+  const refusals = (change: (planner: TalentPlanner) => void) =>
+    renderToStaticMarkup(<Attempt change={change} />)
+      .split('<li')
+      .flatMap((row, position) => {
+        const reason = /plan-refusal">([^<]*)/.exec(row)?.[1];
+        return reason ? [[position - 1, reason]] : [];
+      });
+  assert.deepEqual(refusals(({ move, view }) => move(view.steps[5], 'earlier')), [
+    [5, en.talents.rowGate(5, 'Arms')],
+  ]);
+  assert.deepEqual(refusals(({ move, view }) => move(view.steps[4], 'later')), [
+    [4, 'Strike, at level 15, needs this point before it.'],
+  ]);
+  assert.deepEqual(refusals(({ remove, view }) => remove(view.steps[0])), [
+    [0, 'Strike, at level 15, depends on this point. Remove that one first.'],
+  ]);
+  assert.deepEqual(refusals(({ move, view }) => move(view.steps[6], 'earlier')), []);
+  assert.deepEqual(refusals(({ add }) => add(find(MASTERY).tree, find(MASTERY).node)), []);
 });
 
 test('one point is singular in both languages', () => {

@@ -1864,6 +1864,9 @@ footer {
   color: var(--gold);
   font-weight: 600;
 }
+.plan-row-copy .plan-refusal {
+  color: #e4cb8d;
+}
 .plan-row.is-learned .plan-mark {
   color: #9ad97f;
 }

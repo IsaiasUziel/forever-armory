@@ -196,12 +196,14 @@ function PlanRow({
   step,
   view,
   upcoming,
+  refusal,
   onRemove,
   onMove,
 }: {
   step: PlanStep;
   view: PlanView;
   upcoming: boolean;
+  refusal: Refusal | null;
   onRemove: () => void;
   onMove: (direction: MoveDirection) => void;
 }) {
@@ -239,6 +241,7 @@ function PlanRow({
             {mark}
           </small>
         )}
+        {refusal && <small className="plan-refusal">{refusalText(t, refusal)}</small>}
       </span>
       {isRemovable(view, step) && (
         <span className="plan-row-actions">
@@ -276,9 +279,9 @@ function PlanRow({
 }
 
 export function PlanOrder({
-  planner: { view, remove, move },
+  planner: { view, message, remove, move },
 }: {
-  planner: Pick<TalentPlanner, 'view' | 'remove' | 'move'>;
+  planner: Pick<TalentPlanner, 'view' | 'message' | 'remove' | 'move'>;
 }) {
   const { t } = useI18n();
   const text = t.talents.plan;
@@ -317,6 +320,11 @@ export function PlanOrder({
               step={step}
               view={view}
               upcoming={step === upcoming}
+              refusal={
+                message?.kind === 'refused' && message.index === step.index
+                  ? message.refusal
+                  : null
+              }
               onRemove={() => {
                 remove(step);
                 if (position === view.steps.length - 1) heading.current?.focus();

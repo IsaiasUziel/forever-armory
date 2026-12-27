@@ -21,7 +21,7 @@ export type PlanMessage =
   | { kind: 'added'; node: TalentNode; rank: number; level: number }
   | { kind: 'removed'; node: TalentNode; moved: boolean }
   | { kind: 'moved'; node: TalentNode; level: number | null }
-  | { kind: 'refused'; node: TalentNode; refusal: Refusal }
+  | { kind: 'refused'; node: TalentNode; refusal: Refusal; index?: number }
   | { kind: 'fitted'; dropped: number }
   | { kind: 'frozen' }
   | { kind: 'cleared' }
@@ -63,7 +63,7 @@ export function useTalentPlan(
     if (view.status === 'changed') return setMessage({ kind: 'frozen' });
     const change = removePoint(view, step, trees, character);
     if ('refusal' in change)
-      return setMessage({ kind: 'refused', node: step.node, refusal: change.refusal });
+      return setMessage({ kind: 'refused', node: step.node, refusal: change.refusal, index: step.index });
     store(change.plan, {
       kind: 'removed',
       node: step.node,
@@ -75,7 +75,7 @@ export function useTalentPlan(
     const change = movePoint(view, step, direction);
     if (!change) return null;
     if ('refusal' in change) {
-      setMessage({ kind: 'refused', node: step.node, refusal: change.refusal });
+      setMessage({ kind: 'refused', node: step.node, refusal: change.refusal, index: step.index });
       return null;
     }
     store(change.plan, { kind: 'moved', node: step.node, level: change.level });
