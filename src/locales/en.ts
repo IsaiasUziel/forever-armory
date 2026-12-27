@@ -366,7 +366,7 @@ export const en = {
     title: 'Your guide',
     setup: 'Set up your plan',
     goalLabel: 'What are you working toward?',
-    playstyle: (name: string) => `Playstyle: ${name}. You can change it in Dungeons.`,
+    byTalents: (name?: string) => `From your talents${name ? `: ${name}` : ''}`,
     goals: { leveling: 'Leveling', raids: 'Raids', dungeons: 'Dungeons', pvp: 'PvP' } as Record<Goal, string>,
     build: 'Build my plan',
     rebuild: 'Build a new plan',

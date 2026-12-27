@@ -257,9 +257,14 @@ export function readPlaystyle(character: Pick<Character, 'region' | 'slug'>): st
 
 export const writePlaystyle = (
   character: Pick<Character, 'region' | 'slug'>,
-  playstyle: string,
-) =>
-  write(PLAYSTYLES_KEY, { ...readPlaystyles(), [characterKey(character)]: playstyle });
+  playstyle: string | null,
+) => {
+  const { [characterKey(character)]: _previous, ...others } = readPlaystyles();
+  write(
+    PLAYSTYLES_KEY,
+    playstyle ? { ...others, [characterKey(character)]: playstyle } : others,
+  );
+};
 
 const COLLECTED_KEY = 'forever-armory.collected.v1';
 

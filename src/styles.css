@@ -1801,10 +1801,9 @@ footer {
   margin-top: 16px;
   font-size: 15px;
 }
-.chosen-style {
-  margin-top: 12px;
+.style-field {
+  margin-top: 14px;
   font-size: 14px;
-  color: var(--soft);
 }
 .quota {
   margin-top: 10px;
