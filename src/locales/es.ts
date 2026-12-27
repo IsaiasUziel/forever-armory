@@ -261,8 +261,9 @@ export const es: Messages = {
       planned: 'Lo siguiente en tu plan',
       now: 'Tómalo ahora',
       group: 'En el orden de tu plan',
-      more: (points) =>
-        `Tu plan tiene ${points === 1 ? '1 punto más' : `${points} puntos más`}.`,
+      shown: (shown, total) => `Aquí ves los ${shown} siguientes de ${total}.`,
+      shownNow: (shown, total) =>
+        `Aquí ves los ${shown} primeros de los ${total} que puedes tomar ahora.`,
       unplanned: (points) =>
         points === 1
           ? 'Tienes 1 punto más que tu plan todavía no cubre.'

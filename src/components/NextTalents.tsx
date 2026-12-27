@@ -62,7 +62,6 @@ export function NextTalentsPanel({
   const { t } = useI18n();
   const text = t.talents.next;
   const steps = talents.status === 'ready' ? [...talents.now, ...talents.later] : [];
-  const hidden = steps.length - SHOWN;
   return (
     <section className="panel padded" aria-labelledby="next-talents-title">
       <header className="section-head">
@@ -71,7 +70,9 @@ export function NextTalentsPanel({
       {talents.status === 'ready' ? (
         <>
           <p className="muted">
-            {[text.intro, hidden > 0 && text.more(hidden)].filter(Boolean).join(' ')}
+            {[text.intro, steps.length > SHOWN && text.shown(SHOWN, steps.length)]
+              .filter(Boolean)
+              .join(' ')}
           </p>
           <ol className="unlock-list next-talents">
             {steps.slice(0, SHOWN).map((step) => (
@@ -113,7 +114,7 @@ export function withPlannedTalents(
   const text = t.talents.next;
   const { now, unplanned } = talents;
   const note = [
-    now.length > SHOWN && text.more(now.length - SHOWN),
+    now.length > SHOWN && text.shownNow(SHOWN, now.length),
     unplanned > 0 && text.unplanned(unplanned),
     text.estimate,
   ]
