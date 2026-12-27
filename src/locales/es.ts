@@ -245,6 +245,17 @@ export const es: Messages = {
         `${name}${level === null ? '' : `, en el nivel ${level},`} depende de este punto. Quita ese primero.`,
       removeOne: (name) => `Quitar un punto de ${name}`,
       removeAt: (name, level) => `Quitar ${name} del nivel ${level}`,
+      move: { earlier: 'Tomarlo antes', later: 'Tomarlo después' },
+      moveAt: {
+        earlier: (name, level) =>
+          `Tomar antes ${name}${level === null ? '' : ` del nivel ${level}`}`,
+        later: (name, level) =>
+          `Tomar después ${name}${level === null ? '' : ` del nivel ${level}`}`,
+      },
+      moved: (name, level) =>
+        level === null ? `Moviste ${name}.` : `Moviste ${name} al nivel ${level}.`,
+      neededBefore: (name, level) =>
+        `${name}${level === null ? '' : `, en el nivel ${level},`} necesita este punto antes.`,
       plannedAt: (levels) => `Planeado para el nivel ${levels.join(', ')}`,
       canAdd: (level) => `Puedes tomarlo en el nivel ${level}.`,
       order: 'Orden por nivel',

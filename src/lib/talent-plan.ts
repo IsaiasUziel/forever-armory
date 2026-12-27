@@ -29,7 +29,8 @@ export type Refusal =
   | { reason: 'learned' }
   | { reason: 'row'; points: number; tree: TalentTree }
   | { reason: 'requires'; talents: TalentNode[] }
-  | { reason: 'needed'; step: PlanStep };
+  | { reason: 'needed'; step: PlanStep }
+  | { reason: 'order'; step: PlanStep };
 
 interface PlacedPoint {
   index: number;
@@ -277,6 +278,56 @@ export function removePoint(
   const index = broken < step.index ? broken : broken + 1;
   const needed = view.steps.find((entry) => entry.index === index);
   return { refusal: needed ? { reason: 'needed', step: needed } : { reason: 'learned' } };
+}
+
+export type MoveDirection = 'earlier' | 'later';
+
+const pendingSteps = (view: PlanView) =>
+  view.steps.filter(({ state }) => state !== 'learned');
+
+function moveTarget(view: PlanView, step: PlanStep, direction: MoveDirection) {
+  if (view.status === 'changed') return undefined;
+  const steps = pendingSteps(view);
+  const from = steps.findIndex(({ index }) => index === step.index);
+  if (from < 0) return undefined;
+  const differs = ({ node }: PlanStep) => node.id !== step.node.id;
+  return direction === 'earlier'
+    ? steps.slice(0, from).findLast(differs)
+    : steps.slice(from + 1).find(differs);
+}
+
+export const canMove = (view: PlanView, step: PlanStep, direction: MoveDirection) =>
+  moveTarget(view, step, direction) !== undefined;
+
+export function movePoint(
+  view: PlanView,
+  step: PlanStep,
+  direction: MoveDirection,
+): { plan: TalentPlan; level: number | null; position: number } | { refusal: Refusal } | null {
+  const target = moveTarget(view, step, direction);
+  if (!target) return null;
+  const steps = pendingSteps(view);
+  const to = steps.indexOf(target);
+  const others = steps.filter(({ index }) => index !== step.index);
+  if (direction === 'earlier') {
+    const refusal = addRefusal(others.slice(0, to).reduce(spend, view.known), step.tree, step.node);
+    if (refusal) return { refusal };
+  } else {
+    const before = others.slice(0, others.indexOf(target)).reduce(spend, view.known);
+    if (addRefusal(before, target.tree, target.node))
+      return { refusal: { reason: 'order', step: target } };
+  }
+  const moved = [...others.slice(0, to), step, ...others.slice(to)];
+  const slots = steps.map(({ index }) => index).sort((a, b) => a - b);
+  const order = [...view.plan.order];
+  slots.forEach((slot, position) => {
+    order[slot] = moved[position].node.id;
+  });
+  return {
+    plan: { ...view.plan, order },
+    level: target.level,
+    position: view.steps.indexOf(target),
+  };
 }
 
 export const lastRemovable = (view: PlanView, node?: TalentNode): PlanStep | undefined =>

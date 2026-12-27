@@ -1,12 +1,14 @@
-import { useRef } from 'react';
-import { Check, Eraser, RefreshCw, RotateCcw, Sparkles, Undo2, X } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { ArrowDown, ArrowUp, Check, Eraser, RefreshCw, RotateCcw, Sparkles, Undo2, X } from 'lucide-react';
 import type { Character } from '../../shared/types';
 import { useI18n } from '../i18n';
 import type { Messages } from '../locales/en';
 import {
+  canMove,
   isRemovable,
   MAX_POINTS,
   pointBudget,
+  type MoveDirection,
   type PlanStep,
   type PlanView,
   type Refusal,
@@ -27,6 +29,8 @@ function refusalText(t: Messages, refusal: Refusal): string {
       return refusal.talents.map(({ name }) => t.talents.requires(name)).join('. ');
     case 'needed':
       return t.talents.plan.needed(refusal.step.node.name, refusal.step.level);
+    case 'order':
+      return t.talents.plan.neededBefore(refusal.step.node.name, refusal.step.level);
   }
 }
 
@@ -36,6 +40,8 @@ export function messageText(t: Messages, message: PlanMessage): string {
       return `${t.character.level(message.level)}: ${message.node.name}, ${t.talents.plan.rank(message.rank, message.node.ranks.length)}.`;
     case 'removed':
       return t.talents.plan.removed(message.node.name, message.moved);
+    case 'moved':
+      return t.talents.plan.moved(message.node.name, message.level);
     case 'refused':
       return `${message.node.name}: ${refusalText(t, message.refusal)}`;
     case 'fitted':
@@ -181,16 +187,23 @@ export function PlanBar({
   );
 }
 
+const MOVES = [
+  { direction: 'earlier', Icon: ArrowUp },
+  { direction: 'later', Icon: ArrowDown },
+] as const;
+
 function PlanRow({
   step,
   view,
   upcoming,
   onRemove,
+  onMove,
 }: {
   step: PlanStep;
   view: PlanView;
   upcoming: boolean;
   onRemove: () => void;
+  onMove: (direction: MoveDirection) => void;
 }) {
   const { t } = useI18n();
   const text = t.talents.plan;
@@ -228,31 +241,60 @@ function PlanRow({
         )}
       </span>
       {isRemovable(view, step) && (
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={
-            step.level === null
-              ? text.removeOne(step.node.name)
-              : text.removeAt(step.node.name, step.level)
-          }
-          onClick={onRemove}
-        >
-          <X size={16} aria-hidden="true" />
-        </button>
+        <span className="plan-row-actions">
+          {step.state !== 'learned' &&
+            MOVES.map(({ direction, Icon }) => (
+              <button
+                key={direction}
+                type="button"
+                className="icon-button"
+                data-move={direction}
+                disabled={!canMove(view, step, direction)}
+                title={text.move[direction]}
+                aria-label={text.moveAt[direction](step.node.name, step.level)}
+                onClick={() => onMove(direction)}
+              >
+                <Icon size={16} aria-hidden="true" />
+              </button>
+            ))}
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={
+              step.level === null
+                ? text.removeOne(step.node.name)
+                : text.removeAt(step.node.name, step.level)
+            }
+            onClick={onRemove}
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </span>
       )}
     </li>
   );
 }
 
 export function PlanOrder({
-  planner: { view, remove },
+  planner: { view, remove, move },
 }: {
-  planner: Pick<TalentPlanner, 'view' | 'remove'>;
+  planner: Pick<TalentPlanner, 'view' | 'remove' | 'move'>;
 }) {
   const { t } = useI18n();
   const text = t.talents.plan;
   const heading = useRef<HTMLHeadingElement>(null);
+  const list = useRef<HTMLOListElement>(null);
+  const moved = useRef<{ position: number; direction: MoveDirection } | null>(null);
+  useEffect(() => {
+    if (!moved.current) return;
+    const { position, direction } = moved.current;
+    moved.current = null;
+    const row = list.current?.children[position];
+    const button =
+      row?.querySelector<HTMLButtonElement>(`[data-move=${direction}]:not(:disabled)`) ??
+      row?.querySelector<HTMLButtonElement>('[data-move]:not(:disabled)');
+    button?.focus();
+  }, [view.plan]);
   const upcoming = view.steps.find(({ state }) => state === 'now' || state === 'next');
   const finished =
     view.status === 'ready' &&
@@ -268,7 +310,7 @@ export function PlanOrder({
       )}
       {finished && <p className="muted">{text.finished}</p>}
       {view.steps.length > 0 ? (
-        <ol>
+        <ol ref={list}>
           {view.steps.map((step, position) => (
             <PlanRow
               key={position}
@@ -278,6 +320,10 @@ export function PlanOrder({
               onRemove={() => {
                 remove(step);
                 if (position === view.steps.length - 1) heading.current?.focus();
+              }}
+              onMove={(direction) => {
+                const next = move(step, direction);
+                if (next !== null) moved.current = { position: next, direction };
               }}
             />
           ))}
