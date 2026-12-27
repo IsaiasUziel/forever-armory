@@ -3512,6 +3512,11 @@ footer {
 .loot-changes .is-loss {
   color: #e2a08e;
 }
+.loot-capped {
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 1.45;
+}
 .loot-outlook {
   color: var(--soft);
   font-size: 13px;

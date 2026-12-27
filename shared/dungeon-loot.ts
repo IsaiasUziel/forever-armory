@@ -3,6 +3,7 @@ import { reviewGear } from './endgame';
 import { addStat, wornStats, type ItemStats, type StatKey } from './item-stats';
 import { lootEquipment } from './loot-equipment';
 import { coreWorth, worth, type Playstyle } from './playstyles';
+import { statCaps, type CapReader } from './stat-caps';
 import type { Character, EquipmentItem, ItemDetails } from './types';
 
 export type LootDetails = Partial<
@@ -70,6 +71,7 @@ export interface RatedDrop extends Drop {
   gain: number;
   replaces: EquipmentItem[];
   changes: StatChange[];
+  capped: StatKey[];
   fromLevel: number | null;
 }
 
@@ -168,6 +170,16 @@ function changesBetween(next: ItemStats, current: ItemStats): StatChange[] {
 
 export type Rating = Omit<RatedDrop, 'collected' | 'advice'>;
 
+const readers = new WeakMap<Character, Map<string, CapReader>>();
+
+function capsOf(character: Character, style: Playstyle): CapReader {
+  const known = readers.get(character) ?? new Map<string, CapReader>();
+  readers.set(character, known);
+  const reader = known.get(style.id) ?? statCaps(character, style);
+  known.set(style.id, reader);
+  return reader;
+}
+
 export function rate(
   drop: Drop,
   piece: LootItem,
@@ -186,7 +198,11 @@ export function rate(
           : [slot];
     return slots.flatMap((entry) => worn.get(entry) ?? []);
   };
-  const value = (pieces: ItemStats[], slot: string) => worth(total(pieces), style, slot);
+  const caps = capsOf(character, style);
+  const counted = (pieces: ItemStats[], replaced: EquipmentItem[]) =>
+    caps(total(pieces), new Set(replaced.map((item) => item.slot)));
+  const wornValue = (entry: string) =>
+    worth(counted(wornIn(entry).map(wornStats), wornIn(entry)).stats, style, entry);
   const offHand = worn.get('OFF_HAND');
   const fitsOffHand =
     piece.slot === 'One-Hand' &&
@@ -195,15 +211,17 @@ export function rate(
     !usesTwoHands &&
     (!offHand || offHand.details?.dps !== undefined);
   const [slot] = [...SLOTS[piece.slot], ...(fitsOffHand ? ['OFF_HAND'] : [])].sort(
-    (a, b) => value(wornIn(a).map(wornStats), a) - value(wornIn(b).map(wornStats), b),
+    (a, b) => wornValue(a) - wornValue(b),
   );
   const replaces = wornIn(slot);
   const current = replaces.map(wornStats);
-  const next = value([piece.stats], slot);
-  const before = value(current, slot);
+  const offered = counted([piece.stats], replaces);
+  const given = counted(current, replaces);
+  const next = worth(offered.stats, style, slot);
+  const before = worth(given.stats, style, slot);
   const gain = next - before;
   const improvesRole =
-    coreWorth(piece.stats, style, slot) > coreWorth(total(current), style, slot);
+    coreWorth(offered.stats, style, slot) > coreWorth(given.stats, style, slot);
   const needsOneHander = OFF_HAND_ONLY.has(piece.slot) && usesTwoHands;
   const givesUpShield = style.usesShield === true && piece.slot === TWO_HAND;
   const verdict = (): Verdict => {
@@ -231,6 +249,7 @@ export function rate(
     gain,
     replaces,
     changes: changesBetween(piece.stats, total(current)),
+    capped: offered.capped,
     fromLevel: piece.requiredLevel > character.level ? piece.requiredLevel : null,
   };
 }
