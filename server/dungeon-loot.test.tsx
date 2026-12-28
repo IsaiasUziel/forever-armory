@@ -208,7 +208,7 @@ test('a hunter compares melee weapons, bows or both depending on the playstyle',
 test('the talents of a Survival hunter tell how they fight', () => {
   const planned = (branch: string, ...talents: string[]) => {
     const branches = [
-      { name: branch, spentPoints: 20, talents: talents.map((name) => ({ name })) },
+      { name: branch, spentPoints: 20, talents: talents.map((name) => ({ name, rank: 1 })) },
     ];
     const hunter = { class: 'Hunter', specialization: { branches } } as unknown as Character;
     assert.equal(likelyPlaystyle(hunter)?.id, plannedPlaystyle(hunter)?.id);
@@ -222,6 +222,24 @@ test('the talents of a Survival hunter tell how they fight', () => {
   assert.equal(planned('Survival', 'Deterrence'), 'ranged');
   assert.equal(planned('Marksmanship'), 'ranged');
   assert.equal(plannedPlaystyle({ class: 'Hunter', specialization: null })?.id, 'ranged');
+});
+
+test('the talents of a paladin or druid tell the role their branch hides', () => {
+  type Points = [branch: string, spentPoints: number, talents: Record<string, number>];
+  const planned = (characterClass: string, ...spent: Points[]) => {
+    const branches = spent.map(([name, spentPoints, talents]) => ({
+      name, spentPoints, talents: Object.entries(talents).map(([talent, rank]) => ({ name: talent, rank })),
+    }));
+    return plannedPlaystyle({ class: characterClass, specialization: { branches } } as unknown as Character)?.id;
+  };
+  const seals = { Benediction: 5, 'Improved Judgement': 2, 'Sanctified Judgement': 3 };
+  assert.equal(planned('Paladin', ['Holy', 18, { 'Improved Seals': 3, Illumination: 5 }], ['Retribution', 13, seals]), 'shockadin');
+  assert.equal(planned('Paladin', ['Holy', 32, { Illumination: 5, 'Holy Power': 5, 'Holy Shock': 1 }], ['Retribution', 12, seals]), 'holy');
+  assert.equal(planned('Paladin', ['Holy', 5, { 'Divine Strength': 5 }]), 'holy');
+  assert.equal(planned('Paladin', ['Holy', 21, { 'Holy Shock': 1 }], ['Retribution', 30, seals]), 'shockadin');
+  assert.equal(planned('Paladin', ['Holy', 12, { 'Improved Seals': 5 }], ['Retribution', 34, seals]), 'retribution');
+  assert.equal(planned('Druid', ['Feral Combat', 30, { 'Shredding Attacks': 3 }]), 'cat');
+  assert.equal(planned('Druid', ['Feral Combat', 30, { Lacerate: 1 }]), 'bear');
 });
 
 test('rings are compared with the weaker of the two', () => {

@@ -263,6 +263,23 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
         },
         defer: { ...paladinTank, 'concentration-aura': 'Protects long casts. It helps little in melee.' },
       },
+      Shockadin: {
+        core: {
+          'seal-of-righteousness': 'Adds Holy damage to your weapon swings.',
+          judgement: 'Releases your seal as extra damage.',
+          'holy-strike': 'Your direct instant melee attack.',
+          'hammer-of-wrath': 'Finishes low-health enemies.',
+          'blessing-of-wisdom': 'Keeps mana for your attacks.',
+          'retribution-aura': 'Damages enemies that hit you.',
+          'holy-light': 'Self-healing between fights.',
+        },
+        goals: {
+          leveling: { 'divine-protection': 'Keeps you alive when you quest alone.', 'lay-on-hands': 'Emergency heal.' },
+          dungeons: { consecration: 'Damage on packs when mana allows.', 'blessing-of-kings': "Raises your group's attributes by 10%.", redemption: `${RESURRECT} Check its class quest.`, purify: 'Removes poisons and diseases.', cleanse: 'Removes magic effects too.' },
+          pvp: { 'hammer-of-justice': 'Stuns the target while you do your strongest damage.', 'blessing-of-freedom': 'Escapes roots and slows.', 'divine-shield': 'You are immune to all damage for a few seconds.', purify: 'Removes poisons and diseases.', cleanse: 'Removes magic effects too.' },
+        },
+        defer: paladinTank,
+      },
     },
   },
   Hunter: {

@@ -179,6 +179,7 @@ export const en = {
     specialization: 'Specialization',
     viewTalents: 'View talent trees',
     noSpec: 'No talent points spent yet.',
+    playstyle: (name: string) => `Playstyle: ${name}`,
     pointsSpent: (points: number) => (points === 1 ? '1 point spent' : `${points} points spent`),
   },
   viewer: {

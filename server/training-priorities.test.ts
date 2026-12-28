@@ -142,7 +142,8 @@ test('the playstyle the player chose decides the branch, except for PvP', () => 
   assert.ok(coreTrainingTargets(tank).has('paladin-righteous-fury'));
   assert.ok(!coreTrainingTargets(tank).has('paladin-flash-of-light'));
   assert.equal(planned('tank', 'leveling').build, 'Protection');
-  for (const plan of [planned('tank', 'pvp'), planned(null), planned('unknown'), planned('shockadin')])
+  assert.equal(planned('shockadin').build, 'Shockadin');
+  for (const plan of [planned('tank', 'pvp'), planned(null), planned('unknown')])
     assert.equal(plan.build, 'Holy');
   assert.equal(planned('tank', 'dungeons', { specialization: null }).build, 'Protection');
 
@@ -178,8 +179,24 @@ test('a Survival hunter gets the spells of the playstyle the player chose', () =
   assert.deepEqual(core('ranged'), ['Marksmanship', false, true]);
 });
 
-test('every playstyle but Shockadin leads to a branch with reference spells', () => {
+test('a paladin whose talents deal Holy damage trains as a Shockadin for every goal', () => {
+  const [holy] = holyCharacter.specialization!.branches;
+  const talents = [{ id: null, name: 'Improved Seals', rank: 3, maxRank: 5 }];
+  const shockadin = {
+    ...holyCharacter,
+    specialization: { ...holyCharacter.specialization!, branches: [{ ...holy, talents }] },
+  };
+  for (const goal of ['leveling', 'dungeons', 'pvp'] as const) {
+    const plan = trainingPrioritiesFor(shockadin, goal, spells);
+    assert.equal(plan.build, 'Shockadin');
+    assert.ok(coreTrainingTargets(plan).has('paladin-holy-strike'));
+    assert.ok(!coreTrainingTargets(plan).has('paladin-flash-of-light'));
+  }
+  assert.equal(trainingPrioritiesFor(shockadin, 'dungeons', spells, 'holy').build, 'Holy');
+});
+
+test('every playstyle leads to reference spells', () => {
   for (const [name, { builds }] of Object.entries(TRAINING_POLICIES))
-    for (const { id, branches } of playstylesFor(name))
-      assert.equal(branches.some((branch) => branch in builds), id !== 'shockadin', `${name} ${id}`);
+    for (const { id, branches, trainsAs = branches } of playstylesFor(name))
+      assert.ok(trainsAs.some((branch) => branch in builds), `${name} ${id}`);
 });

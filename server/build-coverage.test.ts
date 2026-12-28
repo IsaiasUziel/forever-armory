@@ -4,6 +4,7 @@ import { heaviestArmor } from '../shared/armor';
 import { POLICY_ES, policyReasonEs } from '../shared/training-policies.es';
 import catalog from '../shared/spell-catalog.json';
 import { spellCatalogFor } from '../shared/spell-catalog';
+import { playstylesFor } from '../shared/playstyles';
 import { guideSourcesFor } from '../shared/sources';
 import { TRAINING_POLICIES } from '../shared/training-policies';
 import { coreTrainingTargets, trainingPrioritiesFor } from '../shared/training-priorities';
@@ -54,7 +55,10 @@ function make(className: string, race: string, faction: string, branch: string, 
 test('every Forever talent tree has a policy and every policy key is a real spell', () => {
   for (const [className, branches] of Object.entries(BUILDS)) {
     const policy = TRAINING_POLICIES[className];
-    assert.deepEqual(Object.keys(policy.builds).sort(), [...branches].sort());
+    const roles = playstylesFor(className).flatMap(({ trainsAs = [] }) => trainsAs);
+    assert.deepEqual(
+      Object.keys(policy.builds).sort(), [...new Set([...branches, ...roles])].sort(),
+    );
     const entry = (catalog.classes as Record<string, { spells: { key: string }[] }>)[className.toLowerCase()];
     const known = new Set(entry.spells.map((spell) => spell.key.replace(`${className.toLowerCase()}-`, '')));
     const keys = [
