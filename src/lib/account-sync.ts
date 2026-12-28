@@ -1,4 +1,5 @@
 import {
+  copyTalentPlan,
   isReadable,
   parseSaveId,
   readSaves,
@@ -35,6 +36,8 @@ export interface PlanQuestion {
   local: string;
   remote: string;
 }
+
+export type PlanAnswer = 'local' | 'remote' | 'both';
 
 type PushStep = { type: 'push'; id: string; expected: string | null; value: string | null };
 
@@ -90,7 +93,7 @@ export interface SyncState {
 export class AccountSync {
   private remotes: Map<string, string> | null = null;
   private pending = new Map<string, { expected: string | null; answered: boolean }>();
-  private answers = new Map<string, 'local' | 'remote'>();
+  private answers = new Map<string, PlanAnswer>();
   private failed = new Set<string>();
   private questions: PlanQuestion[] = [];
   private stopped = false;
@@ -109,7 +112,7 @@ export class AccountSync {
     this.run();
   }
 
-  answer(id: string, keep: 'local' | 'remote') {
+  answer(id: string, keep: PlanAnswer) {
     this.answers.set(id, keep);
     this.run();
   }
@@ -153,6 +156,7 @@ export class AccountSync {
     const keep = this.answers.get(step.id);
     if (!keep) return step;
     this.answers.delete(step.id);
+    if (keep === 'both') copyTalentPlan(step);
     return keep === 'local'
       ? { type: 'push', id: step.id, expected: step.remote, value: step.local }
       : { type: 'pull', id: step.id, value: step.remote, remote: step.remote };

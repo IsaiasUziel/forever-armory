@@ -70,7 +70,7 @@ export function NextTalentsPanel({
       {talents.status === 'ready' ? (
         <>
           <p className="muted">
-            {[text.intro, steps.length > SHOWN && text.shown(SHOWN, steps.length)]
+            {[talents.planName ? text.introNamed(talents.planName) : text.intro, steps.length > SHOWN && text.shown(SHOWN, steps.length)]
               .filter(Boolean)
               .join(' ')}
           </p>

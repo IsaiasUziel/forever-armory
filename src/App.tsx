@@ -40,6 +40,7 @@ import { ApiError, request } from './lib/api';
 import { planCodeIn } from './lib/plan-link';
 import { planProgress } from './lib/plan-progress';
 import { nextTalents, type TalentPlan } from './lib/talent-plan';
+import { followedEntry, planName, withPlan, type PlanEntry } from './lib/talent-plans';
 import { useTalentTrees } from './lib/use-talent-trees';
 import { publishTopSearches } from './lib/use-top-searches';
 import {
@@ -51,11 +52,13 @@ import {
   readPlaystyle,
   readRecent,
   readSelection,
-  readTalentPlan,
+  readFollowedPlan,
+  readTalentPlansOf,
   RECENT_LIMIT,
   recentKey,
   writeCollected,
   writeOwnCharacters,
+  writeFollowedPlan,
   writePlan,
   writePlaystyle,
   writeRecent,
@@ -202,7 +205,8 @@ export default function App() {
   const [playstyle, setPlaystyle] = useState<string | null>(null);
   const [spells, setSpells] = useState<SelectedSpell[]>([]);
   const [collected, setCollected] = useState<ReadonlySet<number>>(new Set());
-  const [talentPlan, setTalentPlan] = useState<TalentPlan | null>(null);
+  const [talentPlans, setTalentPlans] = useState<PlanEntry[]>([]);
+  const [followedPlan, setFollowedPlan] = useState('');
   const [sharedPlan, setSharedPlan] = useState<string | null>(null);
   const [changes, setChanges] = useState<VisitChanges | null>(null);
   const [tab, setTab] = useState<Tab>('character');
@@ -213,7 +217,7 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [recent, setRecent] = useState<RecentEntry[]>(readRecent);
   const [own, setOwn] = useState<OwnCharacter[]>(readOwnCharacters);
-  const talents = useTalentTrees(character, tab === 'talents' || talentPlan !== null);
+  const talents = useTalentTrees(character, tab === 'talents' || talentPlans.length > 0);
   const searchAbort = useRef<AbortController | null>(null);
   const started = useRef(false);
   const tabBar = useRef<HTMLElement>(null);
@@ -255,7 +259,8 @@ export default function App() {
       setPlaystyle(readPlaystyle(data));
       setSpells(readSelection(data));
       setCollected(new Set(readCollected(data)));
-      setTalentPlan(readTalentPlan(data));
+      setTalentPlans(readTalentPlansOf(data));
+      setFollowedPlan(readFollowedPlan(data));
       const path = parseCharacterPath(window.location.pathname);
       const linked =
         path && sameCharacter(path, data) ? planCodeIn(window.location.hash) : null;
@@ -367,10 +372,16 @@ export default function App() {
     writeCollected(character, items);
   }
 
-  function updateTalentPlan(next: TalentPlan | null) {
+  function updateTalentPlan(id: string, next: TalentPlan | null) {
     if (!character) return;
-    setTalentPlan(next);
-    writeTalentPlan(character, next);
+    setTalentPlans((previous) => withPlan(previous, id, next));
+    writeTalentPlan(character, id, next);
+  }
+
+  function followTalentPlan(id: string) {
+    if (!character) return;
+    setFollowedPlan(id);
+    writeFollowedPlan(character, id);
   }
 
   function closeSharedPlan() {
@@ -386,7 +397,8 @@ export default function App() {
     setPlaystyle(readPlaystyle(shown.current));
     setSpells(readSelection(shown.current));
     setCollected(new Set(readCollected(shown.current)));
-    setTalentPlan(readTalentPlan(shown.current));
+    setTalentPlans(readTalentPlansOf(shown.current));
+    setFollowedPlan(readFollowedPlan(shown.current));
   }
 
   function toggleOwn(current: Character) {
@@ -435,8 +447,10 @@ export default function App() {
     />
   );
   const progress = plan && planProgress(plan);
+  const followed = followedEntry(talentPlans, followedPlan);
+  const next = character && followed && nextTalents(followed.plan, talents.trees, character);
   const upcomingTalents =
-    character && talentPlan && nextTalents(talentPlan, talents.trees, character);
+    next && talentPlans.length > 1 ? { ...next, planName: planName(followed?.plan.name) } : next;
 
   return (
     <div className="app-shell">
@@ -624,8 +638,10 @@ export default function App() {
                 character={character}
                 active={tab === 'talents'}
                 talents={talents}
-                plan={talentPlan}
+                plans={talentPlans}
+                followedPlan={followedPlan}
                 onPlan={updateTalentPlan}
+                onFollow={followTalentPlan}
                 sharedPlan={sharedPlan}
                 onSharedPlanClosed={closeSharedPlan}
               />

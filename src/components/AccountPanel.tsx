@@ -11,7 +11,7 @@ import { LoaderCircle } from 'lucide-react';
 import { api } from '../../convex/_generated/api';
 import { useI18n } from '../i18n';
 import type { Messages } from '../locales/en';
-import { AccountSync, type SyncState } from '../lib/account-sync';
+import { AccountSync, type PlanAnswer, type SyncState } from '../lib/account-sync';
 import { rememberSignedIn } from '../lib/account-session';
 import { parseCollected, type Save } from '../lib/saves';
 import { onStorageWrite } from '../lib/storage';
@@ -151,7 +151,7 @@ function useAccountSync(account: string, saves: Save[], onPulled: () => void) {
   useEffect(() => sync?.receive(saves), [sync, saves]);
 
   return useMemo(
-    () => ({ ...state, answer: (id: string, keep: 'local' | 'remote') => sync?.answer(id, keep) }),
+    () => ({ ...state, answer: (id: string, keep: PlanAnswer) => sync?.answer(id, keep) }),
     [state, sync],
   );
 }

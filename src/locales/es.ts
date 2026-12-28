@@ -96,7 +96,7 @@ export const es: Messages = {
     expired: 'La entrada tardó demasiado. Inténtalo de nuevo.',
     signInFailed: 'No se pudo completar la entrada. Inténtalo de nuevo.',
     question: (name) => `Tienes dos planes de talentos para ${name}`,
-    questionText: 'Elige cuál conservar. El otro se borra.',
+    questionText: 'Puedes conservar los dos o solo uno. Si eliges uno, el otro se borra.',
     here: 'En este dispositivo',
     there: 'En tu cuenta',
     points: (count) => (count === 1 ? '1 punto' : `${count} puntos`),
@@ -104,6 +104,7 @@ export const es: Messages = {
       current: 'desde tus talentos actuales',
       empty: 'desde el nivel 10',
     },
+    keepBoth: 'Conservar los dos',
     keepHere: 'Conservar el de este dispositivo',
     keepThere: 'Conservar el de tu cuenta',
   },
@@ -277,14 +278,29 @@ export const es: Messages = {
                 : `Quitamos ${dropped} puntos que ya no encajaban.`
             }`,
       frozen: 'Actualiza el plan antes de cambiarlo. El botón está encima de los árboles.',
+      picker: {
+        label: 'Tus planes',
+        create: 'Nuevo plan',
+        full: (max) =>
+          `Puedes tener hasta ${max} planes por personaje. Borra uno para hacer otro.`,
+        inUse: 'el que sigues',
+        follows: 'Personaje y Guía siguen este plan.',
+        followsOther: (name) => `Personaje y Guía siguen ${name}.`,
+        follow: 'Seguir este plan',
+        rename: 'Cambiar nombre',
+        name: 'Nombre del plan',
+        saveName: 'Guardar',
+        cancel: 'Cancelar',
+      },
       shared: {
         share: 'Compartir el plan',
         shareFailed: 'No se pudo copiar',
         mode: 'Plan compartido',
         title: (name) => `Te compartieron este plan para ${name}.`,
-        intro: 'Puedes verlo sin guardarlo. Si lo guardas, será tu plan para este personaje y podrás cambiarlo.',
-        replaces: (points) =>
-          `Ocupará el lugar del plan que tienes ahora, de ${points === 1 ? '1 punto' : `${points} puntos`}. Si te arrepientes, elige Recuperar el plan antes de salir de la página.`,
+        intro: 'Puedes verlo sin guardarlo. Guárdalo si quieres cambiarlo.',
+        added: 'Se añadirá a los planes que ya tienes.',
+        full: (max) =>
+          `Ya tienes ${max} planes para este personaje. Borra uno para guardar este.`,
         save: 'Guardar como mi plan',
         discard: 'No guardarlo',
         saved: 'Guardaste el plan compartido.',
@@ -326,6 +342,7 @@ export const es: Messages = {
     next: {
       title: 'Tus próximos talentos',
       intro: 'Del plan que hiciste en la pestaña Talentos.',
+      introNamed: (name) => `De ${name}, el plan que sigues en la pestaña Talentos.`,
       planned: 'Lo siguiente en tu plan',
       now: 'Tómalo ahora',
       group: 'En el orden de tu plan',

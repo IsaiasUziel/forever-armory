@@ -28,23 +28,47 @@ export type PlanMessage =
   | { kind: 'cleared' }
   | { kind: 'restored' };
 
+interface Editing {
+  id: string;
+  start: PlanStart;
+  previous: TalentPlan | null;
+  message: PlanMessage | null;
+}
+
+export interface EditedPlan {
+  id: string;
+  name?: string;
+  plan: TalentPlan | null;
+}
+
 export function useTalentPlan(
   character: Character,
   trees: TalentTree[],
-  saved: TalentPlan | null,
-  onSave: (plan: TalentPlan | null) => void,
+  { id, name, plan: saved }: EditedPlan,
+  onSave: (id: string, plan: TalentPlan | null) => void,
 ) {
-  const [start, setStart] = useState<PlanStart>(saved?.start ?? 'current');
-  const [previous, setPrevious] = useState<TalentPlan | null>(null);
-  const [message, setMessage] = useState<PlanMessage | null>(null);
+  const untouched: Editing = {
+    id,
+    start: saved?.start ?? 'current',
+    previous: null,
+    message: null,
+  };
+  const [lastEdit, setLastEdit] = useState(untouched);
+  const editing = lastEdit.id === id ? lastEdit : untouched;
+  const { start, previous, message } = editing;
   const current = currentPoints(character, trees);
-  const view = planView(saved ?? newPlan(start, current), trees, character);
+  const namedPlan = (from: PlanStart) => ({ ...newPlan(from, current), ...(name && { name }) });
+  const view = planView(saved ?? namedPlan(start), trees, character);
+  const setMessage = (next: PlanMessage | null) => setLastEdit({ ...editing, message: next });
 
-  function store(plan: TalentPlan, next: PlanMessage, replaced: TalentPlan | null = null) {
-    onSave(plan.order.length ? plan : null);
-    setStart(plan.start);
-    setPrevious(replaced);
-    setMessage(next);
+  function store(
+    plan: TalentPlan,
+    next: PlanMessage,
+    replaced: TalentPlan | null = null,
+    target = id,
+  ) {
+    onSave(target, plan.order.length ? plan : null);
+    setLastEdit({ id: target, start: plan.start, previous: replaced, message: next });
   }
 
   function add(tree: TalentTree, node: TalentNode) {
@@ -104,16 +128,20 @@ export function useTalentPlan(
     chooseStart(next: PlanStart) {
       if (next === view.plan.start) return;
       if (view.plan.order.length)
-        return store(newPlan(next, current), { kind: 'cleared' }, view.plan);
-      setStart(next);
-      setMessage(null);
+        return store(
+          namedPlan(next),
+          { kind: 'cleared' },
+          view.plan,
+        );
+      setLastEdit({ ...editing, start: next, message: null });
     },
     clear: () => store({ ...view.plan, order: [] }, { kind: 'cleared' }, view.plan),
     fit() {
       const { plan, dropped } = fitPlan(view, trees, character);
       store(plan, { kind: 'fitted', dropped }, view.plan);
     },
-    adopt: (plan: TalentPlan) => store(plan, { kind: 'adopted' }, saved),
+    adopt: (target: string, plan: TalentPlan) =>
+      store(plan, { kind: 'adopted' }, null, target),
     restore: () => previous && store(previous, { kind: 'restored' }),
   };
 }

@@ -23,6 +23,7 @@ export const saveKind = v.union(
   v.literal('guideProgress'),
   v.literal('playstyle'),
   v.literal('spells'),
+  v.literal('followedPlan'),
 );
 
 export const guideCounters = {

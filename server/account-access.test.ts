@@ -94,6 +94,19 @@ test('a save only replaces the version the device has seen', async () => {
   assert.deepEqual((await ana.query(api.saves.mine, {}))?.saves, []);
 });
 
+test('the account keeps several plans of one character and the followed one', async () => {
+  const { signIn } = backend();
+  const ana = await signIn('1', 'Ana');
+  const saves = [
+    { ...PLAN, value: 'first' },
+    { kind: 'talentPlan', key: `${PLAN.key}|pvp`, value: 'second' },
+    { kind: 'followedPlan', key: PLAN.key, value: '"pvp"' },
+  ] as const;
+  for (const save of saves)
+    assert.equal(await ana.mutation(api.saves.replace, { ...save, expected: null }), 'stored');
+  assert.deepEqual((await ana.query(api.saves.mine, {}))?.saves, saves);
+});
+
 test('guide plans have their own list, only for their owner', async () => {
   const { t, signIn } = backend();
   const [ana, leo] = [await signIn('1', 'Ana'), await signIn('2', 'Leo')];
