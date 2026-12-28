@@ -10,6 +10,8 @@ export interface Playstyle {
   value: Partial<Record<StatKey, number>>;
   usesShield?: boolean;
   rangedDps?: number;
+  strikes?: number;
+  rangedStrikes?: number;
   fits?: (points: TalentPoints, branch: string) => boolean;
   trainsAs?: string[];
 }
@@ -42,6 +44,7 @@ const style = (
 const shieldTank = (value: Values): Playstyle => ({
   ...style('tank', 'Tank', 'Tanque', ['Protection'], value),
   usesShield: true,
+  strikes: 0.2,
 });
 
 const swingsWeapons = (points: TalentPoints) => points("Predator's Edge") > 0;
@@ -64,7 +67,7 @@ const dealsHolyDamage = (points: TalentPoints, branch: string) =>
 
 const PLAYSTYLES: Record<string, Playstyle[]> = {
   Warrior: [
-    style('damage', 'Damage', 'Daño', ['Arms', 'Fury'], STRENGTH),
+    { ...style('damage', 'Damage', 'Daño', ['Arms', 'Fury'], STRENGTH), strikes: 0.6 },
     shieldTank(TANK),
   ],
   Paladin: [
@@ -77,12 +80,16 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
           ...SURVIVAL, spellDamage: 1, holyDamage: 1, strength: 1, agility: 0.6, intellect: 0.6,
           attackPower: 0.45, hit: 1.1, crit: 1.2, spellCrit: 0.5, mana5: 0.3, dps: 6,
         }),
+      strikes: 0.7,
       fits: dealsHolyDamage,
       trainsAs: ['Shockadin'],
     },
-    style('retribution', 'Retribution', 'Retribution', ['Retribution'], {
-      ...STRENGTH, spellDamage: 0.75, holyDamage: 0.75, intellect: 0.55, crit: 1.2, dps: 7,
-    }),
+    {
+      ...style('retribution', 'Retribution', 'Retribution', ['Retribution'], {
+        ...STRENGTH, spellDamage: 0.75, holyDamage: 0.75, intellect: 0.55, crit: 1.2, dps: 7,
+      }),
+      strikes: 0.7,
+    },
     shieldTank({
       ...TANK, spellDamage: 0.4, holyDamage: 0.4, intellect: 0.3, block: 0.35, crit: 0.3,
       blockValue: 0.25,
@@ -96,6 +103,7 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
           rangedHit: 0.9, crit: 0.8, intellect: 0.4, spirit: 0.15, mana5: 0.6,
         }),
       rangedDps: 5,
+      rangedStrikes: 0.2,
       trainsAs: ['Marksmanship', 'Beast Mastery'],
     },
     {
@@ -103,6 +111,7 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
         ...SURVIVAL, agility: 1, strength: 0.4, attackPower: 0.35, rangedAttackPower: 0.1,
         hit: 1.5, crit: 1.1, intellect: 0.5, mana5: 0.2, dps: 4.2,
       }),
+      strikes: 0.5,
       fits: staysInMelee,
     },
     {
@@ -111,11 +120,16 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
         hit: 1, rangedHit: 0.5, crit: 0.8, intellect: 0.4, mana5: 0.1, dps: 2.1,
       }),
       rangedDps: 1.7,
+      strikes: 1,
+      rangedStrikes: 0.8,
       fits: swingsWeapons,
     },
   ],
   Rogue: [
-    style('damage', 'Damage', 'Daño', ['Assassination', 'Combat', 'Subtlety'], AGILITY),
+    {
+      ...style('damage', 'Damage', 'Daño', ['Assassination', 'Combat', 'Subtlety'], AGILITY),
+      strikes: 0.5,
+    },
   ],
   Priest: [
     style('healer', 'Healer', 'Sanador', ['Discipline', 'Holy'], HEALER),
@@ -127,10 +141,13 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
     style('elemental', 'Elemental', 'Elemental', ['Elemental', 'Elemental Combat'], {
       ...CASTER, natureDamage: 0.8, fireDamage: 0.3,
     }),
-    style('enhancement', 'Enhancement', 'Enhancement', ['Enhancement'], {
-      ...STRENGTH, agility: 0.75, intellect: 1.1, spellDamage: 0.7, natureDamage: 0.35,
-      fireDamage: 0.35, hit: 1.1, crit: 1.45, dps: 7,
-    }),
+    {
+      ...style('enhancement', 'Enhancement', 'Enhancement', ['Enhancement'], {
+        ...STRENGTH, agility: 0.75, intellect: 1.1, spellDamage: 0.7, natureDamage: 0.35,
+        fireDamage: 0.35, hit: 1.1, crit: 1.45, dps: 7,
+      }),
+      strikes: 0.7,
+    },
     style('restoration', 'Restoration', 'Restoration', ['Restoration'], {
       ...HEALER, crit: 0.5, spellCrit: 0.5, intellect: 0.4, spirit: 0.1,
     }),
@@ -222,6 +239,23 @@ export function distinctPlaystyle(
 ): Playstyle | undefined {
   const style = plannedPlaystyle(character, picked);
   return style?.fits && style;
+}
+
+const OFF_HAND_DAMAGE = 0.3;
+const TYPICAL_SPEED = 3;
+
+export const strikeShare = ({ strikes = 0, rangedStrikes = 0 }: Playstyle, slot: string) =>
+  slot === 'MAIN_HAND' ? strikes : slot === 'RANGED' ? rangedStrikes : 0;
+
+export function usefulDps(
+  dps: number,
+  speed: number | undefined,
+  style: Playstyle,
+  slot: string,
+): number {
+  if (slot === 'OFF_HAND') return dps * OFF_HAND_DAMAGE;
+  const relativeSpeed = (speed ?? TYPICAL_SPEED) / TYPICAL_SPEED;
+  return dps * (1 + strikeShare(style, slot) * (relativeSpeed - 1));
 }
 
 export function worth(stats: ItemStats, { value, rangedDps }: Playstyle, slot: string): number {

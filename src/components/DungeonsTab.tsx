@@ -306,6 +306,11 @@ function Changes({ drop }: { drop: RatedDrop }) {
           ))}
         </ul>
       )}
+      {drop.averageHit && drop.verdict !== 'worn' && (
+        <p className="loot-capped">
+          {t.dungeons.averageHit(drop.averageHit.next, drop.averageHit.current)}
+        </p>
+      )}
       {drop.capped.length > 0 && drop.verdict !== 'worn' && (
         <p className="loot-capped">
           {t.dungeons.capped(drop.capped.map((key) => t.dungeons.stats[key]))}

@@ -47,6 +47,9 @@ export function addStat(stats: ItemStats, key: StatKey, value: number) {
   if (value) stats[key] = Math.round(((stats[key] ?? 0) + value) * 10) / 10;
 }
 
+export const weaponSpeed = (details: { speed?: string } | undefined) =>
+  amount(details?.speed) || undefined;
+
 export function wornStats({ details, stats: listed }: EquipmentItem): ItemStats {
   const stats: ItemStats = {};
   const lines = details ? details.lines.map(({ text }) => text) : listed;

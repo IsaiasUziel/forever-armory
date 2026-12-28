@@ -488,6 +488,8 @@ export const en = {
     change: 'Change if you swap',
     capped: (stats: string[]) =>
       `This would take you past the ${stats.join(' and ')} cap. What is left over counts for little or nothing.`,
+    averageHit: (next: number, current: number) =>
+      `Average hit: ${next}, yours is ${current}. Your main attacks depend on it.`,
     fromLevel: (level: number) => `From level ${level}`,
     sources: { several: 'Several enemies', more: (count: number) => `and ${count} more` },
     needsOneHander: 'Needs a one-handed weapon',

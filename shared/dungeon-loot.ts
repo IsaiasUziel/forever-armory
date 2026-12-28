@@ -1,8 +1,8 @@
 import { armorWeight, heaviestArmor } from './armor';
 import { reviewGear } from './endgame';
-import { addStat, wornStats, type ItemStats, type StatKey } from './item-stats';
+import { addStat, weaponSpeed, wornStats, type ItemStats, type StatKey } from './item-stats';
 import { lootEquipment } from './loot-equipment';
-import { coreWorth, worth, type Playstyle } from './playstyles';
+import { coreWorth, strikeShare, usefulDps, worth, type Playstyle } from './playstyles';
 import { statCaps, type CapReader } from './stat-caps';
 import type { Character, EquipmentItem, ItemDetails } from './types';
 
@@ -73,6 +73,7 @@ export interface RatedDrop extends Drop {
   replaces: EquipmentItem[];
   changes: StatChange[];
   capped: StatKey[];
+  averageHit: { next: number; current: number } | null;
   fromLevel: number | null;
 }
 
@@ -133,7 +134,6 @@ const CLASS_WEAPONS: Record<string, string[]> = {
 const DUAL_WIELD = new Set(['Warrior', 'Hunter', 'Rogue']);
 const WEARABLE_BY_ALL = new Set(['Miscellaneous', 'Cloth']);
 
-const OFF_HAND_DAMAGE = 0.3;
 const CLEARLY_BETTER = 1.1;
 const LEAST_GAIN = 1;
 
@@ -170,9 +170,27 @@ function changesBetween(next: ItemStats, current: ItemStats): StatChange[] {
     .filter(({ value }) => value !== 0);
 }
 
-const inHand = (stats: ItemStats, slot: string): ItemStats =>
-  slot === 'OFF_HAND' && stats.dps ? { ...stats, dps: stats.dps * OFF_HAND_DAMAGE } : stats;
-const wornInHand = (item: EquipmentItem) => inHand(wornStats(item), item.slot);
+const NOTICEABLE_SPEED = 0.3;
+const RELIES_ON_STRIKES = 0.5;
+
+function averageHits(
+  piece: LootItem,
+  replaces: EquipmentItem[],
+  style: Playstyle,
+  slot: string,
+): RatedDrop['averageHit'] {
+  const worn = replaces.find((item) => item.slot === slot);
+  const next = weaponSpeed(piece.details);
+  const current = weaponSpeed(worn?.details);
+  if (strikeShare(style, slot) < RELIES_ON_STRIKES || !worn || !next || !current) return null;
+  if (Math.abs(next - current) < NOTICEABLE_SPEED) return null;
+  return {
+    next: Math.round((piece.stats.dps ?? 0) * next),
+    current: Math.round((wornStats(worn).dps ?? 0) * current),
+  };
+}
+
+const DAGGER = 'Dagger';
 
 export type Rating = Omit<RatedDrop, 'collected' | 'advice'>;
 
@@ -214,10 +232,25 @@ export function rate(
     mainHand !== undefined &&
     !usesTwoHands &&
     (!offHand || offHand.details?.dps !== undefined);
+  const changesAttacks =
+    character.class === 'Rogue' &&
+    mainHand?.details?.subclass !== undefined &&
+    (piece.type === DAGGER) !== (mainHand.details.subclass === DAGGER);
+  const inHand = (stats: ItemStats, details: { speed?: string } | undefined, slot: string) =>
+    stats.dps
+      ? {
+          ...stats,
+          dps: usefulDps(
+            stats.dps, changesAttacks ? undefined : weaponSpeed(details), style, slot,
+          ),
+        }
+      : stats;
   const compareIn = (slot: string) => {
     const replaces = wornIn(slot);
-    const offered = counted([inHand(piece.stats, slot)], replaces);
-    const given = counted(replaces.map(wornInHand), replaces);
+    const offered = counted([inHand(piece.stats, piece.details, slot)], replaces);
+    const given = counted(
+      replaces.map((item) => inHand(wornStats(item), item.details, item.slot)), replaces,
+    );
     const next = worth(offered.stats, style, slot);
     const before = worth(given.stats, style, slot);
     return { slot, replaces, offered, given, next, before, gain: next - before };
@@ -257,6 +290,7 @@ export function rate(
     replaces,
     changes: changesBetween(piece.stats, total(replaces.map(wornStats))),
     capped: offered.capped,
+    averageHit: changesAttacks ? null : averageHits(piece, replaces, style, slot),
     fromLevel: piece.requiredLevel > character.level ? piece.requiredLevel : null,
   };
 }
