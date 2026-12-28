@@ -117,6 +117,7 @@ export const writeOwnCharacters = (characters: OwnCharacter[]) =>
 
 const SPELLS_KEY = 'forever-armory.spells.v1';
 type StoredSelections = Record<string, SelectedSpell[]>;
+export const MAX_SPELLS = 60;
 
 function isSelectedSpell(
   value: unknown,
@@ -137,7 +138,7 @@ function isSelectedSpell(
   );
 }
 
-function readSpellStore(): StoredSelections {
+export function readAllSelections(): StoredSelections {
   const parsed = read(SPELLS_KEY);
   if (!parsed || typeof parsed !== 'object') return {};
   const store: StoredSelections = {};
@@ -145,7 +146,7 @@ function readSpellStore(): StoredSelections {
     if (Array.isArray(value))
       store[slug] = value
         .filter(isSelectedSpell)
-        .slice(0, 60)
+        .slice(0, MAX_SPELLS)
         .map((picked) => ({
           ...picked,
           source: picked.source ?? 'player-reported',
@@ -154,13 +155,16 @@ function readSpellStore(): StoredSelections {
 }
 
 export function readSelection(character: Character): SelectedSpell[] {
-  const store = readSpellStore();
+  const store = readAllSelections();
   return store[characterKey(character)] ?? store[character.slug] ?? [];
 }
 
-export function writeSelection(character: Character, spells: SelectedSpell[]) {
-  write(SPELLS_KEY, { ...readSpellStore(), [characterKey(character)]: spells });
+export function writeSelectionAt(key: string, spells: SelectedSpell[]) {
+  write(SPELLS_KEY, { ...readAllSelections(), [key]: spells });
 }
+
+export const writeSelection = (character: Character, spells: SelectedSpell[]) =>
+  writeSelectionAt(characterKey(character), spells);
 
 export interface SavedPlan {
   guide: Guide;
@@ -255,26 +259,28 @@ export const writeQuota = (quota: Quota) => write(QUOTA_KEY, quota);
 
 const PLAYSTYLES_KEY = 'forever-armory.playstyles.v1';
 
-function readPlaystyles(): Record<string, unknown> {
+export function readPlaystyles(): Record<string, string> {
   const parsed = read(PLAYSTYLES_KEY);
-  return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
+  if (!parsed || typeof parsed !== 'object') return {};
+  return Object.fromEntries(
+    Object.entries(parsed).filter(
+      (entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== '',
+    ),
+  );
 }
 
-export function readPlaystyle(character: Pick<Character, 'region' | 'slug'>): string | null {
-  const saved = readPlaystyles()[characterKey(character)];
-  return typeof saved === 'string' ? saved : null;
+export const readPlaystyle = (character: Pick<Character, 'region' | 'slug'>): string | null =>
+  readPlaystyles()[characterKey(character)] ?? null;
+
+export function writePlaystyleAt(key: string, playstyle: string | null) {
+  const { [key]: _previous, ...others } = readPlaystyles();
+  write(PLAYSTYLES_KEY, playstyle ? { ...others, [key]: playstyle } : others);
 }
 
 export const writePlaystyle = (
   character: Pick<Character, 'region' | 'slug'>,
   playstyle: string | null,
-) => {
-  const { [characterKey(character)]: _previous, ...others } = readPlaystyles();
-  write(
-    PLAYSTYLES_KEY,
-    playstyle ? { ...others, [characterKey(character)]: playstyle } : others,
-  );
-};
+) => writePlaystyleAt(characterKey(character), playstyle);
 
 const COLLECTED_KEY = 'forever-armory.collected.v1';
 

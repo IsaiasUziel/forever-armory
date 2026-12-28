@@ -73,7 +73,7 @@ export const es: Messages = {
       'Entra para tener los mismos personajes, planes y botín recogido en todos tus dispositivos. Sin cuenta, todo funciona como hasta ahora.',
     discord: 'Entrar con Discord',
     privacy:
-      'Guardamos tu identificador y tu nombre de Discord, tus personajes guardados, tus planes de la guía y de talentos, y el botín que has recogido. Discord también pide permiso para compartir tu correo, pero no lo guardamos.',
+      'Guardamos tu identificador y tu nombre de Discord, tus personajes guardados, tus planes de la guía y de talentos, el botín que has recogido, tu estilo de juego y los hechizos que has confirmado. Discord también pide permiso para compartir tu correo, pero no lo guardamos.',
     loading: 'Abriendo tu cuenta',
     signedIn: (name) => `Has entrado con Discord como ${name}.`,
     characters: (count) => (count === 1 ? '1 personaje guardado' : `${count} personajes guardados`),
@@ -81,7 +81,7 @@ export const es: Messages = {
     guides: (count) => (count === 1 ? '1 plan de la guía' : `${count} planes de la guía`),
     collected: (count) => (count === 1 ? '1 pieza recogida' : `${count} piezas recogidas`),
     storedTitle: 'En tu cuenta:',
-    rest: 'El estilo de juego, los hechizos y el idioma siguen por ahora en cada dispositivo.',
+    rest: 'También guarda tu estilo de juego y los hechizos que has confirmado. El idioma se elige en cada dispositivo.',
     saving: 'Guardando tus cambios',
     failed: 'Algunos cambios no se pudieron guardar en tu cuenta. Siguen en este dispositivo.',
     signOut: 'Cerrar sesión',

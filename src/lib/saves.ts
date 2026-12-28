@@ -1,22 +1,35 @@
+import type { SelectedSpell } from '../../shared/types';
 import type { TalentPlan } from './talent-plan';
 import {
   characterKey,
   isOwnCharacter,
   isSavedPlan,
   isTalentPlan,
+  MAX_SPELLS,
   readAllCollected,
+  readAllSelections,
   readOwnCharacters,
   readPlans,
+  readPlaystyles,
   readTalentPlans,
   writeCollectedAt,
   writeOwnCharacters,
   writePlanAt,
+  writePlaystyleAt,
+  writeSelectionAt,
   writeTalentPlanAt,
   type OwnCharacter,
   type SavedPlan,
 } from './storage';
 
-export type SaveKind = 'character' | 'talentPlan' | 'collected' | 'guidePlan' | 'guideProgress';
+export type SaveKind =
+  | 'character'
+  | 'talentPlan'
+  | 'collected'
+  | 'guidePlan'
+  | 'guideProgress'
+  | 'playstyle'
+  | 'spells';
 
 export interface Save {
   kind: SaveKind;
@@ -51,6 +64,19 @@ const progressValue = ({ done, pinned = [], dismissed = [] }: Omit<SavedPlan, ke
 
 const collectedValue = (items: number[]) => (items.length ? JSON.stringify(items) : null);
 
+type KnownSpell = Pick<SelectedSpell, 'key' | 'name' | 'rank'>;
+
+const isReported = ({ source }: SelectedSpell) => source === 'player-reported';
+
+const spellsValue = (spells: KnownSpell[]) =>
+  spells.length
+    ? JSON.stringify(
+        spells
+          .map(({ key, name, rank }) => ({ key, name, rank }))
+          .sort((a, b) => (a.key < b.key ? -1 : 1)),
+      )
+    : null;
+
 export const progressKey = (key: string, { savedAt }: Pick<SavedPlan, 'savedAt'>) =>
   `${key}|${savedAt}`;
 
@@ -71,6 +97,10 @@ export function readSaves(): LocalSaves {
     add('guidePlan', key, guidePlanValue(plan));
     add('guideProgress', progressKey(key, plan), progressValue(plan));
   }
+  for (const [key, playstyle] of Object.entries(readPlaystyles()))
+    add('playstyle', key, JSON.stringify(playstyle));
+  for (const [key, spells] of Object.entries(readAllSelections()))
+    if (key.includes('|')) add('spells', key, spellsValue(spells.filter(isReported)));
   return { values, unreadable };
 }
 
@@ -115,6 +145,30 @@ function parseProgress(value: string): GuideProgress | null {
     : null;
 }
 
+function parsePlaystyle(value: string): string | null {
+  const playstyle = parse(value);
+  return typeof playstyle === 'string' && playstyle ? playstyle : null;
+}
+
+const isKnownSpell = (value: unknown): value is KnownSpell => {
+  const spell = value as Partial<KnownSpell> | null;
+  return (
+    typeof spell?.key === 'string' &&
+    spell.key !== '' &&
+    typeof spell.name === 'string' &&
+    spell.name !== '' &&
+    Number.isInteger(spell.rank) &&
+    Number(spell.rank) > 0
+  );
+};
+
+function parseSpells(value: string): KnownSpell[] | null {
+  const spells = parse(value);
+  return Array.isArray(spells) && spells.length <= MAX_SPELLS && spells.every(isKnownSpell)
+    ? spells
+    : null;
+}
+
 export function isReadable(id: string, value: string): boolean {
   const { kind, key } = parseSaveId(id);
   switch (kind) {
@@ -126,6 +180,10 @@ export function isReadable(id: string, value: string): boolean {
       return parseGuidePlan(value) !== null;
     case 'guideProgress':
       return parseProgress(value) !== null;
+    case 'playstyle':
+      return parsePlaystyle(value) !== null;
+    case 'spells':
+      return parseSpells(value) !== null;
     case 'character': {
       const character = parseCharacter(value);
       return character !== null && characterKey(character) === key;
@@ -161,6 +219,17 @@ function writeProgressAt(key: string, progress: GuideProgress) {
     writePlanAt(character, { ...plan, ...progress });
 }
 
+function writeSpellsAt(key: string, spells: KnownSpell[]) {
+  const reported = new Set(spells.map((spell) => spell.key));
+  const suggested = (readAllSelections()[key] ?? []).filter(
+    (spell) => !isReported(spell) && !reported.has(spell.key),
+  );
+  writeSelectionAt(key, [
+    ...spells.map((spell) => ({ ...spell, source: 'player-reported' as const })),
+    ...suggested,
+  ]);
+}
+
 export function writeSave(id: string, value: string | null): boolean {
   const { kind, key } = parseSaveId(id);
   const parsed = <T>(read: (value: string) => T | null) => (value === null ? null : read(value));
@@ -168,6 +237,8 @@ export function writeSave(id: string, value: string | null): boolean {
   else if (kind === 'collected') writeCollectedAt(key, parsed(parseCollected) ?? []);
   else if (kind === 'guidePlan') writeGuidePlanAt(key, parsed(parseGuidePlan));
   else if (kind === 'guideProgress') writeProgressAt(key, parsed(parseProgress) ?? NO_PROGRESS);
+  else if (kind === 'playstyle') writePlaystyleAt(key, parsed(parsePlaystyle));
+  else if (kind === 'spells') writeSpellsAt(key, parsed(parseSpells) ?? []);
   else writeCharacterAt(key, parsed(parseCharacter));
   return (readSaves().values.get(id) ?? null) === value;
 }
@@ -206,6 +277,20 @@ function mergeProgress({ base, local, remote }: Versions): string | null {
   });
 }
 
+function mergeSpells({ base, local, remote }: Versions): string | null {
+  const [before, here, there] = [base, local, remote].map(
+    (value) =>
+      new Map((value === null ? [] : (parseSpells(value) ?? [])).map((spell) => [spell.key, spell])),
+  );
+  const merged = [...new Set([...there.keys(), ...here.keys()])].flatMap((key) => {
+    const [old, mine, theirs] = [before, here, there].map((spells) => spells.get(key));
+    if (mine?.rank === old?.rank) return theirs ?? [];
+    if (theirs?.rank === old?.rank) return mine ?? [];
+    return (mine?.rank ?? 0) > (theirs?.rank ?? 0) ? (mine ?? []) : (theirs ?? []);
+  });
+  return spellsValue(merged.slice(0, MAX_SPELLS));
+}
+
 const levelOf = (value: string) => parseCharacter(value)?.level ?? 0;
 const savedAtOf = (value: string) => parseGuidePlan(value)?.savedAt ?? 0;
 
@@ -216,8 +301,10 @@ export function resolveConflict(id: string, versions: Versions): Resolution {
   const { local, remote } = versions;
   if (kind === 'collected') return { ask: false, value: mergeCollected(versions) };
   if (kind === 'guideProgress') return { ask: false, value: mergeProgress(versions) };
+  if (kind === 'spells') return { ask: false, value: mergeSpells(versions) };
   if (local === null || remote === null) return { ask: false, value: local ?? remote };
   if (kind === 'talentPlan') return { ask: true };
+  if (kind === 'playstyle') return { ask: false, value: remote };
   const order = kind === 'guidePlan' ? savedAtOf : levelOf;
   return { ask: false, value: order(local) > order(remote) ? local : remote };
 }

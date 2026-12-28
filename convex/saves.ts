@@ -11,10 +11,19 @@ const LIMITS: Record<SaveKind, { rows: number; length: number }> = {
   talentPlan: { rows: 300, length: 4000 },
   collected: { rows: 300, length: 4000 },
   guideProgress: { rows: 300, length: 4000 },
+  playstyle: { rows: 300, length: 4000 },
+  spells: { rows: 300, length: 8000 },
   guidePlan: { rows: 100, length: 60_000 },
 };
 const MAX_KEY_LENGTH = 200;
-const FREQUENT_KINDS = ['character', 'talentPlan', 'collected', 'guideProgress'] as const;
+const FREQUENT_KINDS = [
+  'character',
+  'talentPlan',
+  'collected',
+  'guideProgress',
+  'playstyle',
+  'spells',
+] as const;
 
 async function savesOf(ctx: QueryCtx, userId: Doc<'users'>['_id'], kind: SaveKind) {
   const rows = await ctx.db

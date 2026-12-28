@@ -75,7 +75,7 @@ export const en = {
       'Sign in to have the same characters, plans and collected loot on all your devices. Without an account, everything works as before.',
     discord: 'Sign in with Discord',
     privacy:
-      'We keep your Discord ID and name, your saved characters, your guide and talent plans, and the loot you collected. Discord also asks for permission to share your email, but we do not keep it.',
+      'We keep your Discord ID and name, your saved characters, your guide and talent plans, the loot you collected, your playstyle and the spells you confirmed. Discord also asks for permission to share your email, but we do not keep it.',
     loading: 'Opening your account',
     signedIn: (name: string) => `Signed in with Discord as ${name}.`,
     characters: (count: number) => (count === 1 ? '1 saved character' : `${count} saved characters`),
@@ -83,7 +83,7 @@ export const en = {
     guides: (count: number) => (count === 1 ? '1 guide plan' : `${count} guide plans`),
     collected: (count: number) => (count === 1 ? '1 collected drop' : `${count} collected drops`),
     storedTitle: 'In your account:',
-    rest: 'Playstyle, spells and language stay on each device for now.',
+    rest: 'Your playstyle and the spells you confirmed are there too. The language is chosen on each device.',
     saving: 'Saving your changes',
     failed: 'Some changes could not be saved to your account. They are still on this device.',
     signOut: 'Sign out',

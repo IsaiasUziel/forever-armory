@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ChevronDown, Compass, Crown, Flame, LoaderCircle, Shield, Sparkles, Swords } from 'lucide-react';
+import { normalizeSpellSelections } from '../../shared/spell-selections';
 import { chosenPlaystyle, plannedPlaystyle, playstylesFor } from '../../shared/playstyles';
-import { trainingPrioritiesFor, upcomingCoreRanks } from '../../shared/training-priorities';
+import {
+  applyTrainingPriorities,
+  trainingPrioritiesFor,
+  upcomingCoreRanks,
+} from '../../shared/training-priorities';
 import type {
   Character,
   Goal,
@@ -101,6 +106,8 @@ export function GuideTab({
   talents,
   playstyle,
   onPlaystyle,
+  savedSpells,
+  onSpells,
   aiConfigured,
   onPlan,
 }: {
@@ -109,6 +116,8 @@ export function GuideTab({
   talents: NextTalents | null;
   playstyle: string | null;
   onPlaystyle: (playstyle: string | null) => void;
+  savedSpells: SelectedSpell[];
+  onSpells: (spells: SelectedSpell[]) => void;
   aiConfigured: boolean;
   onPlan: (plan: SavedPlan) => void;
 }) {
@@ -117,7 +126,6 @@ export function GuideTab({
   const [goal, setGoal] = useState<Goal>(() =>
     initialGoal(character.level, plan?.goal),
   );
-  const [spellRanks, setSpellRanks] = useState<SelectedSpell[]>([]);
   const [refining, setRefining] = useState(false);
   const [location, setLocation] = useState('');
   const [budget, setBudget] = useState('');
@@ -144,6 +152,16 @@ export function GuideTab({
     () =>
       trainingPrioritiesFor(character, goal, spells.catalog?.spells ?? [], playstyle),
     [character, goal, spells.catalog, playstyle],
+  );
+  const spellRanks = useMemo(
+    () =>
+      spells.catalog?.available
+        ? applyTrainingPriorities(
+            normalizeSpellSelections(savedSpells, spells.catalog.spells, character.level),
+            training,
+          )
+        : [],
+    [savedSpells, spells.catalog, character.level, training],
   );
   const styles = goal === 'pvp' ? [] : playstylesFor(character.class);
   const byTalents = plannedPlaystyle(character)?.name[lang];
@@ -370,7 +388,8 @@ export function GuideTab({
               character={character}
               state={spells}
               training={training}
-              onChange={setSpellRanks}
+              selection={spellRanks}
+              onChange={onSpells}
             />
             {buildButton}
           </div>
