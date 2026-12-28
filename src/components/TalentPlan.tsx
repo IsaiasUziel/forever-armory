@@ -14,6 +14,7 @@ import {
   type Refusal,
 } from '../lib/talent-plan';
 import type { PlanMessage, TalentPlanner } from '../lib/use-talent-plan';
+import { CopyLinkButton } from './CopyLinkButton';
 
 function refusalText(t: Messages, refusal: Refusal): string {
   switch (refusal.reason) {
@@ -48,11 +49,31 @@ export function messageText(t: Messages, message: PlanMessage): string {
       return t.talents.plan.fitted(message.dropped);
     case 'frozen':
       return t.talents.plan.frozen;
+    case 'adopted':
+      return t.talents.plan.shared.saved;
     case 'cleared':
       return t.talents.plan.cleared;
     case 'restored':
       return t.talents.plan.restored;
   }
+}
+
+export function PlanNotices({ view, character }: { view: PlanView; character: Character }) {
+  const { t } = useI18n();
+  const text = t.talents.plan;
+  const estimated =
+    view.status === 'ready' &&
+    view.plan.start === 'current' &&
+    character.specialization?.unspentPoints === null;
+  return (
+    <>
+      {view.status === 'unknown' && <p className="notice">{text.unknown}</p>}
+      {estimated && <p className="notice">{text.estimated}</p>}
+      {view.status === 'respec' && (
+        <p className="notice">{text.respec(character.level, pointBudget(character.level))}</p>
+      )}
+    </>
+  );
 }
 
 export function PlanIntro({
@@ -65,10 +86,6 @@ export function PlanIntro({
   const { t } = useI18n();
   const text = t.talents.plan;
   const isEmpty = view.plan.order.length === 0;
-  const estimated =
-    view.status === 'ready' &&
-    view.plan.start === 'current' &&
-    character.specialization?.unspentPoints === null;
   return (
     <div className="plan-intro">
       <p className="muted">{text.hint}</p>
@@ -98,15 +115,7 @@ export function PlanIntro({
       {isEmpty && view.plan.start === 'current' && view.known.total >= MAX_POINTS && (
         <p className="notice">{text.allSpent}</p>
       )}
-      {view.status === 'unknown' && (
-        <p className="notice">{text.unknown}</p>
-      )}
-      {estimated && <p className="notice">{text.estimated}</p>}
-      {view.status === 'respec' && (
-        <p className="notice">
-          {text.respec(character.level, pointBudget(character.level))}
-        </p>
-      )}
+      <PlanNotices view={view} character={character} />
       {view.status === 'changed' && (
         <div className="notice plan-changed" role="alert">
           {view.plan.start === 'current' && view.differences.length > 0 && (
@@ -204,8 +213,8 @@ function PlanRow({
   view: PlanView;
   upcoming: boolean;
   refusal: Refusal | null;
-  onRemove: () => void;
-  onMove: (direction: MoveDirection) => void;
+  onRemove?: () => void;
+  onMove?: (direction: MoveDirection) => void;
 }) {
   const { t } = useI18n();
   const text = t.talents.plan;
@@ -243,7 +252,7 @@ function PlanRow({
         )}
         {refusal && <small className="plan-refusal">{refusalText(t, refusal)}</small>}
       </span>
-      {isRemovable(view, step) && (
+      {onRemove && onMove && isRemovable(view, step) && (
         <span className="plan-row-actions">
           {step.state !== 'learned' &&
             MOVES.map(({ direction, Icon }) => (
@@ -280,8 +289,11 @@ function PlanRow({
 
 export function PlanOrder({
   planner: { view, message, remove, move },
+  sharePath,
 }: {
-  planner: Pick<TalentPlanner, 'view' | 'message' | 'remove' | 'move'>;
+  sharePath?: string;
+  planner: Pick<TalentPlanner, 'view'> &
+    Partial<Pick<TalentPlanner, 'message' | 'remove' | 'move'>>;
 }) {
   const { t } = useI18n();
   const text = t.talents.plan;
@@ -305,9 +317,18 @@ export function PlanOrder({
     view.steps.every(({ state }) => state === 'learned');
   return (
     <section className="plan-order" aria-labelledby="plan-order-title">
-      <h3 id="plan-order-title" ref={heading} tabIndex={-1}>
-        {text.order}
-      </h3>
+      <header>
+        <h3 id="plan-order-title" ref={heading} tabIndex={-1}>
+          {text.order}
+        </h3>
+        {sharePath && (
+          <CopyLinkButton
+            path={sharePath}
+            label={text.shared.share}
+            failed={text.shared.shareFailed}
+          />
+        )}
+      </header>
       {view.plan.base.total > 0 && (
         <p className="muted">{text.spentBefore(view.plan.base.total)}</p>
       )}
@@ -325,14 +346,20 @@ export function PlanOrder({
                   ? message.refusal
                   : null
               }
-              onRemove={() => {
-                remove(step);
-                if (position === view.steps.length - 1) heading.current?.focus();
-              }}
-              onMove={(direction) => {
-                const next = move(step, direction);
-                if (next !== null) moved.current = { position: next, direction };
-              }}
+              onRemove={
+                remove &&
+                (() => {
+                  remove(step);
+                  if (position === view.steps.length - 1) heading.current?.focus();
+                })
+              }
+              onMove={
+                move &&
+                ((direction) => {
+                  const next = move(step, direction);
+                  if (next !== null) moved.current = { position: next, direction };
+                })
+              }
             />
           ))}
         </ol>

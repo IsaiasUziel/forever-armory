@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowUp,
-  Check,
   Compass,
   Flame,
   Github,
@@ -10,7 +9,6 @@ import {
   RefreshCw,
   ScrollText,
   Search,
-  Share2,
   Shield,
   Sparkles,
   Star,
@@ -27,6 +25,7 @@ import {
 import type { AppStatus, Character, Language, SelectedSpell, TopSearch } from '../shared/types';
 import { Account } from './components/Account';
 import { CharacterTab } from './components/CharacterTab';
+import { CopyLinkButton } from './components/CopyLinkButton';
 import { DungeonsTab } from './components/DungeonsTab';
 import { GuideTab } from './components/GuideTab';
 import { InstallApp } from './components/InstallApp';
@@ -38,6 +37,7 @@ import { QuestsTab } from './components/QuestsTab';
 import { TalentsTab } from './components/TalentsTab';
 import { errorText, gameText, identityText, useI18n } from './i18n';
 import { ApiError, request } from './lib/api';
+import { planCodeIn } from './lib/plan-link';
 import { planProgress } from './lib/plan-progress';
 import { nextTalents, type TalentPlan } from './lib/talent-plan';
 import { useTalentTrees } from './lib/use-talent-trees';
@@ -109,33 +109,6 @@ function LanguageSwitch() {
         </button>
       ))}
     </div>
-  );
-}
-
-function ShareButton({ character }: { character: Character }) {
-  const { t } = useI18n();
-  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
-  async function share() {
-    const url = `${window.location.origin}${characterPath(character)}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      setState('copied');
-    } catch {
-      setState('failed');
-    }
-    window.setTimeout(() => setState('idle'), 2500);
-  }
-  return (
-    <button className="button quiet" onClick={() => void share()}>
-      {state === 'copied' ? <Check size={16} /> : <Share2 size={16} />}
-      <span aria-live="polite">
-        {state === 'copied'
-          ? t.character.copied
-          : state === 'failed'
-            ? t.character.copyFailed
-            : t.character.share}
-      </span>
-    </button>
   );
 }
 
@@ -230,6 +203,7 @@ export default function App() {
   const [spells, setSpells] = useState<SelectedSpell[]>([]);
   const [collected, setCollected] = useState<ReadonlySet<number>>(new Set());
   const [talentPlan, setTalentPlan] = useState<TalentPlan | null>(null);
+  const [sharedPlan, setSharedPlan] = useState<string | null>(null);
   const [changes, setChanges] = useState<VisitChanges | null>(null);
   const [tab, setTab] = useState<Tab>('character');
   const [status, setStatus] = useState<AppStatus | null>(null);
@@ -282,6 +256,11 @@ export default function App() {
       setSpells(readSelection(data));
       setCollected(new Set(readCollected(data)));
       setTalentPlan(readTalentPlan(data));
+      const path = parseCharacterPath(window.location.pathname);
+      const linked =
+        path && sameCharacter(path, data) ? planCodeIn(window.location.hash) : null;
+      const refreshed = shown.current !== null && sameCharacter(shown.current, data);
+      setSharedPlan((previous) => linked ?? (refreshed ? previous : null));
       countSearch(data);
       setSearchOpen(false);
       const visited = ownCharacter(data);
@@ -332,6 +311,8 @@ export default function App() {
     }
     if (shown.current && sameCharacter(shown.current, path)) {
       setTab(path.tab);
+      const linked = planCodeIn(window.location.hash);
+      if (linked !== null) setSharedPlan(linked);
       const top = tabBar.current?.offsetTop ?? 0;
       if (window.scrollY > top) window.scrollTo({ top });
     } else void lookup(path, { nextTab: path.tab, replace: true });
@@ -390,6 +371,12 @@ export default function App() {
     if (!character) return;
     setTalentPlan(next);
     writeTalentPlan(character, next);
+  }
+
+  function closeSharedPlan() {
+    setSharedPlan(null);
+    if (planCodeIn(window.location.hash) !== null)
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
   }
 
   function showPulledSaves() {
@@ -567,7 +554,11 @@ export default function App() {
                   <RefreshCw size={16} className={searching ? 'spin' : ''} />
                   {searching ? t.character.refreshing : t.character.refresh}
                 </button>
-                <ShareButton character={character} />
+                <CopyLinkButton
+                  path={characterPath(character)}
+                  label={t.character.share}
+                  failed={t.character.copyFailed}
+                />
                 <button
                   className="button quiet"
                   aria-expanded={searchOpen}
@@ -635,6 +626,8 @@ export default function App() {
                 talents={talents}
                 plan={talentPlan}
                 onPlan={updateTalentPlan}
+                sharedPlan={sharedPlan}
+                onSharedPlanClosed={closeSharedPlan}
               />
             </div>
             <div hidden={tab !== 'guide'}>
@@ -693,7 +686,7 @@ export default function App() {
           )}
         </footer>
       </main>
-      <Analytics beforeSend={(event) => ({ ...event, url: event.url.split('?')[0] })} />
+      <Analytics beforeSend={(event) => ({ ...event, url: event.url.split(/[?#]/)[0] })} />
     </div>
   );
 }

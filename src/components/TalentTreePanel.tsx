@@ -22,8 +22,10 @@ type NodeState = 'maxed' | 'learned' | 'planned' | 'available' | 'locked';
 
 export interface TreePlan {
   view: PlanView;
-  onAdd: (tree: TalentTree, node: TalentNode) => void;
-  onRemove: (node: TalentNode) => void;
+  edit?: {
+    add: (tree: TalentTree, node: TalentNode) => void;
+    remove: (node: TalentNode) => void;
+  };
 }
 
 export const treeStyle = (characterClass: string, tree: TalentTree) => {
@@ -63,7 +65,8 @@ function TalentCell({
         : [],
     ) ?? [];
   const planned = plannedLevels.length;
-  const removable = plan && lastRemovable(plan.view, node);
+  const edit = plan?.edit;
+  const removable = edit && lastRemovable(plan.view, node);
   const open = canSpend && !addRefusal(points, tree, node);
   const state: NodeState = planned
     ? 'planned'
@@ -79,7 +82,7 @@ function TalentCell({
   const nextLevel = plan?.view.nextLevel;
 
   function removeOne() {
-    plan?.onRemove(node);
+    edit?.remove(node);
     if (planned <= 1) cell.current?.querySelector<HTMLElement>('.tree-node')?.focus();
   }
   function onKeyDown(event: KeyboardEvent) {
@@ -97,8 +100,8 @@ function TalentCell({
       ref={cell}
       className="tree-cell"
       style={{ gridRow: node.row, gridColumn: node.col }}
-      onKeyDown={plan && onKeyDown}
-      onContextMenu={plan && onContextMenu}
+      onKeyDown={edit && onKeyDown}
+      onContextMenu={edit && onContextMenu}
     >
       <HoverCard
         className={`tree-node is-${state}`}
@@ -107,7 +110,7 @@ function TalentCell({
           t.talents.rank(rank, max),
           ...(planned ? [t.talents.plan.plannedAt(plannedLevels)] : []),
         ].join(', ')}
-        onSelect={plan && (() => plan.onAdd(tree, node))}
+        onSelect={edit && (() => edit.add(tree, node))}
         card={
           <>
             <strong>{node.name}</strong>
@@ -132,10 +135,10 @@ function TalentCell({
                   {t.talents.requires(required.name)}
                 </p>
               ))}
-            {plan && rank < max && points.total >= MAX_POINTS && (
+            {edit && rank < max && points.total >= MAX_POINTS && (
               <p className="card-warning">{t.talents.plan.allPlaced(MAX_POINTS)}</p>
             )}
-            {open && plan && nextLevel ? (
+            {open && edit && nextLevel ? (
               <p className="card-good">{t.talents.plan.canAdd(nextLevel)}</p>
             ) : (
               state === 'available' && <p className="card-good">{t.talents.available}</p>

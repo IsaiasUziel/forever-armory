@@ -277,6 +277,21 @@ export const es: Messages = {
                 : `Quitamos ${dropped} puntos que ya no encajaban.`
             }`,
       frozen: 'Actualiza el plan antes de cambiarlo. El botón está encima de los árboles.',
+      shared: {
+        share: 'Compartir el plan',
+        shareFailed: 'No se pudo copiar',
+        mode: 'Plan compartido',
+        title: (name) => `Te compartieron este plan para ${name}.`,
+        intro: 'Puedes verlo sin guardarlo. Si lo guardas, será tu plan para este personaje y podrás cambiarlo.',
+        replaces: (points) =>
+          `Ocupará el lugar del plan que tienes ahora, de ${points === 1 ? '1 punto' : `${points} puntos`}. Si te arrepientes, elige Recuperar el plan antes de salir de la página.`,
+        save: 'Guardar como mi plan',
+        discard: 'No guardarlo',
+        saved: 'Guardaste el plan compartido.',
+        changed: 'Los talentos actuales ya no coinciden con este plan. Lo ves como lo compartieron.',
+        broken: 'El enlace no contiene un plan completo. Pide que te lo envíen otra vez.',
+        close: 'Cerrar',
+      },
       cleared: 'Borraste el plan.',
       restored: 'El plan volvió a quedar como estaba.',
       atMax: 'Ya está al rango máximo.',

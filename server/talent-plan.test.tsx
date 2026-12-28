@@ -377,11 +377,16 @@ function withStorage(run: (stored: Map<string, string>) => void) {
 }
 
 const KEY = 'forever-armory.talent-plans.v1';
-const page = (character: Character, initialMode: TalentMode = 'plan') =>
+const page = (
+  character: Character,
+  initialMode: TalentMode = 'plan',
+  shared: TalentPlan | null = null,
+) =>
   renderToStaticMarkup(
     <TalentTrees
       character={character} trees={trees} initialMode={initialMode}
       plan={readTalentPlan(character)} onPlan={() => undefined}
+      shared={shared} onSharedClosed={() => undefined}
     />,
   );
 
@@ -593,6 +598,52 @@ test('the character and guide tabs show the next talent of the plan', () => {
       renderToStaticMarkup(<NextTalentsPanel talents={{ status }} character={veteran} />), /<h3>/,
     );
   }
+});
+
+test('a shared plan is shown read-only until it is saved', () =>
+  withStorage(() => {
+    const rookie = hero(11, {});
+    const shared = planFor(rookie, [POWER, FOCUS]);
+    const html = page(rookie, 'current', shared);
+    assert.ok(html.includes(en.talents.plan.shared.title('Test Hero')));
+    assert.match(html, /aria-pressed="true"[^>]*>(?:<svg.*?<\/svg>)? ?Shared plan/);
+    assert.match(html, /plan-row is-now/);
+    assert.doesNotMatch(html, /Share the plan|is-available/);
+    assert.doesNotMatch(html, /node-remove|plan-row-actions|class="plan-bar"|takes the place/);
+
+    writeTalentPlan(rookie, planFor(rookie, [GUARD]));
+    assert.ok(page(rookie, 'current', shared).includes(en.talents.plan.shared.replaces(1)));
+
+    writeTalentPlan(rookie, shared);
+    const own = page(rookie, 'current', shared);
+    assert.doesNotMatch(own, /Shared plan/);
+    assert.match(own, /class="plan-bar"/);
+    assert.match(own, /Share the plan/);
+
+    writeTalentPlan(rookie, null);
+    const outdated = page(hero(11, { [GUARD]: 2 }), 'current', planFor(rookie, [POWER]));
+    assert.ok(outdated.includes(en.talents.plan.shared.changed));
+  }));
+
+test('saving a shared plan lets the player bring the previous one back', () => {
+  const rookie = hero(11, {});
+  const mine = planFor(rookie, [GUARD]);
+  const shared = planFor(rookie, [POWER, FOCUS]);
+  const saves: (TalentPlan | null)[] = [];
+  function Adopt() {
+    const [plan, setPlan] = useState<TalentPlan | null>(mine);
+    const [step, setStep] = useState(0);
+    const planner = useTalentPlan(rookie, trees, plan, (next) => {
+      saves.push(next);
+      setPlan(next);
+    });
+    if (step === 0) planner.adopt(shared);
+    if (step === 1) planner.restore();
+    if (step < 2) setStep(step + 1);
+    return null;
+  }
+  renderToStaticMarkup(<Adopt />);
+  assert.deepEqual(saves, [shared, mine]);
 });
 
 test('a refused change explains itself in the row of the talent', () => {
