@@ -30,7 +30,7 @@
     "@tanstack/ai-openrouter": "1.1.2",
     "@vercel/analytics": "^2.0.1",
     "@vercel/functions": "^3.12.1",
-    "convex": "^1.51.1",
+    "convex": "^1.52.0",
     "express": "^5.1.0",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",

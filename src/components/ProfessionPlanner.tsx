@@ -190,7 +190,7 @@ export function ProfessionPlanner({
                     key={gate.tier}
                   >
                     <div className="planner-gate-head">
-                      <strong>{gate.tier}</strong>
+                      <strong>{t.professions.rank(gate.cap)}</strong>
                       <span>{t.planner.cap(gate.cap)}</span>
                       {blocked && (
                         <span className="planner-gate-blocked">

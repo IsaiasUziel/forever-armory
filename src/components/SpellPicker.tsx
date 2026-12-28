@@ -1,4 +1,4 @@
-import { ChevronDown, LoaderCircle } from 'lucide-react';
+import { ChevronDown, LoaderCircle, RefreshCw } from 'lucide-react';
 import {
   highestEligibleRank,
   selectSpellRank,
@@ -12,6 +12,7 @@ import type {
   SpellTrainingPlan,
 } from '../../shared/types';
 import { policyReason, useI18n } from '../i18n';
+import { dataDate } from '../lib/dates';
 import type { SpellCatalogState } from '../lib/use-spell-catalog';
 import { SpellDetailsButton } from './SpellDetailsButton';
 
@@ -68,7 +69,7 @@ export function SpellPicker({
   onChange: (spells: SelectedSpell[]) => void;
 }) {
   const { t, lang } = useI18n();
-  const { catalog, loading, failed } = state;
+  const { catalog, loading, failed, retry } = state;
 
   if (loading)
     return (
@@ -76,7 +77,15 @@ export function SpellPicker({
         <LoaderCircle className="spin" size={15} /> {t.spells.loading}
       </p>
     );
-  if (failed || !catalog) return <p className="muted">{t.spells.error}</p>;
+  if (failed || !catalog)
+    return (
+      <div className="talents-status">
+        <p role="alert">{t.spells.error}</p>
+        <button type="button" className="button quiet" onClick={retry}>
+          <RefreshCw size={16} aria-hidden="true" /> {t.spells.retry}
+        </button>
+      </div>
+    );
   if (!catalog.available)
     return <p className="muted">{t.spells.unavailable}</p>;
   if (!catalog.spells.length)
@@ -165,7 +174,7 @@ export function SpellPicker({
                       </small>
                     )}
                   </span>
-                  {priority && group.id !== 'locked' && (
+                  {priority?.reason && group.id !== 'locked' && (
                     <p className="spell-reason">
                       {policyReason(lang, priority.reason)}
                     </p>
@@ -194,6 +203,7 @@ export function SpellPicker({
       ))}
       <p className="hint">
         {t.spells.note(catalog.build ?? t.spells.unknownBuild)}
+        {catalog.updatedAt && ` ${t.dataFrom(dataDate(lang, catalog.updatedAt))}`}
       </p>
     </section>
   );

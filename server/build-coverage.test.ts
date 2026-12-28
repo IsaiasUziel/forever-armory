@@ -8,7 +8,7 @@ import { guideSourcesFor } from '../shared/sources';
 import { TRAINING_POLICIES } from '../shared/training-policies';
 import { coreTrainingTargets, trainingPrioritiesFor } from '../shared/training-priorities';
 import { trainersFor } from '../shared/trainers';
-import type { Character, Goal } from '../shared/types';
+import type { CatalogSpell, Character, Goal } from '../shared/types';
 import { buildGuideContext, guideSystemPrompt, normalizeGuide } from './guide';
 import { holyCharacter } from './training-priorities.test';
 
@@ -166,6 +166,22 @@ test('the AI only sees level-eligible spells as trainable and locked ranks as fu
   assert.ok(upcomingCoreRanks.every((rank) => rank.unlocksAtLevel > 32 && rank.unlocksAtLevel <= 38));
 });
 
+test('every spell says what it does, in both languages, for every branch, goal, and level', () => {
+  for (const [className, branches] of Object.entries(BUILDS)) {
+    const spells = catalog.classes[className.toLowerCase() as keyof typeof catalog.classes]
+      .spells as unknown as CatalogSpell[];
+    for (const branch of branches)
+      for (const goal of goals)
+        for (const level of [1, 10, 20, 30, 40, 50, 60])
+          for (const { key, reason } of trainingPrioritiesFor(
+            make(className, 'Human', 'Alliance', branch, level), goal, spells,
+          ).spells) {
+            assert.ok(reason, `${key} in ${branch}`);
+            assert.notEqual(policyReasonEs(reason), reason, reason);
+          }
+  }
+});
+
 test('every training reason has a Spanish text', () => {
   for (const policy of Object.values(TRAINING_POLICIES)) {
     const tools = [
@@ -175,6 +191,13 @@ test('every training reason has a Spanish text', () => {
     for (const reason of tools.flatMap((entry) => Object.values(entry ?? {})))
       assert.ok(POLICY_ES[reason], reason);
   }
-  assert.match(policyReasonEs('Cleanse covers this role at your level. Check it.'), /^Cleanse ya cubre/);
+  const used = new Set(
+    Object.values(TRAINING_POLICIES).flatMap((policy) => [
+      policy.core, policy.situational,
+      ...Object.values(policy.builds).flatMap((build) => [build.core, build.defer, ...Object.values(build.goals)]),
+    ]).flatMap((entry) => Object.values(entry ?? {})),
+  );
+  assert.deepEqual(Object.keys(POLICY_ES).filter((reason) => !used.has(reason)), []);
+  assert.match(policyReasonEs('Cleanse already does this at your level. Stop.'), /^Cleanse ya hace esto/);
   assert.equal(policyReasonEs('New line'), 'New line');
 });

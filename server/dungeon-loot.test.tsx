@@ -237,7 +237,7 @@ const outlook = (
   const played = style(character.class, id);
   const drop = reviewDungeon(dungeons[0], items, character, played).suited
     .find(({ item }) => item === 1)!;
-  const next = nextUpgrade(drop, { build: '', sets: {}, items, dungeons }, character, played);
+  const next = nextUpgrade(drop, { build: '', generatedAt: '', sets: {}, items, dungeons }, character, played);
   return next && [next.piece.name, next.dungeon.id, next.level, next.immediate];
 };
 const stronger = (intellect: number, extra: Partial<LootItem> = {}) =>
@@ -367,7 +367,7 @@ test('a collected piece for a later level does not cover the ones usable now', (
 test('collected pieces are listed once, and unknown or unusable ones are ignored', () => {
   const items = { 1: piece({ name: 'Hood' }), 2: piece({ type: 'Plate' }) };
   const reviews = reviewLoot(
-    { build: '', sets: {}, items, dungeons: [dungeon('a', [15, 25], [1, 2]), dungeon('b', [15, 25], [1])] },
+    { build: '', generatedAt: '', sets: {}, items, dungeons: [dungeon('a', [15, 25], [1, 2]), dungeon('b', [15, 25], [1])] },
     hero(), style('Shaman', 'elemental'), new Set([1, 2, 999]),
   );
   assert.deepEqual(collectedDrops(reviews).map(({ drop }) => drop.piece.name), ['Hood']);

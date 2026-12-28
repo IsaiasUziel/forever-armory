@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Forever Armory",
   "short_name": "Armory",
-  "description": "Your WoW Forever character, equipment, and progression companion.",
+  "description": "Look up your WoW Forever character and plan what to do next.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

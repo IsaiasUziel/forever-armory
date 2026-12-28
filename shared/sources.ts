@@ -6,7 +6,7 @@ const LISTED_TRAINERS = 2;
 
 const text = {
   en: {
-    apiTitle: 'Forever API community findings',
+    apiTitle: 'What players found about the Forever API',
     apiNote: 'Players tested what Blizzard returns for Forever. It is not official documentation.',
     spellbookTitle: 'WCLBox Forever spellbook',
     spellbookNote:
@@ -16,7 +16,7 @@ const text = {
       'Community reference for item levels and crafted armor, read from the game client. Hotfixes can change them.',
     questsTitle: 'WCLBox Forever quests',
     questsNote:
-      'Community reference for quest levels and places. The experience easier quests lose follows what Forever players measured. Blizzard has not confirmed it.',
+      'Community reference for quest levels and places. Forever players measured how much less experience easier quests give. Blizzard has not confirmed it.',
     lootTitle: 'WCLBox Forever dungeons',
     lootNote:
       'Community reference for Forever items. The list of what each boss drops comes from the wowsims project.',
@@ -34,7 +34,7 @@ const text = {
     trainer: (name: string, city: string) => `${name} in ${city}`,
   },
   es: {
-    apiTitle: 'Hallazgos de la comunidad sobre la API de Forever',
+    apiTitle: 'Lo que averiguaron los jugadores sobre la API de Forever',
     apiNote: 'Jugadores probaron qué devuelve Blizzard sobre Forever. No es documentación oficial.',
     spellbookTitle: 'Libro de hechizos de Forever en WCLBox',
     spellbookNote:
@@ -44,7 +44,7 @@ const text = {
       'Referencia comunitaria de niveles de objeto y armaduras fabricables, leída del cliente del juego. Los ajustes pueden cambiarlos.',
     questsTitle: 'Misiones de Forever en WCLBox',
     questsNote:
-      'Referencia comunitaria de niveles y lugares de las misiones. La experiencia que pierden las más fáciles sigue lo que midieron jugadores de Forever. Blizzard no lo ha confirmado.',
+      'Referencia comunitaria de niveles y lugares de las misiones. Jugadores de Forever midieron cuánta experiencia menos dan las más fáciles. Blizzard no lo ha confirmado.',
     lootTitle: 'Mazmorras de Forever en WCLBox',
     lootNote:
       'Referencia comunitaria de objetos de Forever. La lista de lo que suelta cada jefe viene del proyecto wowsims.',
