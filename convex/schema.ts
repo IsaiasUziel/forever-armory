@@ -15,6 +15,8 @@ export const goal = v.union(
   v.literal('pvp'),
 );
 
+export const saveKind = v.union(v.literal('character'), v.literal('talentPlan'));
+
 export const guideCounters = {
   delivered: v.number(),
   failed: v.number(),
@@ -29,8 +31,6 @@ export const guideCounters = {
 };
 
 export default defineSchema({
-  // Characters the armory has found on Blizzard, with how often people
-  // searched for them. Only the server writes here.
   characters: defineTable({
     key: v.string(),
     region,
@@ -47,12 +47,9 @@ export default defineSchema({
   })
     .index('by_key', ['key'])
     .index('by_searches', ['searches']),
-  // One row per visitor, character and day, so a visitor counts once a day.
-  // The key is a salted hash; rows are purged after two days.
   searchVisits: defineTable({ key: v.string(), day: v.number() })
     .index('by_key', ['key'])
     .index('by_day', ['day']),
-  // Generated plans, reused only for an identical request.
   guides: defineTable({
     key: v.string(),
     guide: v.string(),
@@ -67,4 +64,11 @@ export default defineSchema({
     maxLevel: v.boolean(),
     ...guideCounters,
   }).index('by_day', ['day', 'model', 'goal', 'maxLevel']),
+  users: defineTable({ name: v.string() }),
+  saves: defineTable({
+    userId: v.id('users'),
+    kind: saveKind,
+    key: v.string(),
+    value: v.string(),
+  }).index('by_user', ['userId', 'kind', 'key']),
 });
