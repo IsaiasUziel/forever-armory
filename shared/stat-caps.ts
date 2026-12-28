@@ -53,7 +53,7 @@ function fromTalents({ specialization }: Pick<Character, 'specialization'>, styl
 function capsFor(style: Playstyle, twoWeapons: boolean): StatCap[] {
   const { hit, rangedHit, defense } = style.value;
   const percent = castsSpells(style) ? SPELL_HIT_PERCENT : ATTACK_HIT_PERCENT;
-  const swingsBoth = twoWeapons && !castsSpells(style) && style.weaponSlot !== 'RANGED';
+  const swingsBoth = twoWeapons && !castsSpells(style) && style.value.dps !== undefined;
   return [
     ...(hit
       ? [{

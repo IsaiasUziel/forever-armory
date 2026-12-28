@@ -195,16 +195,17 @@ test('the damage of the off hand counts for less than that of the main hand', ()
   }
 });
 
-test('a hunter compares melee weapons or bows depending on the playstyle', () => {
+test('a hunter compares melee weapons, bows or both depending on the playstyle', () => {
   const hunter = hero({ class: 'Hunter', equipment: [weapon('MAIN_HAND', 20, true), weapon('RANGED', 20)] });
   const axe = piece({ slot: 'Two-Hand', type: 'Two-Handed Axes', stats: { dps: 30 } });
   const bow = piece({ slot: 'Ranged', type: 'Bow', stats: { dps: 30 } });
   const verdicts = (id: string) => [axe, bow].map((item) => review(item, hunter, id).verdict === 'better');
   assert.deepEqual(verdicts('melee'), [true, false]);
   assert.deepEqual(verdicts('ranged'), [false, true]);
+  assert.deepEqual(verdicts('weaving'), [true, true]);
 });
 
-test('a Survival hunter fights in melee once the talents say so', () => {
+test('the talents of a Survival hunter tell how they fight', () => {
   const planned = (branch: string, ...talents: string[]) => {
     const branches = [
       { name: branch, spentPoints: 20, talents: talents.map((name) => ({ name })) },
@@ -213,7 +214,11 @@ test('a Survival hunter fights in melee once the talents say so', () => {
     assert.equal(likelyPlaystyle(hunter)?.id, plannedPlaystyle(hunter)?.id);
     return plannedPlaystyle(hunter)?.id;
   };
-  assert.equal(planned('Survival', "Predator's Edge"), 'melee');
+  assert.equal(planned('Survival', "Predator's Edge"), 'weaving');
+  for (const talent of ['Summon Hawk', 'Counterattack']) {
+    assert.equal(planned('Survival', "Predator's Edge", talent), 'melee');
+    assert.equal(planned('Survival', talent), 'ranged');
+  }
   assert.equal(planned('Survival', 'Deterrence'), 'ranged');
   assert.equal(planned('Marksmanship'), 'ranged');
   assert.equal(plannedPlaystyle({ class: 'Hunter', specialization: null })?.id, 'ranged');
