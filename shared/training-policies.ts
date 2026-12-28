@@ -348,6 +348,8 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
       },
       Survival: {
         core: {
+          'aspect-of-the-hawk': 'Ranged attack power. Use it while you shoot.',
+          'hunter-s-mark': 'Marks your target. With Expose Prey, your attacks on it can let you use Mongoose Bite.',
           'raptor-strike': 'Your main melee attack.',
           'mongoose-bite': 'A melee attack you can use after you dodge.',
           'wing-clip': 'Controls enemies in melee range.',

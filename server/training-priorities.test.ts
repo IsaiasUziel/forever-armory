@@ -159,6 +159,24 @@ test('the playstyle the player chose decides the branch, except for PvP', () => 
   assert.equal(damage(['Protection', 20]), 'Arms');
 });
 
+test('a Survival hunter gets the spells of the playstyle the player chose', () => {
+  const hunter = {
+    ...holyCharacter, class: 'Hunter', level: 60,
+    specialization: {
+      ...holyCharacter.specialization!,
+      branches: [{ name: 'Survival', spentPoints: 30, talents: [] }],
+    },
+  };
+  const { spells: known } = spellCatalogFor('Hunter', 'Dwarf')!;
+  const core = (playstyle: string | null) => {
+    const plan = trainingPrioritiesFor(hunter, 'dungeons', known, playstyle);
+    const targets = coreTrainingTargets(plan);
+    return [plan.build, targets.has('hunter-raptor-strike'), targets.has('hunter-aimed-shot')];
+  };
+  assert.deepEqual(core('melee'), ['Survival', true, false]);
+  assert.deepEqual(core('ranged'), ['Marksmanship', false, true]);
+});
+
 test('every playstyle but Shockadin leads to a branch with reference spells', () => {
   for (const [name, { builds }] of Object.entries(TRAINING_POLICIES))
     for (const { id, branches } of playstylesFor(name))

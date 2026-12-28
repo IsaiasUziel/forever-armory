@@ -18,9 +18,8 @@ function trainedBranch(
 ): string | null {
   const lead = dominantBranch(character);
   const builds = TRAINING_POLICIES[character.class]?.builds ?? {};
-  const suited = (chosenPlaystyle(character, goal, playstyle)?.branches ?? []).filter(
-    (name) => name in builds,
-  );
+  const style = chosenPlaystyle(character, goal, playstyle);
+  const suited = (style?.trainsAs ?? style?.branches ?? []).filter((name) => name in builds);
   if (!suited.length || (lead && suited.includes(lead))) return lead;
   const spent = (branch: string) =>
     character.specialization?.branches.find(({ name }) => name === branch)?.spentPoints ?? 0;
