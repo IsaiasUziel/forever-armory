@@ -8,6 +8,8 @@ export interface Playstyle {
   value: Partial<Record<StatKey, number>>;
   weaponSlot: 'MAIN_HAND' | 'RANGED';
   usesShield?: boolean;
+  talent?: string;
+  trainsAs?: string[];
 }
 
 type Values = Playstyle['value'];
@@ -62,11 +64,21 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
     }),
   ],
   Hunter: [
-    style('ranged', 'Ranged damage', 'Daño a distancia',
-      ['Beast Mastery', 'Marksmanship', 'Survival'], {
-        ...SURVIVAL, agility: 1, attackPower: 0.4, rangedAttackPower: 0.4, hit: 0.9,
-        rangedHit: 0.9, crit: 0.8, intellect: 0.4, spirit: 0.15, mana5: 0.6, dps: 5,
-      }, 'RANGED'),
+    {
+      ...style('ranged', 'Ranged damage', 'Daño a distancia',
+        ['Beast Mastery', 'Marksmanship', 'Survival'], {
+          ...SURVIVAL, agility: 1, attackPower: 0.4, rangedAttackPower: 0.4, hit: 0.9,
+          rangedHit: 0.9, crit: 0.8, intellect: 0.4, spirit: 0.15, mana5: 0.6, dps: 5,
+        }, 'RANGED'),
+      trainsAs: ['Marksmanship', 'Beast Mastery'],
+    },
+    {
+      ...style('melee', 'Melee damage', 'Daño cuerpo a cuerpo', ['Survival'], {
+        ...SURVIVAL, agility: 1, strength: 0.4, attackPower: 0.35, rangedAttackPower: 0.1,
+        hit: 1.5, crit: 1.1, intellect: 0.5, mana5: 0.2, dps: 4.2,
+      }),
+      talent: "Predator's Edge",
+    },
   ],
   Rogue: [
     style('damage', 'Damage', 'Daño', ['Assassination', 'Combat', 'Subtlety'], AGILITY),
@@ -129,27 +141,42 @@ export const chosenPlaystyle = (
 ): Playstyle | undefined =>
   goal === 'pvp' ? undefined : playstylesFor(character.class).find(({ id }) => id === picked);
 
-export function likelyPlaystyle(
-  character: Pick<Character, 'class' | 'specialization'>,
-): Playstyle | undefined {
-  const styles = playstylesFor(character.class);
-  const [lead] = [...(character.specialization?.branches ?? [])]
-    .filter(({ spentPoints }) => spentPoints > 0)
-    .sort((a, b) => b.spentPoints - a.spentPoints);
-  return styles.find(({ branches }) => lead && branches.includes(lead.name)) ?? styles[0];
+type Build = Pick<Character, 'class' | 'specialization'>;
+
+function styleOfBranch({ class: characterClass, specialization }: Build, branch?: string) {
+  const styles = playstylesFor(characterClass);
+  const suited = styles.filter(({ branches }) => branch && branches.includes(branch));
+  const learned = new Set(
+    specialization?.branches.flatMap(({ talents }) => talents.map(({ name }) => name)),
+  );
+  return (
+    suited.find(({ talent }) => talent && learned.has(talent)) ??
+    suited.find(({ talent }) => !talent) ??
+    styles[0]
+  );
 }
 
+function leadingBranches({ class: characterClass, specialization }: Build): string[] {
+  const branches = specialization?.branches ?? [];
+  const most = Math.max(0, ...branches.map(({ spentPoints }) => spentPoints));
+  return most > 0
+    ? branches.filter(({ spentPoints }) => spentPoints === most).map(({ name }) => name)
+    : playstylesFor(characterClass).flatMap((style) => style.branches);
+}
+
+export const likelyPlaystyle = (character: Build): Playstyle | undefined =>
+  styleOfBranch(character, leadingBranches(character)[0]);
+
 export function plannedPlaystyle(
-  character: Pick<Character, 'class' | 'specialization'>,
+  character: Build,
   picked?: string | null,
 ): Playstyle | undefined {
-  const styles = playstylesFor(character.class);
-  const chosen = styles.find(({ id }) => id === picked);
-  if (chosen || styles.length === 1) return chosen ?? styles[0];
-  const [lead = 0, second = 0] = (character.specialization?.branches ?? [])
-    .map(({ spentPoints }) => spentPoints)
-    .sort((a, b) => b - a);
-  return lead > second ? likelyPlaystyle(character) : undefined;
+  const chosen = playstylesFor(character.class).find(({ id }) => id === picked);
+  if (chosen) return chosen;
+  const [style, ...others] = new Set(
+    leadingBranches(character).map((branch) => styleOfBranch(character, branch)),
+  );
+  return others.length ? undefined : style;
 }
 
 export function worth(stats: ItemStats, { value, weaponSlot }: Playstyle, slot: string): number {

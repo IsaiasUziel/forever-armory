@@ -524,7 +524,7 @@ export const en = {
     advice: {
       equip: 'Equip it, it beats what you wear', covered: 'You collected something similar or better',
     },
-    note: 'This is WoW Forever loot, taken from the wowsims and WCLBox community references. Forever drop chances are not known yet. Each suggestion adds up the stats your playstyle values, with approximate weights. Hit past the cap against raid bosses (8% for attacks, 17% for spells) and Defense past the point where they cannot crit you count for less or nothing. It leaves out special effects, enchantments and set bonuses.',
+    note: 'This is WoW Forever loot, taken from the wowsims and WCLBox community references. Forever drop chances are not known yet. Each suggestion adds up the stats your playstyle values, with approximate weights. Hit past the cap against raid bosses (8% for attacks, 17% for spells) and Defense past the point where they cannot crit you count for less or nothing. An off-hand weapon counts for 30% of its damage. It leaves out special effects, enchantments and set bonuses.',
   },
   quests: {
     title: 'Quest log',

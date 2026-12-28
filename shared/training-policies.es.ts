@@ -283,6 +283,10 @@ export const POLICY_ES: Record<string, string> = {
     'Aturde al objetivo mientras haces tu daño más fuerte.',
   'Ranged attack power. Your default aspect.':
     'Poder de ataque a distancia. Tu aspecto por defecto.',
+  'Ranged attack power. Use it while you shoot.':
+    'Poder de ataque a distancia. Úsalo mientras disparas.',
+  'Marks your target. With Expose Prey, your attacks on it can let you use Mongoose Bite.':
+    'Marca a tu objetivo. Con Expose Prey, tus ataques contra él pueden permitirte usar Mongoose Bite.',
   'Raises ranged damage against the target.':
     'Aumenta el daño a distancia contra el objetivo.',
   'Steady damage over time.':

@@ -176,6 +176,49 @@ test('one-handers go to the weaker hand of classes that use two weapons', () => 
   assert.equal(mage.slot, 'MAIN_HAND');
 });
 
+test('a one-hander stronger than both goes to the main hand', () => {
+  const equipment = [weapon('MAIN_HAND', 20), weapon('OFF_HAND', 5)];
+  const sword = piece({ slot: 'One-Hand', type: 'One-Handed Swords', stats: { dps: 30 } });
+  for (const [characterClass, id] of [['Rogue', 'damage'], ['Hunter', 'melee']]) {
+    const rated = review(sword, hero({ class: characterClass, equipment }), id);
+    assert.deepEqual([rated.slot, rated.verdict], ['MAIN_HAND', 'better'], characterClass);
+  }
+});
+
+test('the damage of the off hand counts for less than that of the main hand', () => {
+  const equipment = [weapon('MAIN_HAND', 40), weapon('OFF_HAND', 40)];
+  const axe = (dps: number) => piece({ slot: 'Two-Hand', type: 'Two-Handed Axes', stats: { dps, stamina: 1 } });
+  for (const [characterClass, id] of [['Warrior', 'damage'], ['Hunter', 'melee']]) {
+    const fighter = hero({ class: characterClass, equipment });
+    assert.equal(review(axe(60), fighter, id).verdict, 'better', characterClass);
+    assert.equal(review(axe(45), fighter, id).verdict, 'worse', characterClass);
+  }
+});
+
+test('a hunter compares melee weapons or bows depending on the playstyle', () => {
+  const hunter = hero({ class: 'Hunter', equipment: [weapon('MAIN_HAND', 20, true), weapon('RANGED', 20)] });
+  const axe = piece({ slot: 'Two-Hand', type: 'Two-Handed Axes', stats: { dps: 30 } });
+  const bow = piece({ slot: 'Ranged', type: 'Bow', stats: { dps: 30 } });
+  const verdicts = (id: string) => [axe, bow].map((item) => review(item, hunter, id).verdict === 'better');
+  assert.deepEqual(verdicts('melee'), [true, false]);
+  assert.deepEqual(verdicts('ranged'), [false, true]);
+});
+
+test('a Survival hunter fights in melee once the talents say so', () => {
+  const planned = (branch: string, ...talents: string[]) => {
+    const branches = [
+      { name: branch, spentPoints: 20, talents: talents.map((name) => ({ name })) },
+    ];
+    const hunter = { class: 'Hunter', specialization: { branches } } as unknown as Character;
+    assert.equal(likelyPlaystyle(hunter)?.id, plannedPlaystyle(hunter)?.id);
+    return plannedPlaystyle(hunter)?.id;
+  };
+  assert.equal(planned('Survival', "Predator's Edge"), 'melee');
+  assert.equal(planned('Survival', 'Deterrence'), 'ranged');
+  assert.equal(planned('Marksmanship'), 'ranged');
+  assert.equal(plannedPlaystyle({ class: 'Hunter', specialization: null })?.id, 'ranged');
+});
+
 test('rings are compared with the weaker of the two', () => {
   const equipment = [worn('FINGER_1', ['+9 Intellect']), worn('FINGER_2', ['+1 Intellect'])];
   const rated = review(
@@ -409,13 +452,16 @@ test('dungeons in the land of the other faction are known', () => {
 
 test('the plan uses the chosen playstyle, or a clear talent lead', () => {
   const build = (...points: number[]) =>
-    ({ branches: ['Holy', 'Protection'].map((name, i) => ({ name, spentPoints: points[i] })) }) as unknown as Character['specialization'];
+    ({ branches: ['Holy', 'Protection'].map((name, i) => ({ name, spentPoints: points[i], talents: [] })) }) as unknown as Character['specialization'];
   const planned = (specialization: Character['specialization'], picked?: string) =>
     plannedPlaystyle({ class: 'Paladin', specialization }, picked)?.id;
   assert.equal(planned(build(1, 9)), 'tank');
   assert.equal(planned(build(1, 9), 'shockadin'), 'shockadin');
   assert.equal(planned(build(1, 9), 'elemental'), 'tank');
   assert.equal(planned(build(5, 5)), undefined);
+  const tied = ['Arms', 'Fury'].map((name) => ({ name, spentPoints: 5, talents: [] }));
+  const warrior = { class: 'Warrior', specialization: { branches: tied } } as unknown as Character;
+  assert.equal(plannedPlaystyle(warrior)?.id, 'damage');
   assert.equal(planned(null), undefined);
   assert.equal(plannedPlaystyle({ class: 'Rogue', specialization: null })?.id, 'damage');
 });
@@ -444,7 +490,9 @@ test('Enhancement and Retribution gain from intellect and spell damage', () => {
 });
 
 test('the playstyle starts from the leading talent branch', () => {
-  const branches = [{ name: 'Holy', spentPoints: 2 }, { name: 'Retribution', spentPoints: 9 }];
+  const branches = [
+    { name: 'Holy', spentPoints: 2, talents: [] }, { name: 'Retribution', spentPoints: 9, talents: [] },
+  ];
   const specialization = { branches } as unknown as Character['specialization'];
   assert.equal(likelyPlaystyle({ class: 'Paladin', specialization })?.id, 'retribution');
   assert.equal(likelyPlaystyle({ class: 'Paladin', specialization: null })?.id, 'holy');

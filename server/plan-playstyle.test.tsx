@@ -42,8 +42,8 @@ test('the plan form offers every playstyle and starts from the talents', () => {
 
 test('the plan form asks for no playstyle when it would change nothing', () => {
   assert.equal(selected(form(paladin, 'tank', 'pvp')), undefined);
-  const hunter = { ...paladin, class: 'Hunter', specialization: null };
-  assert.equal(selected(form(hunter, null)), undefined);
+  const rogue = { ...paladin, class: 'Rogue', specialization: null };
+  assert.equal(selected(form(rogue, null)), undefined);
 });
 
 test('going back to the talents forgets the choice of that character only', () => {

@@ -133,6 +133,7 @@ const CLASS_WEAPONS: Record<string, string[]> = {
 const DUAL_WIELD = new Set(['Warrior', 'Hunter', 'Rogue']);
 const WEARABLE_BY_ALL = new Set(['Miscellaneous', 'Cloth']);
 
+const OFF_HAND_DAMAGE = 0.3;
 const CLEARLY_BETTER = 1.1;
 const LEAST_GAIN = 1;
 
@@ -169,6 +170,10 @@ function changesBetween(next: ItemStats, current: ItemStats): StatChange[] {
     .filter(({ value }) => value !== 0);
 }
 
+const inHand = (stats: ItemStats, slot: string): ItemStats =>
+  slot === 'OFF_HAND' && stats.dps ? { ...stats, dps: stats.dps * OFF_HAND_DAMAGE } : stats;
+const wornInHand = (item: EquipmentItem) => inHand(wornStats(item), item.slot);
+
 export type Rating = Omit<RatedDrop, 'collected' | 'advice'>;
 
 const readers = new WeakMap<Character, Map<string, CapReader>>();
@@ -202,8 +207,6 @@ export function rate(
   const caps = capsOf(character, style);
   const counted = (pieces: ItemStats[], replaced: EquipmentItem[]) =>
     caps(total(pieces), new Set(replaced.map((item) => item.slot)));
-  const wornValue = (entry: string) =>
-    worth(counted(wornIn(entry).map(wornStats), wornIn(entry)).stats, style, entry);
   const offHand = worn.get('OFF_HAND');
   const fitsOffHand =
     piece.slot === 'One-Hand' &&
@@ -211,16 +214,19 @@ export function rate(
     mainHand !== undefined &&
     !usesTwoHands &&
     (!offHand || offHand.details?.dps !== undefined);
-  const [slot] = [...SLOTS[piece.slot], ...(fitsOffHand ? ['OFF_HAND'] : [])].sort(
-    (a, b) => wornValue(a) - wornValue(b),
-  );
-  const replaces = wornIn(slot);
-  const current = replaces.map(wornStats);
-  const offered = counted([piece.stats], replaces);
-  const given = counted(current, replaces);
-  const next = worth(offered.stats, style, slot);
-  const before = worth(given.stats, style, slot);
-  const gain = next - before;
+  const compareIn = (slot: string) => {
+    const replaces = wornIn(slot);
+    const offered = counted([inHand(piece.stats, slot)], replaces);
+    const given = counted(replaces.map(wornInHand), replaces);
+    const next = worth(offered.stats, style, slot);
+    const before = worth(given.stats, style, slot);
+    return { slot, replaces, offered, given, next, before, gain: next - before };
+  };
+  const { slot, replaces, offered, given, next, before, gain } = [
+    ...SLOTS[piece.slot], ...(fitsOffHand ? ['OFF_HAND'] : []),
+  ]
+    .map(compareIn)
+    .reduce((best, option) => (option.gain > best.gain ? option : best));
   const improvesRole =
     coreWorth(offered.stats, style, slot) > coreWorth(given.stats, style, slot);
   const needsOneHander = OFF_HAND_ONLY.has(piece.slot) && usesTwoHands;
@@ -249,7 +255,7 @@ export function rate(
     verdict: verdict(),
     gain,
     replaces,
-    changes: changesBetween(piece.stats, total(current)),
+    changes: changesBetween(piece.stats, total(replaces.map(wornStats))),
     capped: offered.capped,
     fromLevel: piece.requiredLevel > character.level ? piece.requiredLevel : null,
   };
