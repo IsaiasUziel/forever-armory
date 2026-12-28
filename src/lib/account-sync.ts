@@ -1,0 +1,179 @@
+import {
+  isReadable,
+  parseCharacter,
+  parseSaveId,
+  readSaves,
+  saveId,
+  writeSave,
+  type LocalSaves,
+  type Save,
+} from './saves';
+import { read, write } from './storage';
+
+const SYNC_KEY = 'forever-armory.sync.v1';
+
+interface SyncRecord {
+  account: string;
+  base: Record<string, string>;
+  sent: Record<string, string>;
+}
+
+const isTextRecord = (value: unknown): value is Record<string, string> =>
+  !!value &&
+  typeof value === 'object' &&
+  Object.values(value).every((entry) => typeof entry === 'string');
+
+function readRecord(account: string): SyncRecord {
+  const parsed = read(SYNC_KEY) as Partial<SyncRecord> | null;
+  return parsed?.account === account && isTextRecord(parsed.base) && isTextRecord(parsed.sent)
+    ? { account, base: parsed.base, sent: parsed.sent }
+    : { account, base: {}, sent: {} };
+}
+
+export interface PlanQuestion {
+  id: string;
+  local: string;
+  remote: string;
+}
+
+type PushStep = { type: 'push'; id: string; expected: string | null; value: string | null };
+
+export type SyncStep =
+  | { type: 'settle'; id: string; value: string | null }
+  | { type: 'pull'; id: string; value: string | null }
+  | PushStep
+  | ({ type: 'ask' } & PlanQuestion);
+
+const levelOf = (value: string) => parseCharacter(value)?.level ?? 0;
+
+export function syncSteps(
+  { base, sent }: Pick<SyncRecord, 'base' | 'sent'>,
+  { values, unreadable }: LocalSaves,
+  remotes: ReadonlyMap<string, string>,
+): SyncStep[] {
+  const steps: SyncStep[] = [];
+  for (const id of new Set([...Object.keys(base), ...values.keys(), ...remotes.keys()])) {
+    const local = values.get(id) ?? null;
+    const remote = remotes.get(id) ?? null;
+    const shared = base[id] ?? null;
+    if (unreadable.has(id) || (remote !== null && !isReadable(id, remote))) continue;
+    if (local === remote) {
+      if (shared !== local) steps.push({ type: 'settle', id, value: local });
+    } else if (remote === shared || remote === sent[id])
+      steps.push({ type: 'push', id, expected: remote, value: local });
+    else if (local === shared || local === null)
+      steps.push({ type: 'pull', id, value: remote });
+    else if (remote === null)
+      steps.push({ type: 'push', id, expected: null, value: local });
+    else if (parseSaveId(id).kind === 'talentPlan')
+      steps.push({ type: 'ask', id, local, remote });
+    else if (levelOf(local) > levelOf(remote))
+      steps.push({ type: 'push', id, expected: remote, value: local });
+    else steps.push({ type: 'pull', id, value: remote });
+  }
+  return steps;
+}
+
+export type PushResult = 'stored' | 'stale' | 'refused' | 'signed-out';
+
+export type SaveChange = Pick<Save, 'kind' | 'key'> & {
+  expected: string | null;
+  value: string | null;
+};
+
+export interface SyncState {
+  saving: boolean;
+  failed: boolean;
+  questions: PlanQuestion[];
+}
+
+export class AccountSync {
+  private remotes: Map<string, string> | null = null;
+  private pending = new Map<string, { expected: string | null; answered: boolean }>();
+  private answers = new Map<string, 'local' | 'remote'>();
+  private failed = new Set<string>();
+  private questions: PlanQuestion[] = [];
+  private stopped = false;
+
+  constructor(
+    private readonly account: string,
+    private readonly push: (change: SaveChange) => Promise<PushResult>,
+    private readonly onPulled: () => void,
+    private readonly onState: (state: SyncState) => void,
+  ) {}
+
+  receive(saves: Save[]) {
+    this.remotes = new Map(saves.map((save) => [saveId(save), save.value]));
+    for (const [id, { expected }] of this.pending)
+      if ((this.remotes.get(id) ?? null) !== expected) this.pending.delete(id);
+    this.run();
+  }
+
+  answer(id: string, keep: 'local' | 'remote') {
+    this.answers.set(id, keep);
+    this.run();
+  }
+
+  stop() {
+    this.stopped = true;
+  }
+
+  run() {
+    if (!this.remotes || this.stopped) return;
+    for (const [id, { answered }] of this.pending) if (answered) this.pending.delete(id);
+    const record = readRecord(this.account);
+    const before = JSON.stringify(record);
+    const steps = syncSteps(record, readSaves(), this.remotes).map((step) => this.decide(step));
+    this.questions = steps.filter((step) => step.type === 'ask');
+    let pulled = false;
+    for (const step of steps) {
+      if (step.type !== 'pull' && step.type !== 'settle') continue;
+      if (step.type === 'pull' && !writeSave(step.id, step.value)) continue;
+      pulled ||= step.type === 'pull';
+      delete record.sent[step.id];
+      if (step.value === null) delete record.base[step.id];
+      else record.base[step.id] = step.value;
+    }
+    const pushes = steps.filter((step) => step.type === 'push');
+    const waiting = new Set(pushes.map(({ id }) => id));
+    for (const id of this.failed) if (!waiting.has(id)) this.failed.delete(id);
+    const ready = pushes.filter(({ id }) => !this.pending.has(id));
+    for (const { id, value } of ready)
+      if (value === null) delete record.sent[id];
+      else record.sent[id] = value;
+    if (JSON.stringify(record) !== before) write(SYNC_KEY, record);
+    for (const step of ready) void this.send(step);
+    this.report();
+    if (pulled) this.onPulled();
+  }
+
+  private decide(step: SyncStep): SyncStep {
+    if (step.type !== 'ask') return step;
+    const keep = this.answers.get(step.id);
+    if (!keep) return step;
+    this.answers.delete(step.id);
+    return keep === 'local'
+      ? { type: 'push', id: step.id, expected: step.remote, value: step.local }
+      : { type: 'pull', id: step.id, value: step.remote };
+  }
+
+  private async send({ id, expected, value }: PushStep) {
+    const request = { expected, answered: false };
+    this.pending.set(id, request);
+    const result = await this.push({ ...parseSaveId(id), expected, value }).catch(
+      () => 'refused' as const,
+    );
+    request.answered = true;
+    if (result === 'refused') this.failed.add(id);
+    this.report();
+  }
+
+  private report() {
+    if (this.stopped) return;
+    this.onState({
+      saving: [...this.pending.values()].some(({ answered }) => !answered),
+      failed: this.failed.size > 0,
+      questions: this.questions,
+    });
+  }
+}

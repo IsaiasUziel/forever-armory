@@ -18,12 +18,22 @@ export function read(key: string): unknown {
   }
 }
 
+const writeListeners = new Set<() => void>();
+
+export function onStorageWrite(listener: () => void) {
+  writeListeners.add(listener);
+  return () => {
+    writeListeners.delete(listener);
+  };
+}
+
 export function write(key: string, value: unknown) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
     return;
   }
+  for (const listener of writeListeners) listener();
 }
 
 export const characterKey = (character: Pick<Character, 'region' | 'slug'>) =>
@@ -85,20 +95,23 @@ export const ownCharacter = (character: Character): OwnCharacter => ({
   avatar: character.media.avatar,
 });
 
+export function isOwnCharacter(value: unknown): value is OwnCharacter {
+  if (!value || typeof value !== 'object') return false;
+  const entry = value as Record<string, unknown>;
+  return (
+    REGIONS.includes(entry.region as Region) &&
+    ['slug', 'name', 'surname', 'characterClass'].every(
+      (field) => typeof entry[field] === 'string',
+    ) &&
+    typeof entry.level === 'number' &&
+    ['string', 'undefined'].includes(typeof entry.avatar)
+  );
+}
+
 export function readOwnCharacters(): OwnCharacter[] {
   const parsed = read(OWN_KEY);
   if (!Array.isArray(parsed)) return [];
-  return parsed.filter(
-    (entry): entry is OwnCharacter =>
-      !!entry &&
-      typeof entry === 'object' &&
-      REGIONS.includes(entry.region) &&
-      ['slug', 'name', 'surname', 'characterClass'].every(
-        (field) => typeof entry[field] === 'string',
-      ) &&
-      typeof entry.level === 'number' &&
-      ['string', 'undefined'].includes(typeof entry.avatar),
-  );
+  return parsed.filter(isOwnCharacter);
 }
 
 export const writeOwnCharacters = (characters: OwnCharacter[]) =>
@@ -305,7 +318,7 @@ const isTalentPoints = (value: unknown): value is TalentPoints =>
     (counts) => isRecord(counts) && Object.values(counts).every(isCount),
   );
 
-const isTalentPlan = (value: unknown): value is TalentPlan =>
+export const isTalentPlan = (value: unknown): value is TalentPlan =>
   isRecord(value) &&
   (value.start === 'current' || value.start === 'empty') &&
   isTalentPoints(value.base) &&
@@ -315,7 +328,7 @@ const isTalentPlan = (value: unknown): value is TalentPlan =>
   value.order.length <= MAX_POINTS &&
   value.order.every(isCount);
 
-function readTalentPlans(): Record<string, unknown> {
+export function readTalentPlans(): Record<string, unknown> {
   const parsed = read(TALENT_PLANS_KEY);
   return isRecord(parsed) ? parsed : {};
 }
@@ -327,16 +340,15 @@ export function readTalentPlan(
   return isTalentPlan(saved) ? saved : null;
 }
 
-export function writeTalentPlan(
+export function writeTalentPlanAt(key: string, plan: TalentPlan | null) {
+  const { [key]: _previous, ...others } = readTalentPlans();
+  write(TALENT_PLANS_KEY, plan?.order.length ? { ...others, [key]: plan } : others);
+}
+
+export const writeTalentPlan = (
   character: Pick<Character, 'region' | 'slug'>,
   plan: TalentPlan | null,
-) {
-  const { [characterKey(character)]: _previous, ...others } = readTalentPlans();
-  write(
-    TALENT_PLANS_KEY,
-    plan?.order.length ? { ...others, [characterKey(character)]: plan } : others,
-  );
-}
+) => writeTalentPlanAt(characterKey(character), plan);
 
 /* Language */
 

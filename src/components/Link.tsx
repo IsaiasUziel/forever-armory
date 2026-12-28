@@ -3,7 +3,8 @@ import type { AnchorHTMLAttributes } from 'react';
 export const NAVIGATE_EVENT = 'forever:navigate';
 
 export function navigate(path: string, replace = false) {
-  if (path !== window.location.pathname + window.location.hash)
+  const { pathname, search, hash } = window.location;
+  if (path !== pathname + search + hash)
     window.history[replace ? 'replaceState' : 'pushState'](null, '', path);
   window.dispatchEvent(new Event(NAVIGATE_EVENT));
 }

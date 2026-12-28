@@ -25,6 +25,7 @@ import {
   type Tab,
 } from '../shared/character-path';
 import type { AppStatus, Character, Language, TopSearch } from '../shared/types';
+import { Account } from './components/Account';
 import { CharacterTab } from './components/CharacterTab';
 import { DungeonsTab } from './components/DungeonsTab';
 import { GuideTab } from './components/GuideTab';
@@ -237,6 +238,7 @@ export default function App() {
   const started = useRef(false);
   const tabBar = useRef<HTMLElement>(null);
   const shown = useRef<Character | null>(null);
+  const [notices, setNotices] = useState<HTMLElement | null>(null);
   shown.current = character;
 
   function changeOwn(change: (previous: OwnCharacter[]) => OwnCharacter[]) {
@@ -300,8 +302,8 @@ export default function App() {
       const openTab = keepTab
         ? parseCharacterPath(window.location.pathname)?.tab
         : undefined;
-      const hash = replace ? window.location.hash : '';
-      navigate(characterPath(data, openTab ?? nextTab) + hash, replace);
+      const rest = replace ? window.location.search + window.location.hash : '';
+      navigate(characterPath(data, openTab ?? nextTab) + rest, replace);
     } catch (error) {
       if (searchAbort.current === controller && !controller.signal.aborted)
         setSearchError(error);
@@ -368,6 +370,11 @@ export default function App() {
     if (!character) return;
     setTalentPlan(next);
     writeTalentPlan(character, next);
+  }
+
+  function showPulledSaves() {
+    setOwn(readOwnCharacters());
+    if (shown.current) setTalentPlan(readTalentPlan(shown.current));
   }
 
   function toggleOwn(current: Character) {
@@ -451,8 +458,10 @@ export default function App() {
           </span>
         </a>
         <LanguageSwitch />
+        <Account notices={notices} onPulled={showPulledSaves} />
       </header>
       <main id="main">
+        <div ref={setNotices} />
         {!character && searching && openedFromLink() ? (
           <Loading />
         ) : !character ? (
@@ -655,7 +664,7 @@ export default function App() {
           )}
         </footer>
       </main>
-      <Analytics />
+      <Analytics beforeSend={(event) => ({ ...event, url: event.url.split('?')[0] })} />
     </div>
   );
 }

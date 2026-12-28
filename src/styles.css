@@ -439,6 +439,59 @@ details[open] > summary > svg:last-child {
   background: #3c3929;
   color: #f0d7a8;
 }
+.account-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+}
+.account-button:hover {
+  border-color: var(--gold-line);
+  color: var(--gold);
+}
+.account-button.is-signed-in {
+  border-color: var(--gold-line);
+  color: #f0d7a8;
+}
+.account-dialog p,
+.account-dialog .notice {
+  margin-top: 12px;
+}
+.account-dialog p:empty {
+  display: none;
+}
+.account-dialog .notice p {
+  margin-top: 0;
+}
+.account-dialog > .button.primary {
+  margin-top: 18px;
+}
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 14px;
+}
+.plan-question {
+  margin-bottom: 18px;
+}
+.plan-question dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin-top: 10px;
+}
+.plan-question dt {
+  font-weight: 600;
+}
 main {
   max-width: 1428px;
   margin: 0 auto;
@@ -3193,6 +3246,7 @@ footer {
 }
 @media (max-width: 640px) {
   .topbar {
+    gap: 8px;
     min-height: 60px;
     padding: 0 16px;
   }
@@ -3204,12 +3258,16 @@ footer {
   .repo-name {
     display: none;
   }
-  .repo-link {
+  .repo-link,
+  .account-button {
     justify-content: center;
     width: 44px;
     height: 44px;
     min-height: 0;
     padding: 0;
+  }
+  .account-button span {
+    display: none;
   }
   main {
     padding: 20px 16px 0;
@@ -3873,5 +3931,10 @@ footer {
   .loot-mark,
   .loot-open li {
     min-height: 44px;
+  }
+}
+@media (max-width: 359px) {
+  .repo-link {
+    display: none;
   }
 }
