@@ -39,8 +39,6 @@ export function write(key: string, value: unknown) {
 export const characterKey = (character: Pick<Character, 'region' | 'slug'>) =>
   `${character.region}|${character.slug}`;
 
-/* Recent lookups */
-
 export type RecentEntry = {
   region: Region;
   name: string;
@@ -117,8 +115,6 @@ export function readOwnCharacters(): OwnCharacter[] {
 export const writeOwnCharacters = (characters: OwnCharacter[]) =>
   write(OWN_KEY, characters);
 
-/* Spell selections */
-
 const SPELLS_KEY = 'forever-armory.spells.v1';
 type StoredSelections = Record<string, SelectedSpell[]>;
 
@@ -159,15 +155,12 @@ function readSpellStore(): StoredSelections {
 
 export function readSelection(character: Character): SelectedSpell[] {
   const store = readSpellStore();
-  // Selections saved before regions were part of the key.
   return store[characterKey(character)] ?? store[character.slug] ?? [];
 }
 
 export function writeSelection(character: Character, spells: SelectedSpell[]) {
   write(SPELLS_KEY, { ...readSpellStore(), [characterKey(character)]: spells });
 }
-
-/* Saved plans */
 
 export interface SavedPlan {
   guide: Guide;
@@ -183,7 +176,7 @@ export interface SavedPlan {
 const PLANS_KEY = 'forever-armory.plans.v1';
 const PLANS_LIMIT = 8;
 
-function isSavedPlan(value: unknown): value is SavedPlan {
+export function isSavedPlan(value: unknown): value is SavedPlan {
   if (!value || typeof value !== 'object') return false;
   const plan = value as Partial<SavedPlan>;
   return (
@@ -206,7 +199,7 @@ function isSavedPlan(value: unknown): value is SavedPlan {
   );
 }
 
-function readPlans(): Record<string, SavedPlan> {
+export function readPlans(): Record<string, SavedPlan> {
   const parsed = read(PLANS_KEY);
   if (!parsed || typeof parsed !== 'object') return {};
   return Object.fromEntries(
@@ -236,7 +229,10 @@ export function writePlan(
   );
 }
 
-/* Plan quota, as last reported by the server */
+export function writePlanAt(key: string, plan: SavedPlan | null) {
+  const { [key]: _previous, ...others } = readPlans();
+  write(PLANS_KEY, plan ? { ...others, [key]: plan } : others);
+}
 
 export interface Quota {
   remaining: number;
@@ -282,26 +278,31 @@ export const writePlaystyle = (
 
 const COLLECTED_KEY = 'forever-armory.collected.v1';
 
-function readCollectedStore(): Record<string, unknown> {
+const isItemId = (value: unknown): value is number => Number.isInteger(value) && Number(value) > 0;
+
+export function readAllCollected(): Record<string, number[]> {
   const parsed = read(COLLECTED_KEY);
-  return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
+  if (!parsed || typeof parsed !== 'object') return {};
+  return Object.fromEntries(
+    Object.entries(parsed).flatMap(([key, items]) =>
+      Array.isArray(items) ? [[key, items.filter(isItemId)]] : [],
+    ),
+  );
 }
 
-export function readCollected(character: Pick<Character, 'region' | 'slug'>): number[] {
-  const saved = readCollectedStore()[characterKey(character)];
-  return Array.isArray(saved)
-    ? saved.filter((item): item is number => Number.isInteger(item) && item > 0)
-    : [];
+export const readCollected = (character: Pick<Character, 'region' | 'slug'>): number[] =>
+  readAllCollected()[characterKey(character)] ?? [];
+
+export function writeCollectedAt(key: string, items: Iterable<number>) {
+  const { [key]: _previous, ...others } = readAllCollected();
+  const sorted = [...items].sort((a, b) => a - b);
+  write(COLLECTED_KEY, sorted.length ? { ...others, [key]: sorted } : others);
 }
 
 export const writeCollected = (
   character: Pick<Character, 'region' | 'slug'>,
   items: Iterable<number>,
-) =>
-  write(COLLECTED_KEY, {
-    ...readCollectedStore(),
-    [characterKey(character)]: [...items].sort((a, b) => a - b),
-  });
+) => writeCollectedAt(characterKey(character), items);
 
 const TALENT_PLANS_KEY = 'forever-armory.talent-plans.v1';
 
@@ -349,8 +350,6 @@ export const writeTalentPlan = (
   character: Pick<Character, 'region' | 'slug'>,
   plan: TalentPlan | null,
 ) => writeTalentPlanAt(characterKey(character), plan);
-
-/* Language */
 
 const LANGUAGE_KEY = 'forever-armory.language.v1';
 

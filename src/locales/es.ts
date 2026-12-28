@@ -43,7 +43,7 @@ export const es: Messages = {
       'mac-safari': 'En el menú de Safari, abre Archivo y añádela al Dock.',
     },
     separate:
-      'La app instalada guarda sus datos aparte. Entra allí en tu cuenta para tener tus personajes y planes de talentos, o búscalos de nuevo.',
+      'La app instalada guarda sus datos aparte. Entra allí en tu cuenta para tener tus personajes y planes, o búscalos de nuevo.',
   },
   lookup: {
     label: 'Buscar personaje',
@@ -70,16 +70,18 @@ export const es: Messages = {
     signIn: 'Entrar',
     close: 'Cerrar',
     intro:
-      'Entra para tener los mismos personajes y planes de talentos en todos tus dispositivos. Sin cuenta, todo funciona como hasta ahora.',
+      'Entra para tener los mismos personajes, planes y botín recogido en todos tus dispositivos. Sin cuenta, todo funciona como hasta ahora.',
     discord: 'Entrar con Discord',
     privacy:
-      'Guardamos tu identificador y tu nombre de Discord, tus personajes guardados y tus planes de talentos. Discord también pide permiso para compartir tu correo, pero no lo guardamos.',
+      'Guardamos tu identificador y tu nombre de Discord, tus personajes guardados, tus planes de la guía y de talentos, y el botín que has recogido. Discord también pide permiso para compartir tu correo, pero no lo guardamos.',
     loading: 'Abriendo tu cuenta',
     signedIn: (name) => `Has entrado con Discord como ${name}.`,
     characters: (count) => (count === 1 ? '1 personaje guardado' : `${count} personajes guardados`),
     plans: (count) => (count === 1 ? '1 plan de talentos' : `${count} planes de talentos`),
-    stored: (characters, plans) => `En tu cuenta: ${characters} y ${plans}.`,
-    rest: 'Los planes de la guía, el botín recogido, el estilo de juego y los hechizos siguen por ahora en cada dispositivo.',
+    guides: (count) => (count === 1 ? '1 plan de la guía' : `${count} planes de la guía`),
+    collected: (count) => (count === 1 ? '1 pieza recogida' : `${count} piezas recogidas`),
+    storedTitle: 'En tu cuenta:',
+    rest: 'El estilo de juego, los hechizos y el idioma siguen por ahora en cada dispositivo.',
     saving: 'Guardando tus cambios',
     failed: 'Algunos cambios no se pudieron guardar en tu cuenta. Siguen en este dispositivo.',
     signOut: 'Cerrar sesión',

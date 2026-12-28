@@ -41,7 +41,6 @@ import { nextUpgrade } from '../../shared/loot-outlook';
 import { likelyPlaystyle, playstylesFor, type Playstyle } from '../../shared/playstyles';
 import type { Character, EquipmentItem } from '../../shared/types';
 import { useI18n } from '../i18n';
-import { readCollected, writeCollected } from '../lib/storage';
 import { useDungeonData } from '../lib/use-dungeon-data';
 import { DungeonSheet } from './DungeonSheet';
 import { ItemDialog } from './ItemDialog';
@@ -436,11 +435,15 @@ function EmptySlotSources({
 export function DungeonsTab({
   character,
   active,
+  collected,
+  onCollected,
   playstyle,
   onPlaystyle,
 }: {
   character: Character;
   active: boolean;
+  collected: ReadonlySet<number>;
+  onCollected: (items: ReadonlySet<number>) => void;
   playstyle: string | null;
   onPlaystyle: (playstyle: string) => void;
 }) {
@@ -449,9 +452,6 @@ export function DungeonsTab({
   const catalog = data?.loot;
   const heading = useRef<HTMLHeadingElement>(null);
   const styles = playstylesFor(character.class);
-  const [collected, setCollected] = useState<ReadonlySet<number>>(
-    () => new Set(readCollected(character)),
-  );
   const [opened, setOpened] = useState<EquipmentItem | null>(null);
   const [picked, setPicked] = usePickedDungeon();
   const style = styles.find(({ id }) => id === playstyle) ?? likelyPlaystyle(character);
@@ -506,8 +506,7 @@ export function DungeonsTab({
     const marked = new Set(collected);
     if (isCollected) marked.add(item);
     else marked.delete(item);
-    writeCollected(character, marked);
-    setCollected(marked);
+    onCollected(marked);
     setPicked(dungeon.id);
   };
   const option = (entry: DungeonReview) => (

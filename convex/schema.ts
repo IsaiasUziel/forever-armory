@@ -15,7 +15,13 @@ export const goal = v.union(
   v.literal('pvp'),
 );
 
-export const saveKind = v.union(v.literal('character'), v.literal('talentPlan'));
+export const saveKind = v.union(
+  v.literal('character'),
+  v.literal('talentPlan'),
+  v.literal('collected'),
+  v.literal('guidePlan'),
+  v.literal('guideProgress'),
+);
 
 export const guideCounters = {
   delivered: v.number(),

@@ -3,13 +3,18 @@ import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { PlanQuestions } from '../src/components/PlanQuestions';
 import { AccountSync, type SaveChange, type SyncState } from '../src/lib/account-sync';
-import { isReadable, saveId, type Save } from '../src/lib/saves';
+import { isReadable, readSaves, saveId, type Save } from '../src/lib/saves';
 import {
+  readCollected,
   readOwnCharacters,
+  readPlan,
   readTalentPlan,
+  writeCollected,
   writeOwnCharacters,
+  writePlan,
   writeTalentPlan,
   type OwnCharacter,
+  type SavedPlan,
 } from '../src/lib/storage';
 import type { TalentPlan } from '../src/lib/talent-plan';
 
@@ -20,6 +25,16 @@ const hero = (slug: string, level = 25): OwnCharacter => ({
   region: 'us', slug, name: slug, surname: 'Tester', level, characterClass: 'Shaman',
 });
 const MINE = hero('mine-tester');
+const guidePlan = (savedAt: number, progress: Partial<SavedPlan> = {}): SavedPlan => ({
+  guide: {
+    summary: `Plan ${savedAt}`,
+    actions: Array.from({ length: 6 }, (_, index) => ({
+      title: `Step ${index}`, reason: 'Reason', nextStep: 'Next', priority: 'now', sourceIds: [],
+    })) as unknown as SavedPlan['guide']['actions'],
+    missingInformation: [], source: 'openrouter', generatedAt: '2026-12-28T00:00:00Z', sources: [],
+  },
+  goal: 'dungeons', language: 'en', level: 25, done: [], savedAt, ...progress,
+});
 
 class Account {
   saves = new Map<string, Save>();
@@ -94,6 +109,9 @@ class Device {
 
   plan = () => this.use(() => readTalentPlan(MINE)?.order ?? null);
   characters = () => this.use(() => readOwnCharacters().map(({ slug }) => slug));
+  collected = () => this.use(() => readCollected(MINE));
+  guide = () => this.use(() => readPlan(MINE));
+  saved = () => this.use(() => [...readSaves().values].sort());
   receive = () => this.use(() => this.sync.receive(this.account.snapshot()));
   deliver = () => this.requests.splice(0).forEach((request) => request());
 }
@@ -236,6 +254,81 @@ test('unreadable saves are left alone on both sides', async () => {
   assert.equal(isReadable('character:us|other', JSON.stringify(MINE)), false);
 });
 
+test('loot collected on two devices adds up, and a removal reaches both', async () => {
+  const account = new Account();
+  const phone = new Device(account), mac = new Device(account);
+  phone.change(() => writeCollected(MINE, [10, 20]));
+  mac.change(() => writeCollected(MINE, [30, 20]));
+  await settle(phone, mac);
+  assert.deepEqual([phone.collected(), mac.collected()], [[10, 20, 30], [10, 20, 30]]);
+  phone.change(() => writeCollected(MINE, [20, 30]));
+  mac.change(() => writeCollected(MINE, [10, 20, 30, 40]));
+  await settle(phone, mac);
+  assert.deepEqual([phone.collected(), mac.collected()], [[20, 30, 40], [20, 30, 40]]);
+  phone.change(() => writeCollected(MINE, []));
+  await settle(phone, mac);
+  assert.deepEqual(mac.collected(), []);
+  assert.equal(account.saves.size, 0);
+});
+
+test('unmarking the last drop keeps what another device just collected', async () => {
+  const account = new Account();
+  const phone = new Device(account), mac = new Device(account);
+  phone.change(() => writeCollected(MINE, [10]));
+  await settle(phone, mac);
+  phone.change(() => writeCollected(MINE, []));
+  mac.change(() => writeCollected(MINE, [10, 20]));
+  await settle(phone, mac);
+  assert.deepEqual([phone.collected(), mac.collected()], [[20], [20]]);
+});
+
+test('steps marked on two devices add up without sending the guide again', async () => {
+  const account = new Account();
+  const phone = new Device(account), mac = new Device(account);
+  phone.change(() => writePlan(MINE, guidePlan(1000)));
+  await settle(phone, mac);
+  assert.deepEqual(mac.guide()?.guide, guidePlan(1000).guide);
+  const sent: string[] = [];
+  const replace = account.replace.bind(account);
+  account.replace = (change) => {
+    sent.push(change.kind);
+    return replace(change);
+  };
+  phone.change(() => writePlan(MINE, guidePlan(1000, { done: [0], pinned: [3] })));
+  mac.change(() => writePlan(MINE, guidePlan(1000, { done: [1], dismissed: [3] })));
+  await settle(phone, mac);
+  for (const device of [phone, mac]) {
+    assert.deepEqual([...(device.guide()?.done ?? [])].sort(), [0, 1]);
+    assert.deepEqual([device.guide()?.pinned, device.guide()?.dismissed], [[], [3]]);
+  }
+  assert.ok(sent.every((kind) => kind === 'guideProgress'));
+});
+
+test('the newest guide plan wins and starts without the progress of the old one', async () => {
+  const account = new Account();
+  const phone = new Device(account), mac = new Device(account);
+  phone.change(() => writePlan(MINE, guidePlan(1000, { done: [0, 1] })));
+  await settle(phone, mac);
+  assert.deepEqual(mac.guide()?.done, [0, 1]);
+  phone.change(() => writePlan(MINE, guidePlan(1000, { done: [0, 1, 2] })));
+  mac.change(() => writePlan(MINE, guidePlan(2000)));
+  await settle(phone, mac);
+  for (const device of [phone, mac]) {
+    assert.equal(device.guide()?.savedAt, 2000);
+    assert.deepEqual(device.guide()?.done, []);
+  }
+  assert.deepEqual([...account.saves.keys()], ['guidePlan:us|mine-tester']);
+  const tablet = new Device(account);
+  tablet.change(() => writePlan(MINE, guidePlan(1500, { done: [4] })));
+  await settle(tablet, phone, mac);
+  assert.equal(tablet.guide()?.savedAt, 2000);
+  assert.deepEqual(phone.guide()?.done, []);
+});
+
+test('an account from a newer version does not disturb this one', () => {
+  assert.equal(isReadable('somethingNew:us|mine-tester', '[]'), false);
+});
+
 test('devices always end up equal, whatever the order of the changes', async () => {
   let seed = 7;
   const random = (limit: number) => {
@@ -247,12 +340,20 @@ test('devices always end up equal, whatever the order of the changes', async () 
     const devices = [new Device(account), new Device(account), new Device(account)];
     for (let action = 0; action < 25; action += 1) {
       const device = devices[random(3)];
-      const kind = random(6);
+      const kind = random(9);
       if (kind === 0) device.change(() => writeTalentPlan(MINE, null));
       else if (kind === 1) device.change(() => writeTalentPlan(MINE, plan(...Array(1 + random(5)).fill(random(3)))));
       else if (kind === 2) device.receive();
       else if (kind === 3) device.deliver();
       else if (kind === 4) device.reopen({ lost: random(2) === 0 });
+      else if (kind === 5) device.change(() => writeCollected(MINE, [1, 2, 3, 4].filter(() => random(2))));
+      else if (kind === 6) device.change(() => writePlan(MINE, guidePlan(run * 100 + action)));
+      else if (kind === 7)
+        device.change(() => {
+          const current = readPlan(MINE);
+          const marks = () => [0, 1, 2, 3].filter(() => random(3) === 0);
+          if (current) writePlan(MINE, { ...current, done: marks(), pinned: marks(), dismissed: marks() });
+        });
       else device.change(() => writeOwnCharacters(random(2) ? [hero('mine-tester', 20 + random(9))] : []));
       await Promise.resolve();
     }
@@ -263,8 +364,13 @@ test('devices always end up equal, whatever the order of the changes', async () 
     for (const device of devices)
       for (const { id } of device.state.questions) device.use(() => device.sync.answer(id, 'remote'));
     await settle(...devices);
-    const [first, ...others] = devices.map((device) => JSON.stringify([device.plan(), device.characters(), device.state]));
+    const [first, ...others] = devices.map((device) => JSON.stringify([device.saved(), device.state]));
     for (const other of others) assert.equal(other, first, `run ${run}`);
+    assert.deepEqual(
+      [...account.saves].map(([id, { value }]) => [id, value]).sort(),
+      devices[0].saved(),
+      `run ${run}`,
+    );
     assert.deepEqual(devices[0].state, { saving: false, failed: false, questions: [] });
   }
 });

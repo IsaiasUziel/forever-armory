@@ -45,6 +45,7 @@ import { publishTopSearches } from './lib/use-top-searches';
 import {
   characterKey,
   ownCharacter,
+  readCollected,
   readOwnCharacters,
   readPlan,
   readPlaystyle,
@@ -52,6 +53,7 @@ import {
   readTalentPlan,
   RECENT_LIMIT,
   recentKey,
+  writeCollected,
   writeOwnCharacters,
   writePlan,
   writePlaystyle,
@@ -223,6 +225,7 @@ export default function App() {
   const [character, setCharacter] = useState<Character | null>(null);
   const [plan, setPlan] = useState<SavedPlan | null>(null);
   const [playstyle, setPlaystyle] = useState<string | null>(null);
+  const [collected, setCollected] = useState<ReadonlySet<number>>(new Set());
   const [talentPlan, setTalentPlan] = useState<TalentPlan | null>(null);
   const [changes, setChanges] = useState<VisitChanges | null>(null);
   const [tab, setTab] = useState<Tab>('character');
@@ -273,6 +276,7 @@ export default function App() {
       setCharacter(data);
       setPlan(readPlan(data));
       setPlaystyle(readPlaystyle(data));
+      setCollected(new Set(readCollected(data)));
       setTalentPlan(readTalentPlan(data));
       countSearch(data);
       setSearchOpen(false);
@@ -366,6 +370,12 @@ export default function App() {
     writePlaystyle(character, chosen);
   }
 
+  function updateCollected(items: ReadonlySet<number>) {
+    if (!character) return;
+    setCollected(items);
+    writeCollected(character, items);
+  }
+
   function updateTalentPlan(next: TalentPlan | null) {
     if (!character) return;
     setTalentPlan(next);
@@ -374,7 +384,10 @@ export default function App() {
 
   function showPulledSaves() {
     setOwn(readOwnCharacters());
-    if (shown.current) setTalentPlan(readTalentPlan(shown.current));
+    if (!shown.current) return;
+    setPlan(readPlan(shown.current));
+    setCollected(new Set(readCollected(shown.current)));
+    setTalentPlan(readTalentPlan(shown.current));
   }
 
   function toggleOwn(current: Character) {
@@ -629,6 +642,8 @@ export default function App() {
                 key={characterKey(character)}
                 character={character}
                 active={tab === 'dungeons'}
+                collected={collected}
+                onCollected={updateCollected}
                 playstyle={playstyle}
                 onPlaystyle={updatePlaystyle}
               />

@@ -94,6 +94,24 @@ test('a save only replaces the version the device has seen', async () => {
   assert.deepEqual((await ana.query(api.saves.mine, {}))?.saves, []);
 });
 
+test('guide plans have their own list, only for their owner', async () => {
+  const { t, signIn } = backend();
+  const [ana, leo] = [await signIn('1', 'Ana'), await signIn('2', 'Leo')];
+  const guide = { kind: 'guidePlan', key: PLAN.key } as const;
+  const value = 'x'.repeat(30_000);
+  assert.equal(await ana.mutation(api.saves.replace, { ...guide, expected: null, value }), 'stored');
+  assert.deepEqual(await ana.query(api.saves.guidePlans, {}), [{ ...guide, value }]);
+  assert.deepEqual((await ana.query(api.saves.mine, {}))?.saves, []);
+  assert.deepEqual(await leo.query(api.saves.guidePlans, {}), []);
+  assert.equal(await t.query(api.saves.guidePlans, {}), null);
+  assert.equal(
+    await ana.mutation(api.saves.replace, { ...guide, expected: value, value: 'x'.repeat(60_001) }),
+    'refused',
+  );
+  await ana.mutation(api.users.deleteAccount, {});
+  assert.equal((await t.run((ctx) => ctx.db.query('saves').collect())).length, 0);
+});
+
 test('an account cannot store without limit', async () => {
   const { signIn } = backend();
   const ana = await signIn('1', 'Ana');

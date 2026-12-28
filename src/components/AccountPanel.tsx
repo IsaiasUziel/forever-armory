@@ -13,7 +13,7 @@ import { useI18n } from '../i18n';
 import type { Messages } from '../locales/en';
 import { AccountSync, type SyncState } from '../lib/account-sync';
 import { rememberSignedIn } from '../lib/account-session';
-import type { Save } from '../lib/saves';
+import { parseCollected, type Save } from '../lib/saves';
 import { onStorageWrite } from '../lib/storage';
 import { PlanQuestions } from './PlanQuestions';
 
@@ -38,11 +38,24 @@ function flowErrorText(t: Messages, { error }: OauthFlowError): string {
   return error === 'EXPIRED' ? t.account.expired : t.account.signInFailed;
 }
 
-function Session({ notices, onPulled, onSignedIn }: PanelProps) {
+function Opening() {
   const { t } = useI18n();
+  return (
+    <p className="muted" role="status">
+      <LoaderCircle className="spin" size={16} /> {t.account.loading}
+    </p>
+  );
+}
+
+function Session({ notices, onPulled, onSignedIn }: PanelProps) {
   const { isLoading, isAuthenticated } = useConvexAuth();
   const account = useQuery(api.saves.mine, isAuthenticated ? {} : 'skip');
+  const guidePlans = useQuery(api.saves.guidePlans, isAuthenticated ? {} : 'skip');
   const signedIn = isAuthenticated && account !== null;
+  const saves = useMemo(
+    () => (account && guidePlans ? [...account.saves, ...guidePlans] : null),
+    [account, guidePlans],
+  );
 
   useEffect(() => {
     if (isLoading) return;
@@ -51,17 +64,14 @@ function Session({ notices, onPulled, onSignedIn }: PanelProps) {
   }, [isLoading, signedIn, onSignedIn]);
 
   if (isLoading || (isAuthenticated && account === undefined))
-    return (
-      <p className="muted" role="status">
-        <LoaderCircle className="spin" size={16} /> {t.account.loading}
-      </p>
-    );
+    return <Opening />;
   if (!account) return <SignIn />;
+  if (!saves) return <Opening />;
   return (
     <SignedIn
       key={account.user.id}
       user={account.user}
-      saves={account.saves}
+      saves={saves}
       notices={notices}
       onPulled={onPulled}
     />
@@ -103,6 +113,13 @@ function SignIn() {
     </>
   );
 }
+
+const collectedCount = (saves: Save[]) =>
+  saves.reduce(
+    (total, { kind, value }) =>
+      total + (kind === 'collected' ? (parseCollected(value)?.length ?? 0) : 0),
+    0,
+  );
 
 const IDLE: SyncState = { saving: false, failed: false, questions: [] };
 
@@ -171,7 +188,13 @@ function SignedIn({
   return (
     <>
       <p>{text.signedIn(user.name)}</p>
-      <p>{text.stored(text.characters(count('character')), text.plans(count('talentPlan')))}</p>
+      <p>{text.storedTitle}</p>
+      <ul className="account-saves">
+        <li>{text.characters(count('character'))}</li>
+        <li>{text.guides(count('guidePlan'))}</li>
+        <li>{text.plans(count('talentPlan'))}</li>
+        <li>{text.collected(collectedCount(saves))}</li>
+      </ul>
       <p className="muted">{text.rest}</p>
       <p className="muted" role="status">
         {saving && text.saving}
