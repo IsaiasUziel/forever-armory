@@ -6,9 +6,9 @@ export interface Playstyle {
   name: Record<Language, string>;
   branches: string[];
   value: Partial<Record<StatKey, number>>;
-  weaponSlot: 'MAIN_HAND' | 'RANGED';
   usesShield?: boolean;
-  talent?: string;
+  rangedDps?: number;
+  fits?: (learned: ReadonlySet<string>) => boolean;
   trainsAs?: string[];
 }
 
@@ -35,13 +35,16 @@ const TANK: Values = {
 
 const style = (
   id: string, en: string, es: string, branches: string[], value: Values,
-  weaponSlot: Playstyle['weaponSlot'] = 'MAIN_HAND',
-): Playstyle => ({ id, name: { en, es }, branches, value, weaponSlot });
+): Playstyle => ({ id, name: { en, es }, branches, value });
 
 const shieldTank = (value: Values): Playstyle => ({
   ...style('tank', 'Tank', 'Tanque', ['Protection'], value),
   usesShield: true,
 });
+
+const swingsWeapons = (learned: ReadonlySet<string>) => learned.has("Predator's Edge");
+const staysInMelee = (learned: ReadonlySet<string>) =>
+  swingsWeapons(learned) && (learned.has('Summon Hawk') || learned.has('Counterattack'));
 
 const PLAYSTYLES: Record<string, Playstyle[]> = {
   Warrior: [
@@ -68,8 +71,9 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
       ...style('ranged', 'Ranged damage', 'Daño a distancia',
         ['Beast Mastery', 'Marksmanship', 'Survival'], {
           ...SURVIVAL, agility: 1, attackPower: 0.4, rangedAttackPower: 0.4, hit: 0.9,
-          rangedHit: 0.9, crit: 0.8, intellect: 0.4, spirit: 0.15, mana5: 0.6, dps: 5,
-        }, 'RANGED'),
+          rangedHit: 0.9, crit: 0.8, intellect: 0.4, spirit: 0.15, mana5: 0.6,
+        }),
+      rangedDps: 5,
       trainsAs: ['Marksmanship', 'Beast Mastery'],
     },
     {
@@ -77,7 +81,15 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
         ...SURVIVAL, agility: 1, strength: 0.4, attackPower: 0.35, rangedAttackPower: 0.1,
         hit: 1.5, crit: 1.1, intellect: 0.5, mana5: 0.2, dps: 4.2,
       }),
-      talent: "Predator's Edge",
+      fits: staysInMelee,
+    },
+    {
+      ...style('weaving', 'Ranged and melee', 'Distancia y cuerpo a cuerpo', ['Survival'], {
+        ...SURVIVAL, agility: 1, strength: 0.25, attackPower: 0.2, rangedAttackPower: 0.2,
+        hit: 1, rangedHit: 0.5, crit: 0.8, intellect: 0.4, mana5: 0.1, dps: 2.1,
+      }),
+      rangedDps: 1.7,
+      fits: swingsWeapons,
     },
   ],
   Rogue: [
@@ -147,11 +159,11 @@ function styleOfBranch({ class: characterClass, specialization }: Build, branch?
   const styles = playstylesFor(characterClass);
   const suited = styles.filter(({ branches }) => branch && branches.includes(branch));
   const learned = new Set(
-    specialization?.branches.flatMap(({ talents }) => talents.map(({ name }) => name)),
+    specialization?.branches.flatMap(({ talents }) => talents.map(({ name }) => name)) ?? [],
   );
   return (
-    suited.find(({ talent }) => talent && learned.has(talent)) ??
-    suited.find(({ talent }) => !talent) ??
+    suited.find(({ fits }) => fits?.(learned)) ??
+    suited.find(({ fits }) => !fits) ??
     styles[0]
   );
 }
@@ -179,11 +191,10 @@ export function plannedPlaystyle(
   return others.length ? undefined : style;
 }
 
-export function worth(stats: ItemStats, { value, weaponSlot }: Playstyle, slot: string): number {
-  const weaponCounts = (slot === 'RANGED') === (weaponSlot === 'RANGED');
+export function worth(stats: ItemStats, { value, rangedDps }: Playstyle, slot: string): number {
+  const weights: Values = slot === 'RANGED' ? { ...value, dps: rangedDps } : value;
   return Object.entries(stats).reduce(
-    (total, [key, points]) =>
-      key === 'dps' && !weaponCounts ? total : total + points * (value[key as StatKey] ?? 0),
+    (total, [key, points]) => total + points * (weights[key as StatKey] ?? 0),
     0,
   );
 }

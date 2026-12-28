@@ -287,6 +287,8 @@ export const POLICY_ES: Record<string, string> = {
     'Poder de ataque a distancia. Úsalo mientras disparas.',
   'Marks your target. With Expose Prey, your attacks on it can let you use Mongoose Bite.':
     'Marca a tu objetivo. Con Expose Prey, tus ataques contra él pueden permitirte usar Mongoose Bite.',
+  'Your strongest shot to open a fight.':
+    'Tu disparo más fuerte para empezar un combate.',
   'Raises ranged damage against the target.':
     'Aumenta el daño a distancia contra el objetivo.',
   'Steady damage over time.':

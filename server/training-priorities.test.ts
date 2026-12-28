@@ -171,9 +171,10 @@ test('a Survival hunter gets the spells of the playstyle the player chose', () =
   const core = (playstyle: string | null) => {
     const plan = trainingPrioritiesFor(hunter, 'dungeons', known, playstyle);
     const targets = coreTrainingTargets(plan);
-    return [plan.build, targets.has('hunter-raptor-strike'), targets.has('hunter-aimed-shot')];
+    return [plan.build, targets.has('hunter-raptor-strike'), targets.has('hunter-rapid-fire')];
   };
   assert.deepEqual(core('melee'), ['Survival', true, false]);
+  assert.deepEqual(core('weaving'), ['Survival', true, false]);
   assert.deepEqual(core('ranged'), ['Marksmanship', false, true]);
 });
 
