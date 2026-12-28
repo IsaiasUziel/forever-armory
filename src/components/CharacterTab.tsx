@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { characterPath } from '../../shared/character-path';
 import { emptySlotArt, treeArt } from '../../shared/game-art';
+import { plannedPlaystyle, playstylesFor } from '../../shared/playstyles';
 import type { Character, EquipmentItem } from '../../shared/types';
 import { gameText, useI18n } from '../i18n';
 import { planProgress } from '../lib/plan-progress';
@@ -211,12 +212,18 @@ function Stats({ character }: { character: Character }) {
 
 function SpecCard({
   character,
+  playstyle,
   talents,
 }: {
   character: Character;
+  playstyle: string | null;
   talents: NextTalents | null;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const style =
+    playstylesFor(character.class).length > 1
+      ? plannedPlaystyle(character, playstyle)
+      : undefined;
   const build = character.specialization;
   const branches = build?.branches ?? [];
   const lead = leadBranch(build);
@@ -235,6 +242,7 @@ function SpecCard({
         <div>
           <strong>{lead ? lead.name : t.character.noSpec}</strong>
           {lead && <span>{t.character.pointsSpent(lead.spentPoints)}</span>}
+          {style && <span className="spec-style">{t.character.playstyle(style.name[lang])}</span>}
         </div>
       </div>
       {(branches.filter((branch) => branch.spentPoints > 0).length > 1 ||
@@ -261,12 +269,14 @@ function SpecCard({
 
 export function CharacterTab({
   character,
+  playstyle,
   plan,
   talents,
   changes,
   onDismissChanges,
 }: {
   character: Character;
+  playstyle: string | null;
   plan: SavedPlan | null;
   talents: NextTalents | null;
   changes: VisitChanges | null;
@@ -316,7 +326,7 @@ export function CharacterTab({
       </section>
       <div className="character-details">
         <Stats character={character} />
-        <SpecCard character={character} talents={talents} />
+        <SpecCard character={character} playstyle={playstyle} talents={talents} />
       </div>
       <details className="disclosure profile-limits">
         <summary>

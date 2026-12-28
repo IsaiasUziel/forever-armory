@@ -176,6 +176,7 @@ export const es: Messages = {
     specialization: 'Especialización',
     viewTalents: 'Ver árboles de talentos',
     noSpec: 'Aún no hay puntos de talento gastados.',
+    playstyle: (name) => `Estilo de juego: ${name}`,
     pointsSpent: (points) => (points === 1 ? '1 punto gastado' : `${points} puntos gastados`),
   },
   viewer: {

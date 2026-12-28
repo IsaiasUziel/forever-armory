@@ -1413,6 +1413,9 @@ footer {
   font-size: 14px;
   color: var(--soft);
 }
+.spec-main .spec-style {
+  display: block;
+}
 .spec-split {
   display: flex;
   flex-wrap: wrap;

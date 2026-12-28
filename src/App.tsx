@@ -22,6 +22,7 @@ import {
   TABS,
   type Tab,
 } from '../shared/character-path';
+import { distinctPlaystyle } from '../shared/playstyles';
 import type { AppStatus, Character, Language, SelectedSpell, TopSearch } from '../shared/types';
 import { Account } from './components/Account';
 import { CharacterTab } from './components/CharacterTab';
@@ -531,7 +532,8 @@ export default function App() {
                   <span>
                     {[
                       character.specialization?.spentPoints
-                        ? character.specialization.name
+                        ? (distinctPlaystyle(character, playstyle)?.name[lang] ??
+                          character.specialization.name)
                         : '',
                       gameText(t.game, character.faction),
                       character.guild ? `<${character.guild}>` : '',
@@ -623,6 +625,7 @@ export default function App() {
             <div hidden={tab !== 'character'}>
               <CharacterTab
                 character={character}
+                playstyle={playstyle}
                 plan={plan}
                 talents={upcomingTalents}
                 changes={changes}

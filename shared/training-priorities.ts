@@ -1,4 +1,4 @@
-import { chosenPlaystyle } from './playstyles';
+import { chosenPlaystyle, distinctPlaystyle } from './playstyles';
 import { highestEligibleRank } from './spell-selections';
 import { TRAINING_POLICIES, type Tools } from './training-policies';
 import type { CatalogSpell, Character, Goal, SelectedSpell, SpellTrainingPlan, SpellTrainingPriority, UpcomingRank } from './types';
@@ -18,7 +18,7 @@ function trainedBranch(
 ): string | null {
   const lead = dominantBranch(character);
   const builds = TRAINING_POLICIES[character.class]?.builds ?? {};
-  const style = chosenPlaystyle(character, goal, playstyle);
+  const style = chosenPlaystyle(character, goal, playstyle) ?? distinctPlaystyle(character);
   const suited = (style?.trainsAs ?? style?.branches ?? []).filter((name) => name in builds);
   if (!suited.length || (lead && suited.includes(lead))) return lead;
   const spent = (branch: string) =>

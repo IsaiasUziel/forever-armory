@@ -1,6 +1,8 @@
 import type { ItemStats, StatKey } from './item-stats';
 import type { Character, Goal, Language } from './types';
 
+type TalentPoints = (...talents: string[]) => number;
+
 export interface Playstyle {
   id: string;
   name: Record<Language, string>;
@@ -8,7 +10,7 @@ export interface Playstyle {
   value: Partial<Record<StatKey, number>>;
   usesShield?: boolean;
   rangedDps?: number;
-  fits?: (learned: ReadonlySet<string>) => boolean;
+  fits?: (points: TalentPoints, branch: string) => boolean;
   trainsAs?: string[];
 }
 
@@ -42,9 +44,23 @@ const shieldTank = (value: Values): Playstyle => ({
   usesShield: true,
 });
 
-const swingsWeapons = (learned: ReadonlySet<string>) => learned.has("Predator's Edge");
-const staysInMelee = (learned: ReadonlySet<string>) =>
-  swingsWeapons(learned) && (learned.has('Summon Hawk') || learned.has('Counterattack'));
+const swingsWeapons = (points: TalentPoints) => points("Predator's Edge") > 0;
+const staysInMelee = (points: TalentPoints) =>
+  swingsWeapons(points) && points('Summon Hawk', 'Counterattack') > 0;
+const fightsAsBear = (points: TalentPoints) =>
+  points('Lacerate', 'Natural Reaction', 'Primal Bite') > 0;
+const dealsHolyDamage = (points: TalentPoints, branch: string) =>
+  branch === 'Holy'
+    ? points(
+        'Improved Seals', 'Holy Conduit', 'Consecrated Ground', 'Improved Judgement',
+        'Sanctified Judgement', 'Seal of Command', 'Sacred Arbiter', 'Vengeance',
+        'Champion of the Light',
+      ) >
+      points(
+        'Spiritual Focus', 'Healing Light', 'Illumination', 'Infusion of Light', 'Oath of Light',
+        'Boundless Light', 'Holy Power', "Light's Vigil",
+      )
+    : points('Holy Shock') > 0;
 
 const PLAYSTYLES: Record<string, Playstyle[]> = {
   Warrior: [
@@ -55,9 +71,15 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
     style('holy', 'Holy healer', 'Sanador Holy', ['Holy'], {
       ...HEALER, intellect: 0.45, spirit: 0.1,
     }),
-    style('shockadin', 'Shockadin (Holy damage)', 'Shockadin (daño Holy)', [], {
-      ...CASTER, holyDamage: 1, spirit: 0.1, stamina: 0.5,
-    }),
+    {
+      ...style('shockadin', 'Shockadin (Holy damage)', 'Shockadin (daño Holy)',
+        ['Holy', 'Retribution'], {
+          ...SURVIVAL, spellDamage: 1, holyDamage: 1, strength: 1, agility: 0.6, intellect: 0.6,
+          attackPower: 0.45, hit: 1.1, crit: 1.2, spellCrit: 0.5, mana5: 0.3, dps: 6,
+        }),
+      fits: dealsHolyDamage,
+      trainsAs: ['Shockadin'],
+    },
     style('retribution', 'Retribution', 'Retribution', ['Retribution'], {
       ...STRENGTH, spellDamage: 0.75, holyDamage: 0.75, intellect: 0.55, crit: 1.2, dps: 7,
     }),
@@ -133,10 +155,13 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
     style('cat', 'Feral (cat)', 'Feral (gato)', ['Feral Combat'], {
       ...AGILITY, strength: 1, dps: 4.5,
     }),
-    style('bear', 'Feral (bear)', 'Feral (oso)', ['Feral Combat'], {
-      ...TANK, armor: 0.15, defense: 0.8, dodge: 0.1, parry: 0, blockValue: 0, strength: 0.4,
-      agility: 0.4, hit: 0.6, crit: 0.3, attackPower: 0.2, health5: 0.05, dps: 2.6,
-    }),
+    {
+      ...style('bear', 'Feral (bear)', 'Feral (oso)', ['Feral Combat'], {
+        ...TANK, armor: 0.15, defense: 0.8, dodge: 0.1, parry: 0, blockValue: 0, strength: 0.4,
+        agility: 0.4, hit: 0.6, crit: 0.3, attackPower: 0.2, health5: 0.05, dps: 2.6,
+      }),
+      fits: fightsAsBear,
+    },
     style('restoration', 'Restoration', 'Restoration', ['Restoration'], {
       ...HEALER, intellect: 0.45, spirit: 0.35, crit: 0.25, spellCrit: 0.25,
     }),
@@ -158,11 +183,11 @@ type Build = Pick<Character, 'class' | 'specialization'>;
 function styleOfBranch({ class: characterClass, specialization }: Build, branch?: string) {
   const styles = playstylesFor(characterClass);
   const suited = styles.filter(({ branches }) => branch && branches.includes(branch));
-  const learned = new Set(
-    specialization?.branches.flatMap(({ talents }) => talents.map(({ name }) => name)) ?? [],
-  );
+  const spent = specialization?.branches.flatMap(({ talents }) => talents) ?? [];
+  const points: TalentPoints = (...names) =>
+    spent.reduce((total, { name, rank }) => (names.includes(name) ? total + rank : total), 0);
   return (
-    suited.find(({ fits }) => fits?.(learned)) ??
+    suited.find(({ fits }) => branch && fits?.(points, branch)) ??
     suited.find(({ fits }) => !fits) ??
     styles[0]
   );
@@ -189,6 +214,14 @@ export function plannedPlaystyle(
     leadingBranches(character).map((branch) => styleOfBranch(character, branch)),
   );
   return others.length ? undefined : style;
+}
+
+export function distinctPlaystyle(
+  character: Build,
+  picked?: string | null,
+): Playstyle | undefined {
+  const style = plannedPlaystyle(character, picked);
+  return style?.fits && style;
 }
 
 export function worth(stats: ItemStats, { value, rangedDps }: Playstyle, slot: string): number {

@@ -27,7 +27,8 @@ const HIT_TALENT =
   /(?:hit chance|chance to hit)(?: with (?:all )?(?:(\w+) )?spells)? by ([\d.]+)%/i;
 const DEFENSE_TALENT = /increases your defense skill by (\d+)/i;
 
-const castsSpells = ({ value }: Playstyle) => value.spellCrit !== undefined;
+const castsSpells = ({ value }: Playstyle) =>
+  value.spellCrit !== undefined && value.dps === undefined;
 
 function talentHit(description: string, style: Playstyle): number {
   const [match, named, percent] = HIT_TALENT.exec(description) ?? [];
