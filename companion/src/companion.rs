@@ -12,7 +12,7 @@ use objc2_app_kit::{
     NSWindowStyleMask, NSWorkspace,
 };
 use objc2_foundation::{
-    NSError, NSNotification, NSObject, NSObjectProtocol, NSPoint, NSRect, NSSize, NSURL,
+    NSError, NSNotification, NSObject, NSObjectProtocol, NSPoint, NSRect, NSSize, NSString, NSURL,
     NSURLErrorCancelled, NSURLRequest, NSURLRequestCachePolicy, ns_string,
 };
 use objc2_web_kit::{
@@ -20,12 +20,13 @@ use objc2_web_kit::{
     WKWebViewConfiguration,
 };
 
-use crate::navigation::{Destination, destination, opening_page};
+use crate::navigation::{Destination, allows_embedded, destination, home, opening_page};
 use crate::settings::Settings;
 use crate::text::system_text;
 use crate::unreachable::Unreachable;
 use crate::{menu, shortcut};
 
+const APP_NAME: &str = "Forever Armory";
 const FRAME_LOAD_INTERRUPTED: isize = 102;
 const LOAD_TIMEOUT_SECONDS: f64 = 15.0;
 const ZOOM_STEP: f64 = 1.1;
@@ -106,6 +107,7 @@ define_class!(
         #[unsafe(method(webView:didCommitNavigation:))]
         fn did_commit(&self, web_view: &WKWebView, _: Option<&WKNavigation>) {
             let views = self.views();
+            views.window.setTitle(&window_title(web_view));
             if web_view.isHidden() {
                 views.unreachable.hide();
                 web_view.setHidden(false);
@@ -134,6 +136,12 @@ define_class!(
             } else {
                 unsafe { views.web_view.reload() };
             }
+        }
+
+        #[unsafe(method(openHome:))]
+        fn open_home(&self, _: Option<&AnyObject>) {
+            self.ivars().requested_page.replace(home());
+            self.load_requested_page();
         }
 
         #[unsafe(method(zoomToActualSize:))]
@@ -270,23 +278,30 @@ impl Companion {
         };
         let frame = unsafe { action.targetFrame() };
         let opens_new_window = frame.is_none();
-        let fills_window = frame.is_none_or(|frame| unsafe { frame.isMainFrame() });
+        let embedded = frame.is_some_and(|frame| !unsafe { frame.isMainFrame() });
+        if embedded {
+            let page = unsafe { self.views().web_view.URL() };
+            return if page.is_some_and(|page| allows_embedded(&page, &url)) {
+                WKNavigationActionPolicy::Allow
+            } else {
+                WKNavigationActionPolicy::Cancel
+            };
+        }
         match destination(&url) {
             Destination::Armory => {
-                if fills_window {
-                    self.ivars().requested_page.replace(url);
-                }
+                self.ivars().requested_page.replace(url);
                 if opens_new_window {
                     self.load_requested_page();
                     return WKNavigationActionPolicy::Cancel;
                 }
                 WKNavigationActionPolicy::Allow
             }
-            Destination::Browser if fills_window => {
+            Destination::SignIn if !opens_new_window => WKNavigationActionPolicy::Allow,
+            Destination::SignIn | Destination::Browser => {
                 NSWorkspace::sharedWorkspace().openURL(&url);
                 WKNavigationActionPolicy::Cancel
             }
-            _ => WKNavigationActionPolicy::Cancel,
+            Destination::Nowhere => WKNavigationActionPolicy::Cancel,
         }
     }
 
@@ -297,6 +312,7 @@ impl Companion {
             .get()
             .filter(|views| !views.web_view.isHidden())
             .and_then(|views| unsafe { views.web_view.URL() })
+            .filter(|url| destination(url) == Destination::Armory)
             .and_then(|url| url.absoluteString());
         if let Some(page) = shown {
             self.ivars().settings.save_last_page(&page);
@@ -307,6 +323,13 @@ impl Companion {
         let zoom = self.ivars().settings.save_zoom(zoom);
         unsafe { self.views().web_view.setPageZoom(zoom) };
     }
+}
+
+fn window_title(web_view: &WKWebView) -> Retained<NSString> {
+    unsafe { web_view.URL() }
+        .filter(|url| destination(url) != Destination::Armory)
+        .and_then(|url| url.host())
+        .unwrap_or_else(|| NSString::from_str(APP_NAME))
 }
 
 fn keep_on_top(window: &NSWindow, on: bool) {
@@ -347,7 +370,7 @@ fn new_window(mtm: MainThreadMarker) -> Retained<NSWindow> {
     window.setHidesOnDeactivate(false);
     let window = Retained::into_super(Retained::into_super(window));
     unsafe { window.setReleasedWhenClosed(false) };
-    window.setTitle(ns_string!("Forever Armory"));
+    window.setTitle(&NSString::from_str(APP_NAME));
     window.setAppearance(
         NSAppearance::appearanceNamed(unsafe { NSAppearanceNameDarkAqua }).as_deref(),
     );

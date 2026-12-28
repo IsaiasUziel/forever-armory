@@ -45,7 +45,7 @@ A small Mac window for the live site, to keep the plan next to the game. Buildin
 companion/build.sh
 ```
 
-Open `companion/dist/Forever Armory.app`, or drag it to Applications first. **Window > Always on Top** keeps it above the game, and Control-Option-Command-A shows or hides it from any app. The app is not notarized, so a copy sent to another Mac must be allowed once in System Settings > Privacy & Security.
+Open `companion/dist/Forever Armory.app`, or drag it to Applications first. **Window > Always on Top** keeps it above the game, and Control-Option-Command-A shows or hides it from any app. Sign in with Discord inside it to get your characters and talent plans. The app is not notarized, so a copy sent to another Mac must be allowed once in System Settings > Privacy & Security.
 
 ## What is real, and what needs validation
 
