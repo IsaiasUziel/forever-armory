@@ -274,7 +274,7 @@ test('the talents of a Survival hunter tell how they fight', () => {
   assert.equal(plannedPlaystyle({ class: 'Hunter', specialization: null })?.id, 'ranged');
 });
 
-test('the talents of a paladin or druid tell the role their branch hides', () => {
+test('the talents tell the role a branch hides', () => {
   type Points = [branch: string, spentPoints: number, talents: Record<string, number>];
   const planned = (characterClass: string, ...spent: Points[]) => {
     const branches = spent.map(([name, spentPoints, talents]) => ({
@@ -290,6 +290,18 @@ test('the talents of a paladin or druid tell the role their branch hides', () =>
   assert.equal(planned('Paladin', ['Holy', 12, { 'Improved Seals': 5 }], ['Retribution', 34, seals]), 'retribution');
   assert.equal(planned('Druid', ['Feral Combat', 30, { 'Shredding Attacks': 3 }]), 'cat');
   assert.equal(planned('Druid', ['Feral Combat', 30, { Lacerate: 1 }]), 'bear');
+  const light = { 'Power in Light': 5, 'Holy Precision': 3 };
+  assert.equal(planned('Priest', ['Discipline', 20, light], ['Holy', 11, { 'Searing Light': 2 }]), 'smite');
+  assert.equal(planned('Priest', ['Holy', 25, { 'Searing Light': 2, 'Divine Fury': 5 }]), 'smite');
+  assert.equal(planned('Priest', ['Discipline', 31, { 'Divine Aegis': 3, 'Renewed Hope': 2 }], ['Holy', 20, { Inspiration: 3 }]), 'healer');
+  assert.equal(planned('Priest', ['Discipline', 5, { 'Wand Specialization': 5 }]), 'healer');
+  assert.equal(planned('Priest', ['Shadow Magic', 31, {}], ['Discipline', 5, light]), 'shadow');
+  const brand = { 'Demonic Brand': 3, 'Unholy Power': 5 };
+  assert.equal(planned('Warlock', ['Demonology', 31, { ...brand, 'Improved Imp': 3 }], ['Destruction', 18, { Aftermath: 5 }]), 'fire');
+  assert.equal(planned('Warlock', ['Demonology', 31, { ...brand, 'Improved Sayaad': 3 }], ['Destruction', 18, { 'Improved Shadow Bolt': 5 }]), 'shadow');
+  assert.equal(planned('Warlock', ['Demonology', 10, { 'Improved Imp': 3 }]), 'shadow');
+  assert.equal(planned('Warlock', ['Destruction', 33, { Conflagrate: 1, Incinerate: 1 }]), 'fire');
+  assert.equal(planned('Warlock', ['Destruction', 20, { Conflagrate: 1 }]), 'destruction');
 });
 
 test('rings are compared with the weaker of the two', () => {

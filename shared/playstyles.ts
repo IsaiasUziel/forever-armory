@@ -65,6 +65,18 @@ const dealsHolyDamage = (points: TalentPoints, branch: string) =>
       )
     : points('Holy Shock') > 0;
 
+const smitesEnemies = (points: TalentPoints) =>
+  points('Power in Light', 'Holy Precision', 'Searing Light') >
+  points(
+    'Improved Renew', 'Inspiration', 'Improved Healing', 'Holy Binding', 'Litany of Light',
+    'Spiritual Healing', 'Prayer of Mending', 'Renewed Hope', 'Divine Aegis',
+  );
+const castsFire = (points: TalentPoints, branch: string) =>
+  branch === 'Demonology'
+    ? points('Demonic Brand') > 0 &&
+      points('Improved Imp', 'Aftermath') > points('Improved Sayaad', 'Improved Shadow Bolt')
+    : points('Incinerate') > 0;
+
 const PLAYSTYLES: Record<string, Playstyle[]> = {
   Warrior: [
     { ...style('damage', 'Damage', 'Daño', ['Arms', 'Fury'], STRENGTH), strikes: 0.6 },
@@ -133,6 +145,14 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
   ],
   Priest: [
     style('healer', 'Healer', 'Sanador', ['Discipline', 'Holy'], HEALER),
+    {
+      ...style('smite', 'Smite (Holy damage)', 'Smite (daño Holy)', ['Discipline', 'Holy'], {
+        ...SURVIVAL, spellDamage: 1, holyDamage: 0.8, shadowDamage: 0.2, intellect: 0.6,
+        spirit: 0.55, mana5: 1.45, hit: 0.4, crit: 0.3, spellCrit: 0.3,
+      }),
+      fits: smitesEnemies,
+      trainsAs: ['Smite'],
+    },
     style('shadow', 'Shadow', 'Shadow', ['Shadow', 'Shadow Magic'], {
       ...CASTER, shadowDamage: 1, spirit: 0.4,
     }),
@@ -164,6 +184,13 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
     style('destruction', 'Destruction', 'Destruction', ['Destruction'], {
       ...CASTER, shadowDamage: 0.8, fireDamage: 0.5, stamina: 0.4, spirit: 0.15,
     }),
+    {
+      ...style('fire', 'Fire damage', 'Daño Fire', ['Demonology', 'Destruction'], {
+        ...CASTER, fireDamage: 0.8, shadowDamage: 0.2, stamina: 0.4, spirit: 0.15,
+      }),
+      fits: castsFire,
+      trainsAs: ['Fire'],
+    },
   ],
   Druid: [
     style('balance', 'Balance', 'Balance', ['Balance'], {

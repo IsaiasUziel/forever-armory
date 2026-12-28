@@ -195,6 +195,32 @@ test('a paladin whose talents deal Holy damage trains as a Shockadin for every g
   assert.equal(trainingPrioritiesFor(shockadin, 'dungeons', spells, 'holy').build, 'Holy');
 });
 
+test('smite priests and fire warlocks train their own damage spells', () => {
+  const plan = (className: string, race: string, branch: string, names: string[], level = 60) => {
+    const talents = names.map((name) => ({ id: null, name, rank: 1, maxRank: 5 }));
+    const character = {
+      ...holyCharacter, class: className, race, level,
+      specialization: {
+        ...holyCharacter.specialization!, branches: [{ name: branch, spentPoints: 30, talents }],
+      },
+    };
+    const read = trainingPrioritiesFor(character, 'leveling', spellCatalogFor(className, race)!.spells);
+    return { build: read.build, core: [...coreTrainingTargets(read).keys()] };
+  };
+  const smite = plan('Priest', 'Human', 'Discipline', ['Power in Light']);
+  assert.equal(smite.build, 'Smite');
+  assert.ok(smite.core.includes('priest-smite') && smite.core.includes('priest-holy-fire'));
+  assert.ok(!smite.core.includes('priest-greater-heal'));
+  const demonology = plan('Warlock', 'Gnome', 'Demonology', ['Demonic Brand', 'Improved Imp']);
+  assert.equal(demonology.build, 'Fire');
+  assert.ok(demonology.core.includes('warlock-searing-pain'));
+  assert.ok(!demonology.core.includes('warlock-shadow-bolt'));
+  const destruction = plan('Warlock', 'Gnome', 'Destruction', ['Incinerate']);
+  assert.equal(destruction.build, 'Fire');
+  assert.ok(!destruction.core.includes('warlock-searing-pain'));
+  assert.ok(plan('Warlock', 'Gnome', 'Affliction', []).core.includes('warlock-shadow-bolt'));
+});
+
 test('every playstyle leads to reference spells', () => {
   for (const [name, { builds }] of Object.entries(TRAINING_POLICIES))
     for (const { id, branches, trainsAs = branches } of playstylesFor(name))
