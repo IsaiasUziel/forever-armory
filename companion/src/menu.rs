@@ -70,6 +70,7 @@ pub fn install(app: &NSApplication, web_view: &WKWebView, text: &Text, on_top: b
     let command = NSEventModifierFlags::Command;
     let option = NSEventModifierFlags::Option;
     let control = NSEventModifierFlags::Control;
+    let shift = NSEventModifierFlags::Shift;
 
     let main = bar.section("Forever Armory");
     main.item(text.about, sel!(orderFrontStandardAboutPanel:), "");
@@ -104,6 +105,10 @@ pub fn install(app: &NSApplication, web_view: &WKWebView, text: &Text, on_top: b
         .setKeyEquivalentModifierMask(command | control);
 
     let history = bar.section(text.history);
+    history
+        .item(text.home, sel!(openHome:), "h")
+        .setKeyEquivalentModifierMask(command | shift);
+    history.separator();
     let history_target: &AnyObject = web_view;
     for (title, action, key) in [
         (text.back, sel!(goBack:), "["),
