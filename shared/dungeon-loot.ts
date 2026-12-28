@@ -48,6 +48,7 @@ export interface Dungeon {
 
 export interface LootCatalog {
   build: string;
+  generatedAt: string;
   dungeons: Dungeon[];
   items: Record<string, LootItem>;
   sets: Record<string, LootSet>;

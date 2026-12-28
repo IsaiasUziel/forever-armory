@@ -241,7 +241,7 @@ test('the level 60 panel shows progress, unknowns, and nothing below the cap', (
   assert.ok(known.includes('Rank 3 · 120 honorable kills'));
   assert.ok(known.includes('2 of 12 steps'));
   assert.ok(known.includes('Eitrigg&#x27;s Wisdom'));
-  assert.ok(known.includes('rank 4 unlocks: Necklace'));
+  assert.ok(known.includes('rank 4 reward: Necklace'));
   assert.ok(known.includes('No enchantment (1)'));
   assert.ok(known.includes('500 / 6,000'));
 });

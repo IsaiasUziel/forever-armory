@@ -70,7 +70,7 @@ export const es: Messages = {
     signIn: 'Entrar',
     close: 'Cerrar',
     intro:
-      'Entra para tener los mismos personajes, planes y botín recogido en todos tus dispositivos. Sin cuenta, todo funciona como hasta ahora.',
+      'Entra para tener los mismos personajes, planes y botín recogido en todos tus dispositivos. Sin cuenta, todo se queda en este dispositivo.',
     discord: 'Entrar con Discord',
     privacy:
       'Guardamos tu identificador y tu nombre de Discord, tus personajes guardados, tus planes de la guía y de talentos, el botín que has recogido, tu estilo de juego y los hechizos que has confirmado. Discord también pide permiso para compartir tu correo, pero no lo guardamos.',
@@ -229,7 +229,7 @@ export const es: Messages = {
     legendLocked: 'Sin aprender',
     choose: 'Elige un árbol',
     english: 'Los nombres y textos de los talentos llegan de Blizzard en inglés.',
-    credit: 'Fondos e iconos © Blizzard Entertainment.',
+    credit: 'Fondos e íconos © Blizzard Entertainment.',
     plan: {
       mode: 'Qué muestran los árboles',
       current: 'Talentos actuales',
@@ -444,7 +444,7 @@ export const es: Messages = {
     near: 'A tu nivel',
     far: 'Otros niveles',
     picks: 'Las más útiles ahora',
-    slots: (count: number) => (count === 1 ? '1 espacio' : `${count} espacios`),
+    slots: (count: number) => (count === 1 ? 'mejora 1 espacio' : `mejora ${count} espacios`),
     suited: (dungeon: string) => `Lo que te sirve de ${dungeon}`,
     order: 'Primero lo que más mejora tu equipo.',
     outlook: {
@@ -532,7 +532,7 @@ export const es: Messages = {
     collected: 'Recogida',
     collectedTitle: 'Lo que ya recogiste',
     collectedHint:
-      'Lo marcado se guarda en este navegador, y tu próximo plan ya no te mandará a buscarlo.',
+      'Lo que marcas queda guardado, y tu próximo plan ya no te mandará a buscarlo.',
     advice: {
       equip: 'Equípala, mejora lo que llevas', covered: 'Ya recogiste algo parecido o mejor',
     },
@@ -581,7 +581,7 @@ export const es: Messages = {
       'Una IA explica los pasos y puede añadir consejos, así que puede equivocarse. Recibe el perfil público de tu personaje y lo que escribas en "Afinar mi plan". No pongas datos personales.',
     emptyTitle: (name) => `${name} aún no tiene un plan`,
     emptyText:
-      'Elige un objetivo y créalo. El plan queda guardado en este navegador para que marques los pasos mientras juegas.',
+      'Elige un objetivo y créalo. El plan queda guardado, así que puedes marcar los pasos mientras juegas.',
     progressTitle: 'Escribiendo tu plan',
     progressText: (seconds) => `Suele tardar de 10 a 25 segundos · ${seconds} s`,
     ready: 'Tu plan está listo.',
@@ -651,7 +651,7 @@ export const es: Messages = {
     rank: (rank) => (rank === 0 ? 'Sin rango todavía' : `Rango ${rank}`),
     kills: (count, formatted) =>
       `${formatted} ${count === 1 ? 'muerte honorable' : 'muertes honorables'}`,
-    reward: (rank, reward) => `el rango ${rank} desbloquea: ${reward}`,
+    reward: (rank, reward) => `recompensa del rango ${rank}: ${reward}`,
     rewards: {
       Tabard: 'tabardo',
       'PvP Trinket': 'abalorio PvP',
@@ -698,10 +698,11 @@ export const es: Messages = {
         .join(' · '),
     intro: 'Blizzard no publica los hechizos aprendidos. Marca el rango que tienes. Pasa el cursor o toca un rango para ver su efecto y costo.',
     loading: 'Cargando hechizos…',
-    error: 'La referencia de hechizos no está disponible.',
+    error: 'No se pudieron cargar los hechizos.',
+    retry: 'Reintentar',
     unavailable: 'Aún no hay referencia de hechizos para esta clase. Descríbelos en la pregunta.',
     noMatch: 'Ningún hechizo de referencia coincide con esta raza y clase.',
-    suggest: 'Suponer rangos clave de mi nivel',
+    suggest: 'Marcar los rangos clave de mi nivel',
     clear: 'Borrar',
     groups: {
       core: 'Clave',
@@ -755,8 +756,6 @@ export const es: Messages = {
       'El registro de misiones de este personaje no está disponible.',
     'Learned spells and spell ranks are not exposed by the Blizzard API.':
       'Blizzard no publica los hechizos aprendidos ni sus rangos.',
-    'Secondary professions (cooking, fishing, first aid) are not returned by the professions endpoint.':
-      'Blizzard no publica cocina, pesca ni primeros auxilios.',
     'Spent points exceed the level-based talent budget. Unspent points are unknown; check for bonus points or a delayed profile update.':
       'Los puntos gastados superan lo esperado por nivel. No sabemos cuántos te quedan. Puede haber puntos extra o un perfil atrasado.',
     'No active talent group was returned. The active build and unspent points are unknown.':
@@ -810,6 +809,7 @@ export const es: Messages = {
     searches: 'Demasiadas búsquedas.',
     'top-searches': 'Demasiadas consultas de los más buscados.',
   },
+  dataFrom: (date) => `Datos del ${date}.`,
   retryIn: (time) => `Inténtalo de nuevo en ${time}.`,
   retryNow: 'Ya puedes intentarlo de nuevo.',
 };

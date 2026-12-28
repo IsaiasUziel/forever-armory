@@ -15,7 +15,7 @@ import type {
   TalentNode,
 } from '../shared/types';
 import { attunementFromLog, attunementProgress, isMaxLevel } from '../shared/endgame';
-import { spellCatalogBuild, spellCatalogFor } from '../shared/spell-catalog';
+import { spellCatalogBuild, spellCatalogDate, spellCatalogFor } from '../shared/spell-catalog';
 import { withQuestReference } from '../shared/quest-catalog';
 import { withWeaponPower } from '../shared/weapon-power';
 import { AppError } from './errors';
@@ -1116,6 +1116,7 @@ export class BlizzardClient {
     return {
       available: true,
       build: spellCatalogBuild,
+      updatedAt: spellCatalogDate,
       characterClass: catalog.name,
       note: catalog.note,
       tabs: catalog.tabs,

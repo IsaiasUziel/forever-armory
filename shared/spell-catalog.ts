@@ -1,10 +1,6 @@
 import catalogData from './spell-catalog.json';
 import type { CatalogSpell, SpellTab } from './types';
 
-/**
- * Static Forever spell reference generated from WCLBox's spellbook.
- * Regenerate with `bun run catalog:spells`; do not edit the JSON by hand.
- */
 
 type RawSpell = CatalogSpell & { races?: string[] };
 type RawClass = {
@@ -23,6 +19,7 @@ type RawCatalog = {
 const data = catalogData as unknown as RawCatalog;
 
 export const spellCatalogBuild = data.build;
+export const spellCatalogDate = data.generatedAt;
 export const spellCatalogSource = data.source;
 
 const RACE_ALIASES: Record<string, string> = {
@@ -55,10 +52,6 @@ export interface ClassSpellCatalog {
   note: string;
 }
 
-/**
- * Returns the class spell reference. When a race is supplied, racial variants
- * that do not list that race are removed. Unknown classes return null.
- */
 export function spellCatalogFor(
   characterClass: string,
   race?: string,

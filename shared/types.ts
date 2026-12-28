@@ -312,6 +312,7 @@ export interface CatalogSpell {
 export interface SpellCatalogResponse {
   available: boolean;
   build?: string;
+  updatedAt?: string;
   characterClass: string;
   note: string;
   tabs: SpellTab[];

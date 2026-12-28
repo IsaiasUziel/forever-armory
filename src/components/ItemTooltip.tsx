@@ -40,7 +40,6 @@ function Pair({ left, right }: { left?: string; right?: string }) {
   );
 }
 
-/** The item as the game's own tooltip lists it. */
 export function ItemTooltipBody({
   item,
   heading = true,
@@ -125,7 +124,7 @@ export function ItemTooltipBody({
           ))}
         </div>
       )}
-      {details.description && <p className="tip-flavor">“{details.description}”</p>}
+      {details.description && <p className="tip-flavor">"{details.description}"</p>}
       {details.sellPrice !== undefined && (
         <p className="tip-price">
           {t.character.sellPrice} <Coins copper={details.sellPrice} />
@@ -137,7 +136,6 @@ export function ItemTooltipBody({
   );
 }
 
-/** A floating tooltip beside `anchor`, for pointers that can hover. */
 export function FloatingTooltip({
   anchor,
   side,

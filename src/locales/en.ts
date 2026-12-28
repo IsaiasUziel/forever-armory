@@ -11,7 +11,7 @@ export const en = {
     beta: 'Beta',
     source: 'Source code on GitHub (opens in a new tab)',
     local: 'Local preview',
-    footer: 'Independent companion. Not affiliated with Blizzard Entertainment.',
+    footer: 'Independent project. Not affiliated with Blizzard Entertainment.',
     backToTop: 'Back to top',
     skip: 'Skip to content',
   },
@@ -72,7 +72,7 @@ export const en = {
     signIn: 'Sign in',
     close: 'Close',
     intro:
-      'Sign in to have the same characters, plans and collected loot on all your devices. Without an account, everything works as before.',
+      'Sign in to have the same characters, plans and collected loot on all your devices. Without an account, everything stays on this device.',
     discord: 'Sign in with Discord',
     privacy:
       'We keep your Discord ID and name, your saved characters, your guide and talent plans, the loot you collected, your playstyle and the spells you confirmed. Discord also asks for permission to share your email, but we do not keep it.',
@@ -231,7 +231,7 @@ export const en = {
     legendAvailable: 'Available',
     legendLocked: 'Not learned',
     choose: 'Choose a tree',
-    english: 'Talent names and texts come from Blizzard in English.',
+    english: '',
     credit: 'Tree art and icons © Blizzard Entertainment.',
     plan: {
       mode: 'What the trees show',
@@ -387,7 +387,7 @@ export const en = {
             : max >= 75
               ? 'Apprentice'
               : '',
-    english: 'Profession and recipe names come from Blizzard in English.',
+    english: '',
   },
   planner: {
     title: 'Leatherworking route',
@@ -432,7 +432,7 @@ export const en = {
     near: 'At your level',
     far: 'Other levels',
     picks: 'Most useful now',
-    slots: (count: number) => (count === 1 ? '1 slot' : `${count} slots`),
+    slots: (count: number) => (count === 1 ? 'improves 1 slot' : `improves ${count} slots`),
     suited: (dungeon: string) => `Worth it in ${dungeon}`,
     order: 'The biggest upgrades come first.',
     outlook: {
@@ -520,7 +520,7 @@ export const en = {
     collected: 'Collected',
     collectedTitle: 'What you already collected',
     collectedHint:
-      'Your marks are saved in this browser, and your next plan will not send you after these pieces.',
+      'Your marks are saved, and your next plan will not send you after these pieces.',
     advice: {
       equip: 'Equip it, it beats what you wear', covered: 'You collected something similar or better',
     },
@@ -567,7 +567,7 @@ export const en = {
       'An AI explains the steps and may add advice, so it can be wrong. It receives the public profile of your character and what you write under "Refine my plan". Leave out personal details.',
     emptyTitle: (name: string) => `No plan for ${name} yet`,
     emptyText:
-      'Pick a goal and build it. Your plan stays saved in this browser so you can tick off steps as you play.',
+      'Pick a goal and build it. The plan is saved, so you can tick off steps as you play.',
     progressTitle: 'Writing your plan',
     progressText: (seconds: number) => `Usually 10 to 25 seconds · ${seconds} s`,
     ready: 'Your plan is ready.',
@@ -639,7 +639,7 @@ export const en = {
     rank: (rank: number) => (rank === 0 ? 'No rank yet' : `Rank ${rank}`),
     kills: (count: number, formatted: string) =>
       `${formatted} honorable ${count === 1 ? 'kill' : 'kills'}`,
-    reward: (rank: number, reward: string) => `rank ${rank} unlocks: ${reward}`,
+    reward: (rank: number, reward: string) => `rank ${rank} reward: ${reward}`,
     rewards: {} as Table,
     standings: {} as Table,
     noReputations: 'No standing yet with the level 60 factions.',
@@ -660,10 +660,11 @@ export const en = {
         .join(' · '),
     intro: 'Blizzard does not publish learned spells. Mark the rank you have. Hover or tap any rank for its effect and cost.',
     loading: 'Loading spells…',
-    error: 'The spell reference is unavailable.',
+    error: 'The spells could not be loaded.',
+    retry: 'Try again',
     unavailable: 'There is no spell reference for this class yet. Describe your spells in the question.',
     noMatch: 'No reference spells match this race and class.',
-    suggest: 'Assume core ranks for my level',
+    suggest: 'Mark the core ranks for my level',
     clear: 'Clear',
     groups: {
       core: 'Core',
@@ -688,7 +689,7 @@ export const en = {
     rankLabel: (name: string, rank: number, state: string) =>
       `${name}, rank ${rank}${state ? `, ${state}` : ''}`,
     stateAssumed: 'assumed',
-    stateReported: 'player-reported',
+    stateReported: 'confirmed by you',
     locked: 'Above your level. You can read this rank, but not select it.',
   },
   slots: slotNames.en,
@@ -701,8 +702,8 @@ export const en = {
     RATE_LIMITED: 'Too many requests.',
     TIMEOUT: 'The server took too long to respond. Try again.',
     NETWORK: 'No connection to the server. Check your network and try again.',
-    UNKNOWN: 'The request could not be completed. Please try again.',
-    UPSTREAM_ERROR: 'The request could not be completed. Please try again.',
+    UNKNOWN: 'The request could not be completed. Try again.',
+    UPSTREAM_ERROR: 'The request could not be completed. Try again.',
     INVALID_INPUT: 'Use letters and apostrophes only, without spaces or realm.',
     BLIZZARD_NOT_FOUND:
       'Blizzard has no data for this character. Check the region, first name and surname. Profiles appear from about level 10, after logging out.',
@@ -732,6 +733,7 @@ export const en = {
     searches: 'Too many searches.',
     'top-searches': 'Too many requests for the most searched list.',
   } as Table,
+  dataFrom: (date: string) => `Data from ${date}.`,
   retryIn: (time: string) => `Try again in ${time}.`,
   retryNow: 'You can try again now.',
 };

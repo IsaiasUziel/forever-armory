@@ -178,7 +178,7 @@ export function ProfessionsTab({ character }: { character: Character }) {
         ) : (
           <p className="muted">{t.professions.none}</p>
         )}
-        <p className="hint">{t.professions.english}</p>
+        {t.professions.english && <p className="hint">{t.professions.english}</p>}
       </section>
       {tiers.length > 0 && (
         <ProfessionPlanner

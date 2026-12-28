@@ -65,9 +65,8 @@ export function trainingPrioritiesFor(
       key: spell.key,
       priority,
       reason: superseded
-        ? `${superseded} covers this role at your level. Check your learned spells before buying redundant training.`
-        : core[key] ?? build.defer?.[key] ?? policy.situational?.[key] ??
-          'Encounter-dependent utility. Check whether you need this ability before paying for another rank.',
+        ? `${superseded} already does this at your level. You do not need more ranks of this spell.`
+        : core[key] ?? build.defer?.[key] ?? policy.situational?.[key] ?? '',
       suggestedRank: maxRank ? (policy.firstRankOnly?.includes(key) ? spell.ranks[0].rank : maxRank.rank) : null,
     };
   });

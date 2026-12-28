@@ -41,6 +41,7 @@ import { nextUpgrade } from '../../shared/loot-outlook';
 import { likelyPlaystyle, playstylesFor, type Playstyle } from '../../shared/playstyles';
 import type { Character, EquipmentItem } from '../../shared/types';
 import { useI18n } from '../i18n';
+import { dataDate } from '../lib/dates';
 import { useDungeonData } from '../lib/use-dungeon-data';
 import { DungeonSheet } from './DungeonSheet';
 import { ItemDialog } from './ItemDialog';
@@ -606,7 +607,8 @@ export function DungeonsTab({
         )}
         <CollectedList drops={collectedDrops(ranked)} onPick={openDungeon} />
         <p className="hint">
-          {t.dungeons.note} {t.dungeons.outlook.note}
+          {t.dungeons.note} {t.dungeons.outlook.note}{' '}
+          {t.dataFrom(dataDate(lang, data.loot.generatedAt))}
         </p>
       </section>
       <ItemDialog item={opened} onClose={() => setOpened(null)} />
