@@ -21,6 +21,8 @@ export const saveKind = v.union(
   v.literal('collected'),
   v.literal('guidePlan'),
   v.literal('guideProgress'),
+  v.literal('playstyle'),
+  v.literal('spells'),
 );
 
 export const guideCounters = {

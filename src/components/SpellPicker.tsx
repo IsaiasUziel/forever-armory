@@ -1,15 +1,10 @@
-import { useEffect, useState } from 'react';
 import { ChevronDown, LoaderCircle } from 'lucide-react';
 import {
   highestEligibleRank,
-  normalizeSpellSelections,
   selectSpellRank,
   suggestSpellSelections,
 } from '../../shared/spell-selections';
-import {
-  applyTrainingPriorities,
-  coreTrainingTargets,
-} from '../../shared/training-priorities';
+import { coreTrainingTargets } from '../../shared/training-priorities';
 import type {
   CatalogSpell,
   Character,
@@ -17,13 +12,11 @@ import type {
   SpellTrainingPlan,
 } from '../../shared/types';
 import { policyReason, useI18n } from '../i18n';
-import { readSelection, writeSelection } from '../lib/storage';
 import type { SpellCatalogState } from '../lib/use-spell-catalog';
 import { SpellDetailsButton } from './SpellDetailsButton';
 
 type Group = { id: string; label: string; spells: CatalogSpell[]; open: boolean };
 
-/** By priority when the build has one; by spellbook tab otherwise. */
 function groupSpells(
   spells: CatalogSpell[],
   tabs: { id: string; label: string }[],
@@ -65,39 +58,17 @@ export function SpellPicker({
   character,
   state,
   training,
+  selection,
   onChange,
 }: {
   character: Character;
   state: SpellCatalogState;
   training: SpellTrainingPlan;
+  selection: SelectedSpell[];
   onChange: (spells: SelectedSpell[]) => void;
 }) {
   const { t, lang } = useI18n();
   const { catalog, loading, failed } = state;
-  const [selection, setSelection] = useState<SelectedSpell[]>(() =>
-    readSelection(character),
-  );
-
-  useEffect(() => {
-    if (!catalog?.available) return;
-    const next = applyTrainingPriorities(
-      normalizeSpellSelections(
-        readSelection(character),
-        catalog.spells,
-        character.level,
-      ),
-      training,
-    );
-    setSelection(next);
-    writeSelection(character, next);
-    onChange(next);
-  }, [catalog, character, training, onChange]);
-
-  function update(next: SelectedSpell[]) {
-    setSelection(next);
-    writeSelection(character, next);
-    onChange(next);
-  }
 
   if (loading)
     return (
@@ -131,7 +102,7 @@ export function SpellPicker({
             type="button"
             className="button quiet"
             onClick={() =>
-              update(
+              onChange(
                 suggestSpellSelections(
                   selection,
                   catalog.spells,
@@ -148,7 +119,7 @@ export function SpellPicker({
           <button
             type="button"
             className="button quiet"
-            onClick={() => update([])}
+            onClick={() => onChange([])}
           >
             {t.spells.clear}
           </button>
@@ -210,7 +181,7 @@ export function SpellPicker({
                         selected={picked?.rank === rank.rank}
                         assumed={picked?.source === 'level-suggestion'}
                         onSelect={() =>
-                          update(selectSpellRank(selection, spell, rank))
+                          onChange(selectSpellRank(selection, spell, rank))
                         }
                       />
                     ))}

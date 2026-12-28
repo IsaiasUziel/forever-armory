@@ -8,14 +8,19 @@ import {
   readCollected,
   readOwnCharacters,
   readPlan,
+  readPlaystyle,
+  readSelection,
   readTalentPlan,
   writeCollected,
   writeOwnCharacters,
   writePlan,
+  writePlaystyle,
+  writeSelection,
   writeTalentPlan,
   type OwnCharacter,
   type SavedPlan,
 } from '../src/lib/storage';
+import type { Character, SelectedSpell } from '../shared/types';
 import type { TalentPlan } from '../src/lib/talent-plan';
 
 const plan = (...order: number[]): TalentPlan => ({
@@ -25,6 +30,10 @@ const hero = (slug: string, level = 25): OwnCharacter => ({
   region: 'us', slug, name: slug, surname: 'Tester', level, characterClass: 'Shaman',
 });
 const MINE = hero('mine-tester');
+const SHAMAN = MINE as unknown as Character;
+const spell = (key: string, rank: number, source: SelectedSpell['source'] = 'player-reported') => ({
+  key, name: key, rank, source,
+});
 const guidePlan = (savedAt: number, progress: Partial<SavedPlan> = {}): SavedPlan => ({
   guide: {
     summary: `Plan ${savedAt}`,
@@ -110,6 +119,9 @@ class Device {
   plan = () => this.use(() => readTalentPlan(MINE)?.order ?? null);
   characters = () => this.use(() => readOwnCharacters().map(({ slug }) => slug));
   collected = () => this.use(() => readCollected(MINE));
+  spells = () =>
+    this.use(() => readSelection(SHAMAN).map(({ key, rank, source }) => `${key} ${rank} ${source}`).sort());
+  playstyle = () => this.use(() => readPlaystyle(MINE));
   guide = () => this.use(() => readPlan(MINE));
   saved = () => this.use(() => [...readSaves().values].sort());
   receive = () => this.use(() => this.sync.receive(this.account.snapshot()));
@@ -325,6 +337,46 @@ test('the newest guide plan wins and starts without the progress of the old one'
   assert.deepEqual(phone.guide()?.done, []);
 });
 
+test('the playstyle follows the account, and going back to the talents does too', async () => {
+  const account = new Account();
+  const phone = new Device(account), mac = new Device(account);
+  phone.change(() => writePlaystyle(MINE, 'tank'));
+  mac.change(() => writePlaystyle(MINE, 'healer'));
+  await settle(phone);
+  await settle(phone, mac);
+  assert.deepEqual([phone.playstyle(), mac.playstyle()], ['tank', 'tank']);
+  mac.change(() => writePlaystyle(MINE, null));
+  await settle(phone, mac);
+  assert.equal(phone.playstyle(), null);
+  assert.equal(account.saves.size, 0);
+});
+
+test('confirmed spells add up while assumed ones stay on their device', async () => {
+  const account = new Account();
+  const phone = new Device(account), mac = new Device(account);
+  phone.change(() => writeSelection(SHAMAN, [spell('rebirth', 1), spell('totem', 2, 'level-suggestion')]));
+  mac.change(() => writeSelection(SHAMAN, [spell('shock', 3), spell('rebirth', 2, 'level-suggestion')]));
+  await settle(phone, mac);
+  assert.deepEqual(phone.spells(), [
+    'rebirth 1 player-reported', 'shock 3 player-reported', 'totem 2 level-suggestion',
+  ]);
+  assert.deepEqual(mac.spells(), ['rebirth 1 player-reported', 'shock 3 player-reported']);
+  assert.ok(![...account.saves.values()].some(({ value }) => value.includes('totem')));
+  phone.change(() => writeSelection(SHAMAN, [spell('rebirth', 1), spell('shock', 4)]));
+  mac.change(() => writeSelection(SHAMAN, [spell('shock', 5)]));
+  await settle(phone, mac);
+  for (const device of [phone, mac]) assert.deepEqual(device.spells(), ['shock 5 player-reported']);
+});
+
+test('changing only the assumed spells sends nothing', async () => {
+  const account = new Account();
+  const phone = new Device(account);
+  phone.change(() => writeSelection(SHAMAN, [spell('shock', 3)]));
+  await settle(phone);
+  phone.change(() => writeSelection(SHAMAN, [spell('totem', 1, 'level-suggestion'), spell('shock', 3)]));
+  assert.equal(phone.requests.length, 0);
+});
+
 test('an account from a newer version does not disturb this one', () => {
   assert.equal(isReadable('somethingNew:us|mine-tester', '[]'), false);
 });
@@ -340,7 +392,7 @@ test('devices always end up equal, whatever the order of the changes', async () 
     const devices = [new Device(account), new Device(account), new Device(account)];
     for (let action = 0; action < 25; action += 1) {
       const device = devices[random(3)];
-      const kind = random(9);
+      const kind = random(11);
       if (kind === 0) device.change(() => writeTalentPlan(MINE, null));
       else if (kind === 1) device.change(() => writeTalentPlan(MINE, plan(...Array(1 + random(5)).fill(random(3)))));
       else if (kind === 2) device.receive();
@@ -348,7 +400,17 @@ test('devices always end up equal, whatever the order of the changes', async () 
       else if (kind === 4) device.reopen({ lost: random(2) === 0 });
       else if (kind === 5) device.change(() => writeCollected(MINE, [1, 2, 3, 4].filter(() => random(2))));
       else if (kind === 6) device.change(() => writePlan(MINE, guidePlan(run * 100 + action)));
-      else if (kind === 7)
+      else if (kind === 7) device.change(() => writePlaystyle(MINE, [null, 'tank', 'healer'][random(3)]));
+      else if (kind === 8)
+        device.change(() =>
+          writeSelection(
+            SHAMAN,
+            ['a', 'b', 'c', 'd'].flatMap((key) =>
+              random(2) ? [spell(key, 1 + random(4), random(3) ? 'player-reported' : 'level-suggestion')] : [],
+            ),
+          ),
+        );
+      else if (kind === 9)
         device.change(() => {
           const current = readPlan(MINE);
           const marks = () => [0, 1, 2, 3].filter(() => random(3) === 0);

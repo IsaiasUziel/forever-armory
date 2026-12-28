@@ -24,7 +24,7 @@ import {
   TABS,
   type Tab,
 } from '../shared/character-path';
-import type { AppStatus, Character, Language, TopSearch } from '../shared/types';
+import type { AppStatus, Character, Language, SelectedSpell, TopSearch } from '../shared/types';
 import { Account } from './components/Account';
 import { CharacterTab } from './components/CharacterTab';
 import { DungeonsTab } from './components/DungeonsTab';
@@ -50,6 +50,7 @@ import {
   readPlan,
   readPlaystyle,
   readRecent,
+  readSelection,
   readTalentPlan,
   RECENT_LIMIT,
   recentKey,
@@ -58,6 +59,7 @@ import {
   writePlan,
   writePlaystyle,
   writeRecent,
+  writeSelection,
   writeTalentPlan,
   type OwnCharacter,
   type RecentEntry,
@@ -225,6 +227,7 @@ export default function App() {
   const [character, setCharacter] = useState<Character | null>(null);
   const [plan, setPlan] = useState<SavedPlan | null>(null);
   const [playstyle, setPlaystyle] = useState<string | null>(null);
+  const [spells, setSpells] = useState<SelectedSpell[]>([]);
   const [collected, setCollected] = useState<ReadonlySet<number>>(new Set());
   const [talentPlan, setTalentPlan] = useState<TalentPlan | null>(null);
   const [changes, setChanges] = useState<VisitChanges | null>(null);
@@ -276,6 +279,7 @@ export default function App() {
       setCharacter(data);
       setPlan(readPlan(data));
       setPlaystyle(readPlaystyle(data));
+      setSpells(readSelection(data));
       setCollected(new Set(readCollected(data)));
       setTalentPlan(readTalentPlan(data));
       countSearch(data);
@@ -370,6 +374,12 @@ export default function App() {
     writePlaystyle(character, chosen);
   }
 
+  function updateSpells(next: SelectedSpell[]) {
+    if (!character) return;
+    setSpells(next);
+    writeSelection(character, next);
+  }
+
   function updateCollected(items: ReadonlySet<number>) {
     if (!character) return;
     setCollected(items);
@@ -386,6 +396,8 @@ export default function App() {
     setOwn(readOwnCharacters());
     if (!shown.current) return;
     setPlan(readPlan(shown.current));
+    setPlaystyle(readPlaystyle(shown.current));
+    setSpells(readSelection(shown.current));
     setCollected(new Set(readCollected(shown.current)));
     setTalentPlan(readTalentPlan(shown.current));
   }
@@ -633,6 +645,8 @@ export default function App() {
                 talents={upcomingTalents}
                 playstyle={playstyle}
                 onPlaystyle={updatePlaystyle}
+                savedSpells={spells}
+                onSpells={updateSpells}
                 aiConfigured={status?.aiConfigured !== false}
                 onPlan={updatePlan}
               />
