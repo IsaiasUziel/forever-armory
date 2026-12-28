@@ -18,7 +18,7 @@ import {
   type LootCatalog,
   type LootItem,
 } from '../shared/dungeon-loot';
-import { STAT_KEYS, wornStats, type StatKey } from '../shared/item-stats';
+import { STAT_KEYS, weaponSpeed, wornStats, type StatKey } from '../shared/item-stats';
 import data from '../shared/loot-catalog.json';
 import { lootEquipment } from '../shared/loot-equipment';
 import { nextUpgrade } from '../shared/loot-outlook';
@@ -193,6 +193,56 @@ test('the damage of the off hand counts for less than that of the main hand', ()
     assert.equal(review(axe(60), fighter, id).verdict, 'better', characterClass);
     assert.equal(review(axe(45), fighter, id).verdict, 'worse', characterClass);
   }
+});
+
+test('a slower weapon with the same damage per second suits classes that rely on strikes', () => {
+  const equipment = [
+    worn('MAIN_HAND', [], {
+      twoHanded: true,
+      details: {
+        lines: [], spells: [], dps: '(40 damage per second)', speed: 'Speed 2.20', subclass: 'Sword',
+      } as unknown as EquipmentItem['details'],
+    }),
+  ];
+  const mace = (speed: string, dps = 40) =>
+    piece({ slot: 'Two-Hand', type: 'Two-Handed Maces', stats: { dps }, details: { speed } });
+  for (const [characterClass, id] of [
+    ['Warrior', 'damage'], ['Paladin', 'shockadin'], ['Paladin', 'retribution'],
+    ['Shaman', 'enhancement'],
+  ]) {
+    const fighter = hero({ class: characterClass, equipment });
+    const slow = review(mace('Speed 3.60'), fighter, id);
+    assert.equal(slow.verdict, 'better', characterClass);
+    assert.deepEqual(slow.averageHit, { next: 144, current: 88 }, characterClass);
+    assert.equal(review(mace('Speed 2.20', 39), fighter, id).averageHit, null, characterClass);
+  }
+  const bear = review(mace('Speed 3.60'), hero({ class: 'Druid', equipment }), 'bear');
+  assert.deepEqual([bear.gain, bear.averageHit], [0, null]);
+});
+
+test('weapon speed does not push a dagger rogue toward swords', () => {
+  const handed = (subclass: string, speed: string) =>
+    hero({
+      class: 'Rogue',
+      equipment: [
+        worn('MAIN_HAND', [], {
+          details: {
+            lines: [], spells: [], dps: '(40 damage per second)', speed, subclass,
+          } as unknown as EquipmentItem['details'],
+        }),
+        weapon('OFF_HAND', 40),
+      ],
+    });
+  const sword = piece({
+    slot: 'Main Hand', type: 'One-Handed Swords', stats: { dps: 40 }, details: { speed: 'Speed 2.80' },
+  });
+  assert.equal(review(sword, handed('Dagger', 'Speed 1.60'), 'damage').gain, 0);
+  assert.ok(review(sword, handed('Sword', 'Speed 1.60'), 'damage').gain > 0);
+});
+
+test('the reference gives every weapon a speed', () => {
+  for (const { name, stats, details } of Object.values(catalog.items))
+    if (stats.dps !== undefined) assert.ok(weaponSpeed(details), name);
 });
 
 test('a hunter compares melee weapons, bows or both depending on the playstyle', () => {

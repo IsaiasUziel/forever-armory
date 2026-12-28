@@ -500,6 +500,8 @@ export const es: Messages = {
     change: 'Cambio si la reemplazas',
     capped: (stats) =>
       `Con esta pieza pasas del tope de ${stats.join(' y ')}. Lo que sobra cuenta poco o nada.`,
+    averageHit: (next, current) =>
+      `Daño medio por golpe: ${next}, el tuyo es ${current}. Tus ataques principales dependen de él.`,
     fromLevel: (level: number) => `Desde nivel ${level}`,
     sources: { several: 'Varios enemigos', more: (count) => `y ${count} más` },
     needsOneHander: 'Necesita un arma de una mano',
