@@ -24,6 +24,7 @@ export type PlanMessage =
   | { kind: 'refused'; node: TalentNode; refusal: Refusal; index?: number }
   | { kind: 'fitted'; dropped: number }
   | { kind: 'frozen' }
+  | { kind: 'adopted' }
   | { kind: 'cleared' }
   | { kind: 'restored' };
 
@@ -112,6 +113,7 @@ export function useTalentPlan(
       const { plan, dropped } = fitPlan(view, trees, character);
       store(plan, { kind: 'fitted', dropped }, view.plan);
     },
+    adopt: (plan: TalentPlan) => store(plan, { kind: 'adopted' }, saved),
     restore: () => previous && store(previous, { kind: 'restored' }),
   };
 }

@@ -280,6 +280,21 @@ export const en = {
                 : `${dropped} points no longer fit and were removed.`
             }`,
       frozen: 'Update the plan before changing it. The button is above the trees.',
+      shared: {
+        share: 'Share the plan',
+        shareFailed: 'Could not copy',
+        mode: 'Shared plan',
+        title: (name: string) => `Someone shared this plan for ${name} with you.`,
+        intro: 'You can look at it without saving it. If you save it, it becomes your plan for this character and you can change it.',
+        replaces: (points: number) =>
+          `It takes the place of the plan you have now, with ${points === 1 ? '1 point' : `${points} points`}. If you change your mind, choose Restore the plan before you leave the page.`,
+        save: 'Save as my plan',
+        discard: 'Do not save it',
+        saved: 'You saved the shared plan.',
+        changed: 'The current talents no longer match this plan. You see it as it was shared.',
+        broken: 'The link does not contain a complete plan. Ask for it again.',
+        close: 'Close',
+      },
       cleared: 'You cleared the plan.',
       restored: 'The plan is back as it was.',
       atMax: 'It is already at its maximum rank.',

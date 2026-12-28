@@ -1815,6 +1815,14 @@ footer {
   justify-items: start;
   gap: 8px;
 }
+.shared-plan {
+  display: grid;
+  gap: 8px;
+}
+.broken-plan {
+  justify-items: start;
+  margin-bottom: 18px;
+}
 .plan-bar {
   position: sticky;
   bottom: 0;
@@ -1844,8 +1852,16 @@ footer {
 .plan-order {
   margin-top: 24px;
 }
-.plan-order h3 {
+.plan-order header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin-bottom: 8px;
+}
+.plan-order h3 {
+  margin: 0;
   font-family: var(--display);
   font-size: 22px;
   font-weight: 500;
@@ -3491,7 +3507,7 @@ footer {
     padding: 8px 10px;
     font-size: 13px;
   }
-  main:has(> div:not([hidden]) > .talents-page > .plan-bar) > .mobile-cta {
+  main:has(> div:not([hidden]) > .talents-page > :is(.plan-bar, .shared-view)) > .mobile-cta {
     display: none;
   }
   .mobile-cta .button {
