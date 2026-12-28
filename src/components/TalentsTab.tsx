@@ -4,9 +4,11 @@ import type { Character, TalentTree } from '../../shared/types';
 import { errorText, useI18n } from '../i18n';
 import { parsePlanCode, planCode, planPath } from '../lib/plan-link';
 import { NO_POINTS, planView, treePoints, type TalentPlan } from '../lib/talent-plan';
+import { followedEntry, freeName, newPlanId, type PlanEntry } from '../lib/talent-plans';
 import { leadBranch } from '../lib/talents';
-import { useTalentPlan } from '../lib/use-talent-plan';
+import { useTalentPlan, type EditedPlan } from '../lib/use-talent-plan';
 import type { useTalentTrees } from '../lib/use-talent-trees';
+import { PlanPicker } from './PlanPicker';
 import { BrokenPlanLink, SharedPlan } from './SharedPlan';
 import { PlanBar, PlanIntro, PlanOrder } from './TalentPlan';
 import { TalentTreePanel, treeStyle } from './TalentTreePanel';
@@ -17,16 +19,20 @@ export function TalentsTab({
   character,
   active,
   talents: { trees, error, loading, retry },
-  plan,
+  plans,
+  followedPlan,
   onPlan,
+  onFollow,
   sharedPlan,
   onSharedPlanClosed,
 }: {
   character: Character;
   active: boolean;
   talents: ReturnType<typeof useTalentTrees>;
-  plan: TalentPlan | null;
-  onPlan: (plan: TalentPlan | null) => void;
+  plans: PlanEntry[];
+  followedPlan: string;
+  onPlan: (id: string, plan: TalentPlan | null) => void;
+  onFollow: (id: string) => void;
   sharedPlan: string | null;
   onSharedPlanClosed: () => void;
 }) {
@@ -39,8 +45,10 @@ export function TalentsTab({
     <TalentTrees
       character={character}
       trees={trees}
-      plan={plan}
+      plans={plans}
+      followedPlan={followedPlan}
       onPlan={onPlan}
+      onFollow={onFollow}
       shared={shared}
       onSharedClosed={onSharedPlanClosed}
     />
@@ -114,28 +122,38 @@ function TalentsSummary({
 export function TalentTrees({
   character,
   trees,
-  plan,
+  plans,
+  followedPlan,
   onPlan,
+  onFollow,
   shared,
   onSharedClosed,
   initialMode = 'current',
 }: {
   character: Character;
   trees: TalentTree[];
-  plan: TalentPlan | null;
-  onPlan: (plan: TalentPlan | null) => void;
+  plans: PlanEntry[];
+  followedPlan: string;
+  onPlan: (id: string, plan: TalentPlan | null) => void;
+  onFollow: (id: string) => void;
   shared: TalentPlan | null;
   onSharedClosed: () => void;
   initialMode?: TalentMode;
 }) {
   const { t } = useI18n();
-  const isOwn = shared !== null && plan !== null && planCode(shared) === planCode(plan);
+  const code = shared && planCode(shared);
+  const own = plans.find(({ plan }) => planCode(plan) === code);
+  const isOwn = own !== undefined;
   const linkedMode = isOwn ? 'plan' : 'shared';
   const [chosenMode, setMode] = useState<TalentMode>(shared ? linkedMode : initialMode);
+  const followed = followedEntry(plans, followedPlan);
+  const [selected, setSelected] = useState((own ?? followed)?.id ?? '');
+  const [draft, setDraft] = useState<{ id: string; name?: string } | null>(null);
   const [seen, setSeen] = useState(shared);
   if (shared !== seen) {
     setSeen(shared);
     if (shared) setMode(linkedMode);
+    if (own) setSelected(own.id);
   }
   useEffect(() => {
     if (isOwn) onSharedClosed();
@@ -143,7 +161,25 @@ export function TalentTrees({
   const offered = isOwn ? null : shared;
   const mode = chosenMode === 'shared' && !offered ? 'current' : chosenMode;
   const [picked, setPicked] = useState<string | null>(null);
-  const planner = useTalentPlan(character, trees, plan, onPlan);
+  const saved = plans.find(({ id }) => id === selected);
+  const shownEntry = saved ?? (draft?.id === selected ? null : followed);
+  const edited: EditedPlan = shownEntry
+    ? { ...shownEntry, name: shownEntry.plan.name }
+    : { id: selected, name: draft?.name, plan: null };
+  const planner = useTalentPlan(character, trees, edited, (id, plan) => {
+    if (!plan) setDraft({ id, name: edited.name });
+    setSelected(id);
+    onPlan(id, plan);
+  });
+  function createPlan() {
+    const id = newPlanId();
+    setDraft({ id, name: freeName(plans) });
+    setSelected(id);
+  }
+  function renamePlan(name: string) {
+    if (edited.plan) onPlan(edited.id, { ...edited.plan, name });
+    else setDraft({ id: edited.id, name });
+  }
   const planning = mode === 'plan';
   const { view } = planner;
   const sharedView = offered && planView(offered, trees, character);
@@ -190,19 +226,35 @@ export function TalentTrees({
           </button>
         )}
       </div>
+      {planning && followed && (
+        <PlanPicker
+          entries={plans}
+          current={{ id: edited.id, name: edited.name, saved: edited.plan !== null }}
+          followed={followed}
+          onPick={setSelected}
+          onCreate={createPlan}
+          onRename={renamePlan}
+          onFollow={() => onFollow(edited.id)}
+        />
+      )}
       {planning && <PlanIntro planner={planner} character={character} />}
       {mode === 'shared' && offered && sharedView && (
         <SharedPlan
           character={character}
           view={sharedView}
-          ownPoints={plan?.order.length ?? 0}
+          ownPlans={plans.length}
           onSave={() => {
-            planner.adopt(offered);
+            planner.adopt(
+              plans.length ? newPlanId() : '',
+              plans.length
+                ? { ...offered, name: freeName(plans, t.talents.plan.shared.mode) }
+                : offered,
+            );
             setMode('plan');
             onSharedClosed();
           }}
           onDiscard={() => {
-            setMode(plan ? 'plan' : 'current');
+            setMode(plans.length ? 'plan' : 'current');
             onSharedClosed();
           }}
         />

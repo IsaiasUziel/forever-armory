@@ -10,9 +10,11 @@ import {
   readPlan,
   readPlaystyle,
   readSelection,
-  readTalentPlan,
+  readFollowedPlan,
+  readTalentPlansOf,
   writeCollected,
   writeOwnCharacters,
+  writeFollowedPlan,
   writePlan,
   writePlaystyle,
   writeSelection,
@@ -116,7 +118,10 @@ class Device {
     });
   }
 
-  plan = () => this.use(() => readTalentPlan(MINE)?.order ?? null);
+  plan = () => this.use(() => readTalentPlansOf(MINE).find(({ id }) => id === '')?.plan.order ?? null);
+  plans = () =>
+    this.use(() => readTalentPlansOf(MINE).map(({ plan: { name, order } }) => [name ?? null, order]));
+  followed = () => this.use(() => readFollowedPlan(MINE));
   characters = () => this.use(() => readOwnCharacters().map(({ slug }) => slug));
   collected = () => this.use(() => readCollected(MINE));
   spells = () =>
@@ -142,17 +147,17 @@ test('a plan made on one device appears on the other and follows its changes', a
   const phone = new Device(account), mac = new Device(account);
   phone.change(() => {
     writeOwnCharacters([MINE]);
-    writeTalentPlan(MINE, plan(1, 1));
+    writeTalentPlan(MINE, '', plan(1, 1));
   });
   await settle(phone, mac);
   assert.deepEqual(mac.plan(), [1, 1]);
   assert.deepEqual(mac.characters(), ['mine-tester']);
   assert.ok(mac.pulls > 0);
-  mac.change(() => writeTalentPlan(MINE, plan(1, 1, 2)));
+  mac.change(() => writeTalentPlan(MINE, '', plan(1, 1, 2)));
   await settle(phone, mac);
   assert.deepEqual(phone.plan(), [1, 1, 2]);
   phone.change(() => {
-    writeTalentPlan(MINE, null);
+    writeTalentPlan(MINE, '', null);
     writeOwnCharacters([]);
   });
   await settle(phone, mac);
@@ -178,8 +183,8 @@ for (const [keep, expected] of [['local', [2]], ['remote', [1]]] as const)
   test(`two different plans wait for the player, who keeps the ${keep} one`, async () => {
     const account = new Account();
     const phone = new Device(account), mac = new Device(account);
-    phone.change(() => writeTalentPlan(MINE, plan(1)));
-    mac.change(() => writeTalentPlan(MINE, plan(2)));
+    phone.change(() => writeTalentPlan(MINE, '', plan(1)));
+    mac.change(() => writeTalentPlan(MINE, '', plan(2)));
     await settle(phone);
     await settle(phone, mac);
     assert.deepEqual([phone.plan(), mac.plan()], [[1], [2]]);
@@ -190,12 +195,54 @@ for (const [keep, expected] of [['local', [2]], ['remote', [1]]] as const)
     assert.deepEqual(mac.state.questions, []);
   });
 
+test('keeping both plans turns the one on this device into another plan', async () => {
+  const account = new Account();
+  const phone = new Device(account), mac = new Device(account);
+  phone.change(() => writeTalentPlan(MINE, '', plan(1)));
+  mac.change(() => writeTalentPlan(MINE, '', plan(2)));
+  await settle(phone);
+  await settle(phone, mac);
+  mac.use(() => mac.sync.answer(mac.state.questions[0].id, 'both'));
+  await settle(phone, mac);
+  for (const device of [phone, mac]) {
+    assert.deepEqual(device.plans(), [[null, [1]], ['Plan 2', [2]]]);
+    assert.deepEqual(device.state.questions, []);
+  }
+});
+
+test('several plans of one character and the followed one travel on their own', async () => {
+  const account = new Account();
+  const phone = new Device(account), mac = new Device(account);
+  phone.change(() => {
+    writeTalentPlan(MINE, '', plan(1));
+    writeTalentPlan(MINE, 'pvp', { ...plan(2), name: 'PvP' });
+    writeFollowedPlan(MINE, 'pvp');
+  });
+  await settle(phone, mac);
+  assert.deepEqual(mac.plans(), [[null, [1]], ['PvP', [2]]]);
+  assert.equal(mac.followed(), 'pvp');
+  phone.change(() => writeTalentPlan(MINE, '', plan(1, 1)));
+  mac.change(() => writeTalentPlan(MINE, 'pvp', { ...plan(2, 2), name: 'Arena' }));
+  await settle(phone, mac);
+  for (const device of [phone, mac]) {
+    assert.deepEqual(device.plans(), [[null, [1, 1]], ['Arena', [2, 2]]]);
+    assert.deepEqual(device.state.questions, []);
+  }
+  mac.change(() => {
+    writeTalentPlan(MINE, 'pvp', null);
+    writeFollowedPlan(MINE, '');
+  });
+  await settle(phone, mac);
+  assert.deepEqual(phone.plans(), [[null, [1, 1]]]);
+  assert.deepEqual([...account.saves.keys()], ['talentPlan:us|mine-tester']);
+});
+
 test('changing a plan again before the first save returns asks nothing', async () => {
   const account = new Account();
   const phone = new Device(account);
   phone.receive();
-  phone.change(() => writeTalentPlan(MINE, plan(1)));
-  phone.change(() => writeTalentPlan(MINE, plan(1, 1)));
+  phone.change(() => writeTalentPlan(MINE, '', plan(1)));
+  phone.change(() => writeTalentPlan(MINE, '', plan(1, 1)));
   assert.equal(phone.requests.length, 1);
   assert.equal(phone.state.saving, true);
   await settle(phone);
@@ -207,8 +254,8 @@ test('closing the page right after a save asks nothing on return', async () => {
   const account = new Account();
   const phone = new Device(account);
   phone.receive();
-  phone.change(() => writeTalentPlan(MINE, plan(1)));
-  phone.use(() => writeTalentPlan(MINE, plan(1, 1)));
+  phone.change(() => writeTalentPlan(MINE, '', plan(1)));
+  phone.use(() => writeTalentPlan(MINE, '', plan(1, 1)));
   phone.deliver();
   phone.reopen();
   await settle(phone);
@@ -219,10 +266,10 @@ test('closing the page right after a save asks nothing on return', async () => {
 test('an edit survives the plan being deleted elsewhere', async () => {
   const account = new Account();
   const phone = new Device(account), mac = new Device(account);
-  phone.change(() => writeTalentPlan(MINE, plan(1)));
+  phone.change(() => writeTalentPlan(MINE, '', plan(1)));
   await settle(phone, mac);
-  phone.change(() => writeTalentPlan(MINE, null));
-  mac.change(() => writeTalentPlan(MINE, plan(1, 2)));
+  phone.change(() => writeTalentPlan(MINE, '', null));
+  mac.change(() => writeTalentPlan(MINE, '', plan(1, 2)));
   await settle(phone);
   await settle(phone, mac);
   assert.deepEqual([phone.plan(), mac.plan()], [[1, 2], [1, 2]]);
@@ -233,7 +280,7 @@ test('a refused save keeps the plan on the device and says so', async () => {
   account.refuse = true;
   const phone = new Device(account);
   phone.receive();
-  phone.change(() => writeTalentPlan(MINE, plan(1)));
+  phone.change(() => writeTalentPlan(MINE, '', plan(1)));
   await settle(phone);
   assert.deepEqual(phone.plan(), [1]);
   assert.equal(phone.state.failed, true);
@@ -245,7 +292,7 @@ test('a refused save keeps the plan on the device and says so', async () => {
 
 test('another account on the same device never deletes what is there', async () => {
   const phone = new Device(new Account());
-  phone.change(() => writeTalentPlan(MINE, plan(1)));
+  phone.change(() => writeTalentPlan(MINE, '', plan(1)));
   await settle(phone);
   phone.account = new Account();
   phone.reopen({ id: 'account-2' });
@@ -259,7 +306,7 @@ test('unreadable saves are left alone on both sides', async () => {
   const id = { kind: 'talentPlan', key: 'us|mine-tester' } as const;
   account.saves.set(saveId(id), { ...id, value: '{"start":"newer"}' });
   const phone = new Device(account);
-  phone.change(() => writeTalentPlan(MINE, plan(1)));
+  phone.change(() => writeTalentPlan(MINE, '', plan(1)));
   await settle(phone);
   assert.deepEqual(phone.plan(), [1]);
   assert.equal(account.saves.get(saveId(id))?.value, '{"start":"newer"}');
@@ -392,9 +439,9 @@ test('devices always end up equal, whatever the order of the changes', async () 
     const devices = [new Device(account), new Device(account), new Device(account)];
     for (let action = 0; action < 25; action += 1) {
       const device = devices[random(3)];
-      const kind = random(11);
-      if (kind === 0) device.change(() => writeTalentPlan(MINE, null));
-      else if (kind === 1) device.change(() => writeTalentPlan(MINE, plan(...Array(1 + random(5)).fill(random(3)))));
+      const kind = random(13);
+      if (kind === 0) device.change(() => writeTalentPlan(MINE, '', null));
+      else if (kind === 1) device.change(() => writeTalentPlan(MINE, '', plan(...Array(1 + random(5)).fill(random(3)))));
       else if (kind === 2) device.receive();
       else if (kind === 3) device.deliver();
       else if (kind === 4) device.reopen({ lost: random(2) === 0 });
@@ -411,6 +458,9 @@ test('devices always end up equal, whatever the order of the changes', async () 
           ),
         );
       else if (kind === 9)
+        device.change(() => writeTalentPlan(MINE, 'b', random(3) ? { ...plan(...Array(1 + random(3)).fill(random(3))), name: 'B' } : null));
+      else if (kind === 10) device.change(() => writeFollowedPlan(MINE, ['', 'b'][random(2)]));
+      else if (kind === 11)
         device.change(() => {
           const current = readPlan(MINE);
           const marks = () => [0, 1, 2, 3].filter(() => random(3) === 0);
@@ -441,14 +491,14 @@ test('the question names the character and describes both plans', () => {
   const html = renderToStaticMarkup(
     <PlanQuestions
       questions={[{
-        id: 'talentPlan:us|uzgar-ashhammer',
+        id: 'talentPlan:us|uzgar-ashhammer|pvp',
         local: JSON.stringify(plan(1)),
-        remote: JSON.stringify({ ...plan(1, 2), start: 'current' }),
+        remote: JSON.stringify({ ...plan(1, 2), start: 'current', name: 'PvP' }),
       }]}
       onAnswer={() => undefined}
     />,
   );
   assert.match(html, /You have two talent plans for Uzgar Ashhammer/);
   assert.match(html, /On this device<\/dt><dd>1 point, from level 10/);
-  assert.match(html, /In your account<\/dt><dd>2 points, from your current talents/);
+  assert.match(html, /In your account<\/dt><dd>PvP, 2 points, from your current talents/);
 });

@@ -19,6 +19,7 @@ export interface TalentPlan {
   start: PlanStart;
   base: TalentPoints;
   order: number[];
+  name?: string;
 }
 
 export type TalentReader = Pick<Character, 'level' | 'specialization'>;
@@ -348,14 +349,15 @@ export function fitPlan(
   const { pending } = splitLearned(plan, current);
   const { placed, unfit } = replay(base, pending, trees);
   return {
-    plan: { start: plan.start, base, order: placed.map(({ node }) => node.id) },
+    plan: { ...plan, base, order: placed.map(({ node }) => node.id) },
     dropped: unfit.length,
   };
 }
 
-export type NextTalents =
+export type NextTalents = (
   | { status: 'respec' | 'changed' }
-  | { status: 'ready'; now: PlanStep[]; later: PlanStep[]; unplanned: number };
+  | { status: 'ready'; now: PlanStep[]; later: PlanStep[]; unplanned: number }
+) & { planName?: string };
 
 export function nextTalents(
   plan: TalentPlan,

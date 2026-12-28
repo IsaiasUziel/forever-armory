@@ -8,6 +8,7 @@ import type {
   SelectedSpell,
 } from '../../shared/types';
 import { MAX_POINTS, type TalentPlan, type TalentPoints } from './talent-plan';
+import { sortedPlans, type PlanEntry } from './talent-plans';
 
 export function read(key: string): unknown {
   try {
@@ -257,10 +258,8 @@ export function readQuota(): Quota | null {
 
 export const writeQuota = (quota: Quota) => write(QUOTA_KEY, quota);
 
-const PLAYSTYLES_KEY = 'forever-armory.playstyles.v1';
-
-export function readPlaystyles(): Record<string, string> {
-  const parsed = read(PLAYSTYLES_KEY);
+function readChoices(storageKey: string): Record<string, string> {
+  const parsed = read(storageKey);
   if (!parsed || typeof parsed !== 'object') return {};
   return Object.fromEntries(
     Object.entries(parsed).filter(
@@ -269,13 +268,20 @@ export function readPlaystyles(): Record<string, string> {
   );
 }
 
+function writeChoice(storageKey: string, key: string, choice: string | null) {
+  const { [key]: _previous, ...others } = readChoices(storageKey);
+  write(storageKey, choice ? { ...others, [key]: choice } : others);
+}
+
+const PLAYSTYLES_KEY = 'forever-armory.playstyles.v1';
+
+export const readPlaystyles = () => readChoices(PLAYSTYLES_KEY);
+
 export const readPlaystyle = (character: Pick<Character, 'region' | 'slug'>): string | null =>
   readPlaystyles()[characterKey(character)] ?? null;
 
-export function writePlaystyleAt(key: string, playstyle: string | null) {
-  const { [key]: _previous, ...others } = readPlaystyles();
-  write(PLAYSTYLES_KEY, playstyle ? { ...others, [key]: playstyle } : others);
-}
+export const writePlaystyleAt = (key: string, playstyle: string | null) =>
+  writeChoice(PLAYSTYLES_KEY, key, playstyle);
 
 export const writePlaystyle = (
   character: Pick<Character, 'region' | 'slug'>,
@@ -310,7 +316,23 @@ export const writeCollected = (
   items: Iterable<number>,
 ) => writeCollectedAt(characterKey(character), items);
 
+const FOLLOWED_PLANS_KEY = 'forever-armory.followed-plans.v1';
+
+export const readFollowedPlans = () => readChoices(FOLLOWED_PLANS_KEY);
+
+export const readFollowedPlan = (character: Pick<Character, 'region' | 'slug'>): string =>
+  readFollowedPlans()[characterKey(character)] ?? '';
+
+export const writeFollowedPlanAt = (key: string, id: string | null) =>
+  writeChoice(FOLLOWED_PLANS_KEY, key, id);
+
+export const writeFollowedPlan = (
+  character: Pick<Character, 'region' | 'slug'>,
+  id: string,
+) => writeFollowedPlanAt(characterKey(character), id);
+
 const TALENT_PLANS_KEY = 'forever-armory.talent-plans.v1';
+const MAX_STORED_NAME = 60;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
@@ -333,19 +355,31 @@ export const isTalentPlan = (value: unknown): value is TalentPlan =>
   Array.isArray(value.order) &&
   value.order.length > 0 &&
   value.order.length <= MAX_POINTS &&
-  value.order.every(isCount);
+  value.order.every(isCount) &&
+  (value.name === undefined ||
+    (typeof value.name === 'string' &&
+      value.name !== '' &&
+      value.name.length <= MAX_STORED_NAME));
 
 export function readTalentPlans(): Record<string, unknown> {
   const parsed = read(TALENT_PLANS_KEY);
   return isRecord(parsed) ? parsed : {};
 }
 
-export function readTalentPlan(
-  character: Pick<Character, 'region' | 'slug'>,
-): TalentPlan | null {
-  const saved = readTalentPlans()[characterKey(character)];
-  return isTalentPlan(saved) ? saved : null;
+export const talentPlanKey = (key: string, id: string) => (id ? `${key}|${id}` : key);
+
+export function readTalentPlansAt(key: string): PlanEntry[] {
+  return sortedPlans(
+    Object.entries(readTalentPlans()).flatMap(([entry, plan]) =>
+      isTalentPlan(plan) && (entry === key || entry.startsWith(`${key}|`))
+        ? [{ id: entry.slice(key.length + 1), plan }]
+        : [],
+    ),
+  );
 }
+
+export const readTalentPlansOf = (character: Pick<Character, 'region' | 'slug'>) =>
+  readTalentPlansAt(characterKey(character));
 
 export function writeTalentPlanAt(key: string, plan: TalentPlan | null) {
   const { [key]: _previous, ...others } = readTalentPlans();
@@ -354,8 +388,9 @@ export function writeTalentPlanAt(key: string, plan: TalentPlan | null) {
 
 export const writeTalentPlan = (
   character: Pick<Character, 'region' | 'slug'>,
+  id: string,
   plan: TalentPlan | null,
-) => writeTalentPlanAt(characterKey(character), plan);
+) => writeTalentPlanAt(talentPlanKey(characterKey(character), id), plan);
 
 const LANGUAGE_KEY = 'forever-armory.language.v1';
 

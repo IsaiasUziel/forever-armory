@@ -98,7 +98,7 @@ export const en = {
     expired: 'The sign-in took too long. Try again.',
     signInFailed: 'The sign-in did not finish. Try again.',
     question: (name: string) => `You have two talent plans for ${name}`,
-    questionText: 'Choose which one to keep. The other one is deleted.',
+    questionText: 'Keep both or only one of them. If you choose one, the other is deleted.',
     here: 'On this device',
     there: 'In your account',
     points: (count: number) => (count === 1 ? '1 point' : `${count} points`),
@@ -106,6 +106,7 @@ export const en = {
       current: 'from your current talents',
       empty: 'from level 10',
     },
+    keepBoth: 'Keep both',
     keepHere: 'Keep the one on this device',
     keepThere: 'Keep the one in your account',
   },
@@ -280,14 +281,29 @@ export const en = {
                 : `${dropped} points no longer fit and were removed.`
             }`,
       frozen: 'Update the plan before changing it. The button is above the trees.',
+      picker: {
+        label: 'Your plans',
+        create: 'New plan',
+        full: (max: number) =>
+          `You can have up to ${max} plans for each character. Clear one to make another.`,
+        inUse: 'the one you follow',
+        follows: 'Character and Guide follow this plan.',
+        followsOther: (name: string) => `Character and Guide follow ${name}.`,
+        follow: 'Follow this plan',
+        rename: 'Rename',
+        name: 'Plan name',
+        saveName: 'Save',
+        cancel: 'Cancel',
+      },
       shared: {
         share: 'Share the plan',
         shareFailed: 'Could not copy',
         mode: 'Shared plan',
         title: (name: string) => `Someone shared this plan for ${name} with you.`,
-        intro: 'You can look at it without saving it. If you save it, it becomes your plan for this character and you can change it.',
-        replaces: (points: number) =>
-          `It takes the place of the plan you have now, with ${points === 1 ? '1 point' : `${points} points`}. If you change your mind, choose Restore the plan before you leave the page.`,
+        intro: 'You can look at it without saving it. Save it if you want to change it.',
+        added: 'It is added to the plans you already have.',
+        full: (max: number) =>
+          `You already have ${max} plans for this character. Clear one to save this one.`,
         save: 'Save as my plan',
         discard: 'Do not save it',
         saved: 'You saved the shared plan.',
@@ -330,6 +346,7 @@ export const en = {
     next: {
       title: 'Your next talents',
       intro: 'From the plan you made in the Talents tab.',
+      introNamed: (name: string) => `From ${name}, the plan you follow in the Talents tab.`,
       planned: 'Next in your plan',
       now: 'Take it now',
       group: 'In the order of your plan',

@@ -6,7 +6,8 @@ import type { Character, GuideAction, TalentNode, TalentTree } from '../shared/t
 import { NextTalent, NextTalentsPanel, withPlannedTalents } from '../src/components/NextTalents';
 import { messageText, PlanIntro, PlanOrder } from '../src/components/TalentPlan';
 import { TalentTrees, type TalentMode } from '../src/components/TalentsTab';
-import { readTalentPlan, writeTalentPlan } from '../src/lib/storage';
+import { readTalentPlansOf, writeTalentPlan as writePlanAt } from '../src/lib/storage';
+import { followedEntry, freeName, MAX_PLANS } from '../src/lib/talent-plans';
 import {
   addPoint,
   currentPoints,
@@ -377,15 +378,21 @@ function withStorage(run: (stored: Map<string, string>) => void) {
 }
 
 const KEY = 'forever-armory.talent-plans.v1';
+type Owner = Pick<Character, 'region' | 'slug'>;
+const readTalentPlan = (owner: Owner) =>
+  readTalentPlansOf(owner).find(({ id }) => id === '')?.plan ?? null;
+const writeTalentPlan = (owner: Owner, plan: TalentPlan | null) => writePlanAt(owner, '', plan);
 const page = (
   character: Character,
   initialMode: TalentMode = 'plan',
   shared: TalentPlan | null = null,
+  followedPlan = '',
 ) =>
   renderToStaticMarkup(
     <TalentTrees
       character={character} trees={trees} initialMode={initialMode}
-      plan={readTalentPlan(character)} onPlan={() => undefined}
+      plans={readTalentPlansOf(character)} followedPlan={followedPlan}
+      onPlan={() => undefined} onFollow={() => undefined}
       shared={shared} onSharedClosed={() => undefined}
     />,
   );
@@ -493,7 +500,7 @@ test('changing where the plan starts clears it and offers it back', () => {
   const saved = planFor(veteran, [STRIKE]);
   function Chosen({ start }: { start: PlanStart }) {
     const [plan, setPlan] = useState<TalentPlan | null>(saved);
-    const planner = useTalentPlan(veteran, trees, plan, setPlan);
+    const planner = useTalentPlan(veteran, trees, { id: '', plan }, (_, next) => setPlan(next));
     const [asked, setAsked] = useState(false);
     if (!asked) {
       setAsked(true);
@@ -609,10 +616,10 @@ test('a shared plan is shown read-only until it is saved', () =>
     assert.match(html, /aria-pressed="true"[^>]*>(?:<svg.*?<\/svg>)? ?Shared plan/);
     assert.match(html, /plan-row is-now/);
     assert.doesNotMatch(html, /Share the plan|is-available/);
-    assert.doesNotMatch(html, /node-remove|plan-row-actions|class="plan-bar"|takes the place/);
+    assert.doesNotMatch(html, /node-remove|plan-row-actions|class="plan-bar"|is added to/);
 
     writeTalentPlan(rookie, planFor(rookie, [GUARD]));
-    assert.ok(page(rookie, 'current', shared).includes(en.talents.plan.shared.replaces(1)));
+    assert.ok(page(rookie, 'current', shared).includes(en.talents.plan.shared.added));
 
     writeTalentPlan(rookie, shared);
     const own = page(rookie, 'current', shared);
@@ -625,25 +632,83 @@ test('a shared plan is shown read-only until it is saved', () =>
     assert.ok(outdated.includes(en.talents.plan.shared.changed));
   }));
 
-test('saving a shared plan lets the player bring the previous one back', () => {
+test('several plans show which one is open and which one is followed', () =>
+  withStorage(() => {
+    const rookie = hero(11, {});
+    const text = en.talents.plan.picker;
+    writeTalentPlan(rookie, planFor(rookie, [GUARD]));
+    const single = page(rookie);
+    assert.ok(single.includes(text.create));
+    assert.doesNotMatch(single, /plan-follow|Plan 1/);
+
+    writePlanAt(rookie, 'b', { ...planFor(rookie, [POWER, FOCUS]), name: 'PvP' });
+    const first = page(rookie);
+    assert.match(first, /aria-pressed="true"[^>]*>(?:<svg.*?<\/svg>)?Plan 1<span[^>]*>, the one you follow/);
+    assert.ok(first.includes(text.follows));
+    assert.doesNotMatch(first, new RegExp(text.follow + '<'));
+    const second = page(rookie, 'plan', null, 'b');
+    assert.match(second, /aria-pressed="true"[^>]*>(?:<svg.*?<\/svg>)?PvP<span/);
+    assert.match(second, /2 of 51 points/);
+
+    const opened = page(rookie, 'current', planFor(rookie, [POWER, FOCUS]));
+    assert.doesNotMatch(opened, /Shared plan/);
+    assert.ok(opened.includes(text.followsOther('Plan 1')));
+    assert.match(opened, new RegExp(text.follow + '<'));
+
+    for (const id of ['c', 'd', 'e']) writePlanAt(rookie, id, { ...planFor(rookie, [GUARD]), name: id });
+    assert.ok(page(rookie).includes(text.full(MAX_PLANS)));
+    const refused = page(rookie, 'current', planFor(rookie, times(3, POWER)));
+    assert.ok(refused.includes(en.talents.plan.shared.full(MAX_PLANS)));
+    assert.match(refused, /button primary" disabled=""/);
+  }));
+
+test('names stay free of repeats and a missing followed plan gives way to the first', () => {
+  const plan = planFor(hero(11, {}), [POWER]);
+  const entries = [{ id: '', plan }, { id: 'b', plan: { ...plan, name: 'PvP' } }];
+  assert.equal(freeName([]), 'Plan 1');
+  assert.equal(freeName(entries), 'Plan 2');
+  assert.equal(freeName([entries[1]]), 'Plan 1');
+  assert.equal(freeName(entries, 'PvP'), 'PvP 2');
+  assert.equal(followedEntry(entries, 'b'), entries[1]);
+  assert.equal(followedEntry(entries, 'gone'), entries[0]);
+  assert.equal(followedEntry([], 'b'), null);
+  const panel = (planName?: string) =>
+    renderToStaticMarkup(
+      <NextTalentsPanel
+        talents={{ ...nextTalents(plan, trees, hero(11, {}))!, planName }}
+        character={hero(11, {})}
+      />,
+    );
+  assert.ok(panel('PvP').includes(en.talents.next.introNamed('PvP')));
+  assert.ok(panel().includes(en.talents.next.intro));
+});
+
+test('saving, clearing and restoring keep each plan and its name apart', () => {
   const rookie = hero(11, {});
-  const mine = planFor(rookie, [GUARD]);
+  const mine = { ...planFor(rookie, [GUARD]), name: 'Mine' };
   const shared = planFor(rookie, [POWER, FOCUS]);
-  const saves: (TalentPlan | null)[] = [];
-  function Adopt() {
-    const [plan, setPlan] = useState<TalentPlan | null>(mine);
+  const saves: [string, TalentPlan | null][] = [];
+  const messages: (string | undefined)[] = [];
+  function Edit() {
+    const [plans, setPlans] = useState<Record<string, TalentPlan | null>>({ a: mine });
+    const [id, setId] = useState('a');
     const [step, setStep] = useState(0);
-    const planner = useTalentPlan(rookie, trees, plan, (next) => {
-      saves.push(next);
-      setPlan(next);
+    const planner = useTalentPlan(rookie, trees, { id, name: 'Mine', plan: plans[id] ?? null }, (at, next) => {
+      saves.push([at, next]);
+      setPlans({ ...plans, [at]: next });
+      setId(at);
     });
-    if (step === 0) planner.adopt(shared);
+    messages.push(planner.message?.kind);
+    if (step === 0) planner.clear();
     if (step === 1) planner.restore();
-    if (step < 2) setStep(step + 1);
+    if (step === 2) planner.adopt('b', shared);
+    if (step === 3) setId('a');
+    if (step < 4) setStep(step + 1);
     return null;
   }
-  renderToStaticMarkup(<Adopt />);
-  assert.deepEqual(saves, [shared, mine]);
+  renderToStaticMarkup(<Edit />);
+  assert.deepEqual(saves, [['a', null], ['a', mine], ['b', shared]]);
+  assert.deepEqual(messages, [undefined, 'cleared', 'restored', 'adopted', undefined]);
 });
 
 test('a refused change explains itself in the row of the talent', () => {
@@ -651,7 +716,7 @@ test('a refused change explains itself in the row of the talent', () => {
   const saved = planFor(rookie, [...times(5, POWER), STRIKE, FOCUS]);
   function Attempt({ change }: { change: (planner: TalentPlanner) => void }) {
     const [plan, setPlan] = useState<TalentPlan | null>(saved);
-    const planner = useTalentPlan(rookie, trees, plan, setPlan);
+    const planner = useTalentPlan(rookie, trees, { id: '', plan }, (_, next) => setPlan(next));
     const [asked, setAsked] = useState(false);
     if (!asked) {
       setAsked(true);

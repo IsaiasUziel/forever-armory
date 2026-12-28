@@ -2,23 +2,25 @@ import { Save, X } from 'lucide-react';
 import type { Character } from '../../shared/types';
 import { useI18n } from '../i18n';
 import type { PlanView } from '../lib/talent-plan';
+import { MAX_PLANS } from '../lib/talent-plans';
 import { PlanNotices } from './TalentPlan';
 
 export function SharedPlan({
   character,
   view,
-  ownPoints,
+  ownPlans,
   onSave,
   onDiscard,
 }: {
   character: Character;
   view: PlanView;
-  ownPoints: number;
+  ownPlans: number;
   onSave: () => void;
   onDiscard: () => void;
 }) {
   const { t } = useI18n();
   const text = t.talents.plan.shared;
+  const isFull = ownPlans >= MAX_PLANS;
   return (
     <div className="plan-intro shared-view">
       <div className="notice shared-plan">
@@ -26,9 +28,13 @@ export function SharedPlan({
           <strong>{text.title(`${character.name} ${character.surname}`)}</strong>
         </p>
         <p>{text.intro}</p>
-        {ownPoints > 0 && <p>{text.replaces(ownPoints)}</p>}
+        {isFull ? (
+          <p>{text.full(MAX_PLANS)}</p>
+        ) : (
+          ownPlans > 0 && <p>{text.added}</p>
+        )}
         <div className="plan-bar-actions">
-          <button type="button" className="button primary" onClick={onSave}>
+          <button type="button" className="button primary" disabled={isFull} onClick={onSave}>
             <Save size={16} aria-hidden="true" /> {text.save}
           </button>
           <button type="button" className="button quiet" onClick={onDiscard}>
