@@ -45,7 +45,7 @@ export const en = {
       'mac-safari': 'In the Safari menu, open File and add it to the Dock.',
     },
     separate:
-      'The installed app keeps its own data. Sign in there to bring your characters and talent plans, or look them up again.',
+      'The installed app keeps its own data. Sign in there to bring your characters and plans, or look them up again.',
   },
   lookup: {
     label: 'Character lookup',
@@ -72,16 +72,18 @@ export const en = {
     signIn: 'Sign in',
     close: 'Close',
     intro:
-      'Sign in to have the same characters and talent plans on all your devices. Without an account, everything works as before.',
+      'Sign in to have the same characters, plans and collected loot on all your devices. Without an account, everything works as before.',
     discord: 'Sign in with Discord',
     privacy:
-      'We keep your Discord ID and name, your saved characters and your talent plans. Discord also asks for permission to share your email, but we do not keep it.',
+      'We keep your Discord ID and name, your saved characters, your guide and talent plans, and the loot you collected. Discord also asks for permission to share your email, but we do not keep it.',
     loading: 'Opening your account',
     signedIn: (name: string) => `Signed in with Discord as ${name}.`,
     characters: (count: number) => (count === 1 ? '1 saved character' : `${count} saved characters`),
     plans: (count: number) => (count === 1 ? '1 talent plan' : `${count} talent plans`),
-    stored: (characters: string, plans: string) => `In your account: ${characters} and ${plans}.`,
-    rest: 'Guide plans, collected loot, playstyle and spells stay on each device for now.',
+    guides: (count: number) => (count === 1 ? '1 guide plan' : `${count} guide plans`),
+    collected: (count: number) => (count === 1 ? '1 collected drop' : `${count} collected drops`),
+    storedTitle: 'In your account:',
+    rest: 'Playstyle, spells and language stay on each device for now.',
     saving: 'Saving your changes',
     failed: 'Some changes could not be saved to your account. They are still on this device.',
     signOut: 'Sign out',

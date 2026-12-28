@@ -473,6 +473,11 @@ details[open] > summary > svg:last-child {
 .account-dialog > .button.primary {
   margin-top: 18px;
 }
+.account-saves {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  line-height: 1.6;
+}
 .account-actions {
   display: flex;
   flex-wrap: wrap;

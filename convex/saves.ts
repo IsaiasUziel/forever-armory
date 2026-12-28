@@ -1,11 +1,28 @@
 import { getAuthUserId } from '@convex-dev/auth/server';
 import { v } from 'convex/values';
-import { mutation, query } from './_generated/server';
+import type { Doc } from './_generated/dataModel';
+import { mutation, query, type QueryCtx } from './_generated/server';
 import { saveKind } from './schema';
 
-const MAX_SAVES = 300;
+type SaveKind = Doc<'saves'>['kind'];
+
+const LIMITS: Record<SaveKind, { rows: number; length: number }> = {
+  character: { rows: 300, length: 4000 },
+  talentPlan: { rows: 300, length: 4000 },
+  collected: { rows: 300, length: 4000 },
+  guideProgress: { rows: 300, length: 4000 },
+  guidePlan: { rows: 100, length: 60_000 },
+};
 const MAX_KEY_LENGTH = 200;
-const MAX_VALUE_LENGTH = 4000;
+const FREQUENT_KINDS = ['character', 'talentPlan', 'collected', 'guideProgress'] as const;
+
+async function savesOf(ctx: QueryCtx, userId: Doc<'users'>['_id'], kind: SaveKind) {
+  const rows = await ctx.db
+    .query('saves')
+    .withIndex('by_user', (q) => q.eq('userId', userId).eq('kind', kind))
+    .collect();
+  return rows.map(({ key, value }) => ({ kind, key, value }));
+}
 
 export const mine = query({
   args: {},
@@ -13,14 +30,16 @@ export const mine = query({
     const userId = await getAuthUserId(ctx);
     const user = userId && (await ctx.db.get(userId));
     if (!user) return null;
-    const rows = await ctx.db
-      .query('saves')
-      .withIndex('by_user', (q) => q.eq('userId', user._id))
-      .collect();
-    return {
-      user: { id: user._id, name: user.name },
-      saves: rows.map(({ kind, key, value }) => ({ kind, key, value })),
-    };
+    const saves = await Promise.all(FREQUENT_KINDS.map((kind) => savesOf(ctx, user._id, kind)));
+    return { user: { id: user._id, name: user.name }, saves: saves.flat() };
+  },
+});
+
+export const guidePlans = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx);
+    return userId ? savesOf(ctx, userId, 'guidePlan') : null;
   },
 });
 
@@ -40,7 +59,8 @@ export const replace = mutation({
   handler: async (ctx, { kind, key, expected, value }) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) return 'signed-out';
-    if (key.length > MAX_KEY_LENGTH || (value?.length ?? 0) > MAX_VALUE_LENGTH) return 'refused';
+    if (key.length > MAX_KEY_LENGTH || (value?.length ?? 0) > LIMITS[kind].length)
+      return 'refused';
     const saved = await ctx.db
       .query('saves')
       .withIndex('by_user', (q) => q.eq('userId', userId).eq('kind', kind).eq('key', key))
@@ -51,9 +71,9 @@ export const replace = mutation({
     else if (value !== null) {
       const rows = await ctx.db
         .query('saves')
-        .withIndex('by_user', (q) => q.eq('userId', userId))
-        .take(MAX_SAVES);
-      if (rows.length >= MAX_SAVES) return 'refused';
+        .withIndex('by_user', (q) => q.eq('userId', userId).eq('kind', kind))
+        .take(LIMITS[kind].rows);
+      if (rows.length >= LIMITS[kind].rows) return 'refused';
       await ctx.db.insert('saves', { userId, kind, key, value });
     }
     return 'stored';

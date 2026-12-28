@@ -398,6 +398,7 @@ export function GuideTab({
           </section>
         ) : plan ? (
           <PlanView
+            key={plan.savedAt}
             plan={plan}
             character={character}
             talents={talents}

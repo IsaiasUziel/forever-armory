@@ -1,8 +1,8 @@
 import {
   isReadable,
-  parseCharacter,
   parseSaveId,
   readSaves,
+  resolveConflict,
   saveId,
   writeSave,
   type LocalSaves,
@@ -40,11 +40,9 @@ type PushStep = { type: 'push'; id: string; expected: string | null; value: stri
 
 export type SyncStep =
   | { type: 'settle'; id: string; value: string | null }
-  | { type: 'pull'; id: string; value: string | null }
+  | { type: 'pull'; id: string; value: string | null; remote: string | null }
   | PushStep
   | ({ type: 'ask' } & PlanQuestion);
-
-const levelOf = (value: string) => parseCharacter(value)?.level ?? 0;
 
 export function syncSteps(
   { base, sent }: Pick<SyncRecord, 'base' | 'sent'>,
@@ -61,15 +59,17 @@ export function syncSteps(
       if (shared !== local) steps.push({ type: 'settle', id, value: local });
     } else if (remote === shared || remote === sent[id])
       steps.push({ type: 'push', id, expected: remote, value: local });
-    else if (local === shared || local === null)
-      steps.push({ type: 'pull', id, value: remote });
-    else if (remote === null)
-      steps.push({ type: 'push', id, expected: null, value: local });
-    else if (parseSaveId(id).kind === 'talentPlan')
-      steps.push({ type: 'ask', id, local, remote });
-    else if (levelOf(local) > levelOf(remote))
-      steps.push({ type: 'push', id, expected: remote, value: local });
-    else steps.push({ type: 'pull', id, value: remote });
+    else if (local === shared) steps.push({ type: 'pull', id, value: remote, remote });
+    else {
+      const resolution = resolveConflict(id, { base: shared, local, remote });
+      if (!resolution.ask)
+        steps.push(
+          resolution.value === local
+            ? { type: 'push', id, expected: remote, value: local }
+            : { type: 'pull', id, value: resolution.value, remote },
+        );
+      else if (local !== null && remote !== null) steps.push({ type: 'ask', id, local, remote });
+    }
   }
   return steps;
 }
@@ -131,8 +131,9 @@ export class AccountSync {
       if (step.type === 'pull' && !writeSave(step.id, step.value)) continue;
       pulled ||= step.type === 'pull';
       delete record.sent[step.id];
-      if (step.value === null) delete record.base[step.id];
-      else record.base[step.id] = step.value;
+      const agreed = step.type === 'pull' ? step.remote : step.value;
+      if (agreed === null) delete record.base[step.id];
+      else record.base[step.id] = agreed;
     }
     const pushes = steps.filter((step) => step.type === 'push');
     const waiting = new Set(pushes.map(({ id }) => id));
@@ -154,7 +155,7 @@ export class AccountSync {
     this.answers.delete(step.id);
     return keep === 'local'
       ? { type: 'push', id: step.id, expected: step.remote, value: step.local }
-      : { type: 'pull', id: step.id, value: step.remote };
+      : { type: 'pull', id: step.id, value: step.remote, remote: step.remote };
   }
 
   private async send({ id, expected, value }: PushStep) {
