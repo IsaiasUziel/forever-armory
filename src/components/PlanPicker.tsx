@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Check, Pencil, Plus } from 'lucide-react';
 import { useI18n } from '../i18n';
-import { MAX_NAME_LENGTH, MAX_PLANS, planName, type PlanEntry } from '../lib/talent-plans';
+import { MAX_NAME_LENGTH } from '../../shared/talent-plan';
+import { MAX_PLANS, planName, type PlanEntry } from '../lib/talent-plans';
 
 function PlanNameForm({
   name,

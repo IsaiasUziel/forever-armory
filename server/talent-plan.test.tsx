@@ -25,7 +25,7 @@ import {
   type PlanStart,
   type PlanStep,
   type TalentPlan,
-} from '../src/lib/talent-plan';
+} from '../shared/talent-plan';
 import { useTalentPlan, type TalentPlanner } from '../src/lib/use-talent-plan';
 import { en } from '../src/locales/en';
 import { es } from '../src/locales/es';

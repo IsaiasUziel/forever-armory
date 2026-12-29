@@ -298,6 +298,7 @@ export const es: Messages = {
         shareFailed: 'No se pudo copiar',
         mode: 'Plan compartido',
         title: (name) => `Te compartieron este plan para ${name}.`,
+        named: (name) => `Se llama "${name}".`,
         intro: 'Puedes verlo sin guardarlo. Guárdalo si quieres cambiarlo.',
         added: 'Se añadirá a los planes que ya tienes.',
         full: (max) =>

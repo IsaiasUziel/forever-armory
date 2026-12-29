@@ -12,7 +12,7 @@ import {
   type PlanStep,
   type PlanView,
   type Refusal,
-} from '../lib/talent-plan';
+} from '../../shared/talent-plan';
 import type { PlanMessage, TalentPlanner } from '../lib/use-talent-plan';
 import { CopyLinkButton } from './CopyLinkButton';
 

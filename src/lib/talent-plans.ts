@@ -1,7 +1,6 @@
-import type { TalentPlan } from './talent-plan';
+import type { TalentPlan } from '../../shared/talent-plan';
 
 export const MAX_PLANS = 5;
-export const MAX_NAME_LENGTH = 30;
 
 export interface PlanEntry {
   id: string;

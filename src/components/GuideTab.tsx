@@ -20,7 +20,7 @@ import { ApiError, request } from '../lib/api';
 import { goalsFor, initialGoal } from '../lib/goals';
 import { carryChoices, planChoices } from '../lib/plan-choices';
 import { readCollected, readQuota, writeQuota, type SavedPlan } from '../lib/storage';
-import type { NextTalents } from '../lib/talent-plan';
+import type { NextTalents } from '../../shared/talent-plan';
 import { useNow } from '../lib/use-now';
 import { useSpellCatalog } from '../lib/use-spell-catalog';
 import { EndgamePanel } from './EndgamePanel';

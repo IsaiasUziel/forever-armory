@@ -23,7 +23,7 @@ import {
   type SavedPlan,
 } from '../src/lib/storage';
 import type { Character, SelectedSpell } from '../shared/types';
-import type { TalentPlan } from '../src/lib/talent-plan';
+import type { TalentPlan } from '../shared/talent-plan';
 
 const plan = (...order: number[]): TalentPlan => ({
   start: 'empty', base: { total: 0, ranks: {}, trees: {} }, order,

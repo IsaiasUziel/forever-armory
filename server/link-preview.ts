@@ -1,4 +1,6 @@
+import { FIRST_POINT_LEVEL, type TalentPlan } from '../shared/talent-plan';
 import type { CharacterSummary } from '../shared/types';
+import type { TalentBranchNodes } from './blizzard';
 
 export { parseCharacterPath } from '../shared/character-path';
 
@@ -15,13 +17,64 @@ const escapeHtml = (value: string) =>
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!,
   );
 
-export function linkPreview(character: CharacterSummary | null): string {
-  const title = character
-    ? `${character.name} ${character.surname} · Level ${character.level} ${character.race} ${character.class}`
-    : 'Forever Armory';
-  const description = character
-    ? `${character.faction} · Equipment, talents, quests and a personal plan for WoW Forever.`
-    : 'Look up your WoW Forever character and plan what to do next.';
+export interface SharedPlan {
+  plan: TalentPlan;
+  branches: TalentBranchNodes[];
+}
+
+export function branchSplit({ plan, branches }: SharedPlan): string {
+  const branchOf = new Map(
+    branches.flatMap(({ name, nodes }) => nodes.map((id) => [id, name] as const)),
+  );
+  const spent = new Map<string, number>();
+  const points: [id: number, count: number][] = [
+    ...Object.entries(plan.base.ranks).map(([id, rank]): [number, number] => [Number(id), rank]),
+    ...plan.order.map((id): [number, number] => [id, 1]),
+  ];
+  for (const [id, count] of points) {
+    const branch = branchOf.get(id);
+    if (!branch) return '';
+    spent.set(branch, (spent.get(branch) ?? 0) + count);
+  }
+  return branches
+    .flatMap(({ name }) => (spent.get(name) ? [`${name} ${spent.get(name)}`] : []))
+    .join(' / ');
+}
+
+function planTexts(character: CharacterSummary, shared: SharedPlan) {
+  const { plan } = shared;
+  const split = branchSplit(shared);
+  const total = plan.base.total + plan.order.length;
+  const owner = `${character.name} ${character.surname}`;
+  return {
+    title: [
+      ...(plan.name ? [`"${plan.name}"`] : []),
+      `${character.class} talent plan`,
+      ...(split ? [split] : []),
+    ].join(' · '),
+    description: `${total === 1 ? '1 point' : `${total} points`}, up to level ${FIRST_POINT_LEVEL - 1 + total}. Made for ${owner}, level ${character.level} ${character.race} ${character.class}. Open it to see which talent to take at each level.`,
+  };
+}
+
+const characterTexts = (character: CharacterSummary) => ({
+  title: `${character.name} ${character.surname} · Level ${character.level} ${character.race} ${character.class}`,
+  description: `${character.faction} · Equipment, talents, quests and a personal plan for WoW Forever.`,
+});
+
+const SITE_TEXTS = {
+  title: 'Forever Armory',
+  description: 'Look up your WoW Forever character and plan what to do next.',
+};
+
+export function linkPreview(
+  character: CharacterSummary | null,
+  shared: SharedPlan | null = null,
+): string {
+  const { title, description } = !character
+    ? SITE_TEXTS
+    : shared
+      ? planTexts(character, shared)
+      : characterTexts(character);
   const tags: [string, string][] = [
     ['og:type', 'website'],
     ['og:site_name', 'Forever Armory'],

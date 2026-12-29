@@ -301,6 +301,7 @@ export const en = {
         shareFailed: 'Could not copy',
         mode: 'Shared plan',
         title: (name: string) => `Someone shared this plan for ${name} with you.`,
+        named: (name: string) => `It is called "${name}".`,
         intro: 'You can look at it without saving it. Save it if you want to change it.',
         added: 'It is added to the plans you already have.',
         full: (max: number) =>

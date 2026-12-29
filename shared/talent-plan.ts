@@ -1,5 +1,5 @@
-import { MAX_LEVEL } from '../../shared/endgame';
-import type { Character, TalentNode, TalentTree } from '../../shared/types';
+import { MAX_LEVEL } from './endgame';
+import type { Character, TalentNode, TalentTree } from './types';
 
 export const FIRST_POINT_LEVEL = 10;
 const POINTS_PER_ROW = 5;
@@ -65,6 +65,36 @@ export interface PlanView {
 export type PlanChange =
   | { plan: TalentPlan; step: PlacedPoint }
   | { refusal: Refusal };
+
+export const MAX_NAME_LENGTH = 30;
+const MAX_STORED_NAME = 60;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
+
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0;
+
+const isTalentPoints = (value: unknown): value is TalentPoints =>
+  isRecord(value) &&
+  isCount(value.total) &&
+  [value.ranks, value.trees].every(
+    (counts) => isRecord(counts) && Object.values(counts).every(isCount),
+  );
+
+export const isTalentPlan = (value: unknown): value is TalentPlan =>
+  isRecord(value) &&
+  (value.start === 'current' || value.start === 'empty') &&
+  isTalentPoints(value.base) &&
+  (value.start === 'current' || value.base.total === 0) &&
+  Array.isArray(value.order) &&
+  value.order.length > 0 &&
+  value.order.length <= MAX_POINTS &&
+  value.order.every(isCount) &&
+  (value.name === undefined ||
+    (typeof value.name === 'string' &&
+      value.name !== '' &&
+      value.name.length <= MAX_STORED_NAME));
 
 export const NO_POINTS: TalentPoints = { ranks: {}, trees: {}, total: 0 };
 

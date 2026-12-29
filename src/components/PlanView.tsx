@@ -5,7 +5,7 @@ import { locales, useI18n } from '../i18n';
 import { dismissStep, restoreStep, togglePinned } from '../lib/plan-choices';
 import { planProgress } from '../lib/plan-progress';
 import type { SavedPlan } from '../lib/storage';
-import type { NextTalents } from '../lib/talent-plan';
+import type { NextTalents } from '../../shared/talent-plan';
 import { ItemDialog } from './ItemDialog';
 import { withPlannedTalents } from './NextTalents';
 import { PlanStep } from './PlanStep';

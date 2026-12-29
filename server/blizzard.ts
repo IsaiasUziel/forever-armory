@@ -447,6 +447,14 @@ export function itemDetails(entry: EquippedEntry): ItemDetails {
   };
 }
 
+const treeName = (tree: z.infer<typeof specTalentTreeSchema>) =>
+  tree.name ?? tree.playable_specialization?.name ?? 'Talents';
+
+export interface TalentBranchNodes {
+  name: string;
+  nodes: number[];
+}
+
 export class BlizzardClient {
   private token?: { value: string; expiresAt: number };
   private tokenPending?: Promise<string>;
@@ -945,10 +953,10 @@ export class BlizzardClient {
     return incomplete ? { ...value, incomplete } : value;
   }
 
-  private async readTalentTrees(
+  private async readClassTrees(
     region: Region,
     characterClass: string,
-  ): Promise<ClassTalentTrees> {
+  ) {
     const index = talentTreeIndexSchema.parse(
       await this.request(region, '/data/wow/talent-tree/index', 'static'),
     );
@@ -966,10 +974,28 @@ export class BlizzardClient {
       .filter((match): match is RegExpExecArray => match?.[1] === classTree)
       .map((match) => `/data/wow/talent-tree/${match[1]}/playable-specialization/${match[2]}`);
     const trees = await Promise.all(
-      specPaths.map(async (path) => {
-        const tree = specTalentTreeSchema.parse(
-          await this.request(region, path, 'static'),
-        );
+      specPaths.map(async (path) =>
+        specTalentTreeSchema.parse(await this.request(region, path, 'static')),
+      ),
+    );
+    return { className: classEntry.name ?? characterClass, trees };
+  }
+
+  async talentBranches(region: Region, characterClass: string): Promise<TalentBranchNodes[]> {
+    const { trees } = await this.readClassTrees(region, characterClass);
+    return trees.map((tree) => ({
+      name: treeName(tree),
+      nodes: tree.spec_talent_nodes.map(({ id }) => id),
+    }));
+  }
+
+  private async readTalentTrees(
+    region: Region,
+    characterClass: string,
+  ): Promise<ClassTalentTrees> {
+    const { className, trees: classTrees } = await this.readClassTrees(region, characterClass);
+    const trees = await Promise.all(
+      classTrees.map(async (tree) => {
         const nodes = await Promise.all(
           tree.spec_talent_nodes.map(async (node): Promise<TalentNode | null> => {
             const ranks = [...node.ranks].sort((a, b) => a.rank - b.rank);
@@ -998,14 +1024,14 @@ export class BlizzardClient {
         );
         return {
           id: tree.playable_specialization?.id ?? 0,
-          name: tree.name ?? tree.playable_specialization?.name ?? 'Talents',
+          name: treeName(tree),
           nodes: placeOnGrid(
             nodes.filter((node): node is TalentNode => node !== null),
           ),
         };
       }),
     );
-    return { className: classEntry.name ?? characterClass, trees };
+    return { className, trees };
   }
 
   private async questSummary(

@@ -2,7 +2,7 @@ import { ArrowRight, Sparkles } from 'lucide-react';
 import { characterPath } from '../../shared/character-path';
 import type { Character, GuideAction } from '../../shared/types';
 import { useI18n } from '../i18n';
-import type { NextTalents, PlanStep } from '../lib/talent-plan';
+import type { NextTalents, PlanStep } from '../../shared/talent-plan';
 import type { Messages } from '../locales/en';
 import { Link } from './Link';
 

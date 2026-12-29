@@ -30,7 +30,7 @@ import { gameText, useI18n } from '../i18n';
 import { planProgress } from '../lib/plan-progress';
 import type { SavedPlan } from '../lib/storage';
 import type { VisitChanges } from '../lib/visits';
-import type { NextTalents } from '../lib/talent-plan';
+import type { NextTalents } from '../../shared/talent-plan';
 import { leadBranch } from '../lib/talents';
 import { CharacterViewer } from './CharacterViewer';
 import { ItemDialog } from './ItemDialog';
