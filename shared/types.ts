@@ -221,7 +221,7 @@ export interface PlanGroup {
 }
 
 export interface PlanLink {
-  tab: 'talents' | 'dungeons' | 'quests';
+  tab: 'talents' | 'dungeons' | 'quests' | 'professions';
   dungeon?: { id: string; name: string };
 }
 

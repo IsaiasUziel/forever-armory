@@ -1,12 +1,12 @@
 import { useId, useState } from 'react';
 import { ChevronDown, Hammer, Search } from 'lucide-react';
+import { lessonText, nextRankOf } from '../../shared/profession-ranks';
 import { skillOf } from '../../shared/profession-skill';
 import type { Character, Profession, Region } from '../../shared/types';
 import { useI18n } from '../i18n';
 import { useRecipeIcons } from '../lib/use-recipe-icons';
 import { ProfessionPlanner } from './ProfessionPlanner';
 
-// Lists this long get a filter field.
 const FILTER_FROM = 12;
 
 function RecipeList({
@@ -91,15 +91,16 @@ function RecipeList({
 
 function ProfessionCard({
   profession,
-  region,
+  character,
 }: {
   profession: Profession;
-  region: Region;
+  character: Character;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { level, max } = skillOf(profession);
   const percent = max ? Math.min(100, (level / max) * 100) : 0;
   const rank = t.professions.rank(max);
+  const next = nextRankOf(profession, character);
   return (
     <article className={`profession-card is-${profession.kind}`}>
       <header className="profession-head">
@@ -129,7 +130,15 @@ function ProfessionCard({
       >
         <span style={{ width: `${percent}%` }} />
       </div>
-      <RecipeList profession={profession} region={region} />
+      {next && (
+        <p className={`profession-next ${next.capped ? 'is-capped' : ''}`}>
+          {next.capped ? t.professions.capped(next.cap) : t.professions.canLearn(next.cap)}{' '}
+          {next.unlocksAtLevel
+            ? t.professions.learnAtLevel(next.unlocksAtLevel)
+            : lessonText(next, lang)}
+        </p>
+      )}
+      <RecipeList profession={profession} region={character.region} />
     </article>
   );
 }
@@ -169,7 +178,7 @@ export function ProfessionsTab({ character }: { character: Character }) {
                   <ProfessionCard
                     key={`${profession.name}-${profession.id}`}
                     profession={profession}
-                    region={character.region}
+                    character={character}
                   />
                 ))}
               </div>

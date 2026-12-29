@@ -376,6 +376,10 @@ export const es: Messages = {
     filterPlaceholder: 'Filtrar recetas',
     noMatch: 'Ninguna receta coincide con el filtro.',
     skill: (profession) => `Nivel de ${profession}`,
+    capped: (cap) =>
+      `En el tope: no ganarás más puntos hasta aprender el siguiente rango, que llega a ${cap}.`,
+    canLearn: (cap) => `Ya puedes aprender el siguiente rango, que llega a ${cap}.`,
+    learnAtLevel: (level) => `Podrás aprenderlo al nivel ${level}.`,
     rank: (max) =>
       max >= 300
         ? 'Artesano'
@@ -413,7 +417,6 @@ export const es: Messages = {
     cap: (cap) => `máximo ${cap}`,
     needsLevel: (level) => `requiere nivel ${level}`,
     gate: (skill, level, cost) => `Habilidad ${skill} · nivel ${level} · ${cost}`,
-    free: 'gratis',
     skinning: 'Skinning',
     skill: 'Habilidad',
     beasts: 'Bestias hasta',
@@ -607,7 +610,9 @@ export const es: Messages = {
       'needs-verification': 'Confírmalo en el juego',
     },
     why: 'Por qué:',
-    openTab: { talents: 'Abrir Talentos', dungeons: 'Abrir Mazmorras', quests: 'Abrir Misiones' },
+    openTab: {
+      talents: 'Abrir Talentos', dungeons: 'Abrir Mazmorras', quests: 'Abrir Misiones', professions: 'Abrir Profesiones',
+    },
     openLoot: (dungeon) => `Ver ${dungeon}`,
     missing: '¿Qué haría más preciso este plan?',
     sources: 'Fuentes',

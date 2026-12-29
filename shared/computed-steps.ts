@@ -26,6 +26,8 @@ import {
   lootItem,
   rankedLoot,
 } from './loot-reference';
+import { lessonText, nextRankOf, type NextRank } from './profession-ranks';
+import { professionPattern } from './profession-skill';
 import { plannedPlaystyle, type Playstyle } from './playstyles';
 import { reviewLevelingQuests, type ListedQuest, type QuestPlace } from './quest-catalog';
 import { slotNames } from './slot-names';
@@ -53,6 +55,7 @@ export type ComputedStepId =
   | 'upgrade'
   | 'dungeon-loot'
   | 'quest-rewards'
+  | 'profession-rank'
   | 'attunement'
   | 'first-raid';
 
@@ -88,6 +91,7 @@ const LOOT_TOPIC = /gear|loot|upgrade|drop|equip|bot[ií]n|mejor|pieza/i;
 const ERRAND_TOPIC = /quest|misi[oó]n|turn in|deliver|\bnear\b|entrega|\bcerca\b/i;
 const COLLECTED_TOPIC =
   /(equip|equíp|wear|put on|p[oó]nte|usa).*(collected|already have|\bbags?\b|recogi|ya tienes|bolsa)/i;
+const RANK_TOPIC = /\brank|\brango|train|learn|aprend|entren|instructor|expert|artisan|artesan/i;
 const QUEST_LOG_TOPIC =
   /(active|current|pending) quests|quest log|misiones (activas|actuales|pendientes|en curso)|registro de misiones/i;
 
@@ -191,6 +195,18 @@ const text = {
       `Join a ${players}-player group. The raid is in ${location} and resets every ${day} at ${time}.`,
     raidReason: (bosses: number) =>
       `It is the smallest open raid, with ${bosses} bosses. Blizzard has not published an access requirement for it.`,
+    rankTitle: (count: number, profession: string) =>
+      count === 1
+        ? `Learn the next rank of ${profession}`
+        : `Learn the next rank of ${count} professions`,
+    rankLine: (profession: string, level: number, max: number, lesson: string) =>
+      `${profession} (${level} of ${max}): ${lesson}`,
+    rankCanLearn: (professions: string) => `You can already learn the next rank of these too: ${professions}.`,
+    rankReason:
+      'At the cap of its current rank, a profession gains no more points until you learn the next one.',
+    rankGroup: 'At the cap',
+    canLearnGroup: 'You can already learn the next rank',
+    skillOf: (level: number, max: number) => `${level} of ${max}`,
     rankOnly: (rank: number) => `rank ${rank}`,
     atLevel: (level: number) => `level ${level}`,
     itemLevel: (itemLevel: number) => `item level ${itemLevel}`,
@@ -314,6 +330,18 @@ const text = {
       `Únete a un grupo de ${players} jugadores. La banda está en ${location} y se reinicia cada ${day} a las ${time}.`,
     raidReason: (bosses: number) =>
       `Es la banda abierta más pequeña, con ${bosses} jefes. Blizzard no ha publicado ningún requisito para entrar.`,
+    rankTitle: (count: number, profession: string) =>
+      count === 1
+        ? `Aprende el siguiente rango de ${profession}`
+        : `Aprende el siguiente rango de ${count} profesiones`,
+    rankLine: (profession: string, level: number, max: number, lesson: string) =>
+      `${profession} (${level} de ${max}): ${lesson}`,
+    rankCanLearn: (professions: string) => `También puedes aprender ya el siguiente rango de: ${professions}.`,
+    rankReason:
+      'Una profesión en el tope de su rango no gana más puntos hasta que aprendes el siguiente.',
+    rankGroup: 'En el tope',
+    canLearnGroup: 'Ya puedes aprender el siguiente rango',
+    skillOf: (level: number, max: number) => `${level} de ${max}`,
     rankOnly: (rank: number) => `rango ${rank}`,
     atLevel: (level: number) => `nivel ${level}`,
     itemLevel: (itemLevel: number) => `nivel de objeto ${itemLevel}`,
@@ -952,6 +980,57 @@ function gearSteps(character: Character, language: Language): ComputedStep[] {
   return steps;
 }
 
+function professionStep(character: Character, language: Language): ComputedStep[] {
+  const open = character.professions.flatMap((profession) => {
+    const next = nextRankOf(profession, character);
+    return next && !next.unlocksAtLevel ? [next] : [];
+  });
+  const capped = open.filter((next) => next.capped);
+  const close = open.filter((next) => !next.capped);
+  if (!capped.length) return [];
+  const t = text[language];
+  const entries = (list: NextRank[]): PlanEntry[] =>
+    list.map((next) => ({
+      name: next.profession.name,
+      label: t.skillOf(next.skill.level, next.skill.max),
+      icon: next.profession.icon,
+      detail: lessonText(next, language),
+    }));
+  const names = (list: NextRank[], title: string) =>
+    list.some(({ profession }) =>
+      new RegExp(professionPattern(profession.name), 'iu').test(title));
+  return [{
+    id: 'profession-rank',
+    covers: ({ title, category }) =>
+      category !== 'gear' &&
+      (names(capped, title) || (RANK_TOPIC.test(title) && names(close, title))),
+    settles: null,
+    action: action({
+      title: t.rankTitle(capped.length, capped[0].profession.name),
+      category: 'route',
+      priority: 'medium',
+      reason: t.rankReason,
+      nextStep: [
+        ...capped.map((next) =>
+          t.rankLine(
+            next.profession.name, next.skill.level, next.skill.max, lessonText(next, language),
+          ),
+        ),
+        close.length && t.rankCanLearn(close.map(({ profession }) => profession.name).join(', ')),
+      ]
+        .filter(Boolean)
+        .join(' '),
+      evidence: 'needs-verification',
+      sourceIds: ['forever-api', 'forever-professions'],
+      groups: listed(
+        { title: t.rankGroup, entries: entries(capped) },
+        { title: t.canLearnGroup, entries: entries(close) },
+      ),
+      links: [{ tab: 'professions' }],
+    }),
+  }];
+}
+
 function attunementStep(
   progress: AttunementProgress | null | undefined,
   language: Language,
@@ -1019,6 +1098,7 @@ export function computedSteps(
       ...equipStep,
       ...levelingGearStep(dressed, language),
       ...placeSteps(character, goal, language, playstyle, collected),
+      ...professionStep(character, language),
     ];
   const { loot, rewards } = dungeonSteps(character, goal, language, playstyle, collected, null);
   return [
@@ -1033,5 +1113,6 @@ export function computedSteps(
           ...firstRaidStep(character, language),
         ]
       : []),
+    ...professionStep(character, language),
   ];
 }

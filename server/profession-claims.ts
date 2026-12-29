@@ -1,20 +1,6 @@
-import { skillOf, type Skill } from '../shared/profession-skill';
+import { FINAL_CAP } from '../shared/profession-ranks';
+import { professionPattern, skillOf, type Skill } from '../shared/profession-skill';
 import type { Character, Language } from '../shared/types';
-
-const SPANISH_NAMES: Record<string, string> = {
-  Alchemy: 'alquimia',
-  Blacksmithing: 'herrer[ií]a',
-  Cooking: 'cocina',
-  Enchanting: 'encantamiento',
-  Engineering: 'ingenier[ií]a',
-  'First Aid': 'primeros auxilios',
-  Fishing: 'pesca',
-  Herbalism: 'herborister[ií]a|bot[aá]nica',
-  Leatherworking: 'peleter[ií]a',
-  Mining: 'miner[ií]a',
-  Skinning: 'desuello',
-  Tailoring: 'sastrer[ií]a',
-};
 
 const START = '(?<![\\p{L}\\p{N}])';
 const END = '(?![\\p{L}\\p{N}])';
@@ -51,6 +37,7 @@ const QUALIFIED = {
 };
 const PARTIAL = /casi|pr[aá]cticamente|cerca|pr[oó]xim|almost|nearly|near|close|\bbaj|\blow\b/iu;
 const FULL = /m[aá]xim|max|complet|terminad|finished|capped/iu;
+const FINISHED = /complet|terminad|finished/iu;
 
 export function professionFacts(
   professions: Character['professions'] = [],
@@ -58,10 +45,7 @@ export function professionFacts(
 ): (text: string) => string {
   const known = professions.flatMap((profession) => {
     const skill = skillOf(profession);
-    const alias = SPANISH_NAMES[profession.name];
-    const pattern = [profession.name.replace(/[^\p{L}\p{N} ]/gu, ''), alias]
-      .filter(Boolean)
-      .join('|');
+    const pattern = professionPattern(profession.name);
     return skill.max && pattern ? [{ skill, pattern }] : [];
   });
   if (!known.length) return (text) => text;
@@ -82,7 +66,7 @@ export function professionFacts(
   const holds = (skills: Skill[], claim: string) =>
     FULL.test(claim) &&
     !PARTIAL.test(claim) &&
-    skills.every(({ level, max }) => level === max);
+    skills.every(({ level, max }) => level === max && (max >= FINAL_CAP || !FINISHED.test(claim)));
   const repeated = '(?:\\s*\\([^)]*\\d+\\s*(?:/|de|of)\\s*\\d+[^)]*\\))?';
 
   const claims = regex(

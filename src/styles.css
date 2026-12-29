@@ -2710,6 +2710,15 @@ footer {
 .profession-card .skill-bar {
   height: 6px;
 }
+.profession-next {
+  font-size: 14px;
+  color: var(--soft);
+}
+.profession-next.is-capped {
+  padding-left: 10px;
+  border-left: 3px solid var(--gold);
+  color: var(--text);
+}
 .profession-empty {
   font-size: 14px;
   color: var(--muted);
