@@ -701,6 +701,7 @@ export const es: Messages = {
     },
     why: 'Por qué:',
     openTab: {
+      character: 'Abrir mis objetivos',
       talents: 'Abrir Talentos', dungeons: 'Abrir Mazmorras', quests: 'Abrir Misiones', professions: 'Abrir Profesiones',
     },
     openLoot: (dungeon) => `Ver ${dungeon}`,

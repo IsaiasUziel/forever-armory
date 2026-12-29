@@ -1,0 +1,205 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { computedSteps } from '../shared/computed-steps';
+import { goalId, MAX_GOALS } from '../shared/gear-goals';
+import { GEAR_FILES, type GearCatalog, type GearItem, type GearSource } from '../shared/gear-upgrades';
+import lootCatalog from '../shared/loot-catalog.json';
+import type { Character, EquipmentItem, GuideAction, GuideRequest } from '../shared/types';
+import { readGearCatalogs } from './gear-catalogs';
+import { buildGuideContext, guideCacheKey, reviewGuide } from './guide';
+import { guideRequestSchema } from './schemas';
+
+const SLOTS = [
+  'HEAD', 'NECK', 'SHOULDER', 'BACK', 'CHEST', 'WRIST', 'HANDS', 'WAIST', 'LEGS', 'FEET',
+  'FINGER_1', 'FINGER_2', 'TRINKET_1', 'TRINKET_2', 'MAIN_HAND', 'OFF_HAND', 'RANGED',
+];
+const worn = (slot: string, id: number): EquipmentItem => ({
+  id, slot, slotName: slot, name: `Worn ${slot}`, quality: 'RARE', itemLevel: 25, stats: [],
+  enchantments: [], details: { lines: [], requirements: [], spells: [] },
+});
+const without = (...slots: string[]) =>
+  SLOTS.filter((slot) => !slots.includes(slot)).map((slot, index) => worn(slot, index + 1));
+const hero = (extra: Partial<Character> = {}): Character => ({
+  id: 1, slug: 'test-hero', name: 'Test', surname: 'Hero', region: 'us', level: 25,
+  race: 'Dwarf', raceId: 3, class: 'Shaman', classId: 7, gender: 'MALE', faction: 'Alliance',
+  ruleset: 'Normal', averageItemLevel: null, stats: [], professions: [],
+  equipment: without('HEAD', 'SHOULDER', 'WAIST'),
+  specialization: {
+    name: 'Elemental Combat', spentPoints: 16, totalPoints: 16, unspentPoints: 0, talents: [],
+    branches: [{ name: 'Elemental Combat', spentPoints: 16, talents: [] }],
+  },
+  questsInProgress: [], completedQuests: [], media: {}, appearance: {}, source: 'blizzard',
+  fetchedAt: '', warnings: [], ...extra,
+});
+
+const piece = (name: string, sources: GearSource[], extra: Partial<GearItem> = {}): GearItem => ({
+  name, icon: 'helm.jpg', quality: 'RARE', itemLevel: 30, requiredLevel: 20, type: 'Leather',
+  slot: 'Head', stats: { intellect: 20 }, details: { binding: 'Binds when picked up' }, sources,
+  ...extra,
+});
+const dungeonId = (name: string) => lootCatalog.dungeons.find((entry) => entry.name === name)!.id;
+const keep = dungeonId('Shadowfang Keep');
+const headCatalog: GearCatalog = {
+  build: '1', generatedAt: '2026-12-29T00:00:00.000Z',
+  items: {
+    9000001: piece('Quest Helm', [{ kind: 'quest', quest: 7, options: 2 }]),
+    9000002: piece('Keep Helm', [{ kind: 'dungeon', dungeon: keep, bosses: ['Test Boss'] }]),
+    9000003: piece('Keep Crown', [{ kind: 'dungeon', dungeon: keep, bosses: [] }]),
+    9000004: piece('Market Helm', [{ kind: 'world' }], {
+      details: { binding: 'Binds when equipped' },
+    }),
+    9000005: piece('Distant Helm', [{ kind: 'raid', place: 'Test Raid', bosses: [] }], {
+      requiredLevel: 30,
+    }),
+    9000006: piece('Later Helm', [{ kind: 'dungeon', dungeon: keep, bosses: [] }], {
+      requiredLevel: 30,
+    }),
+    9000007: piece('Inner Helm', [{ kind: 'quest', quest: 8 }]),
+  },
+  quests: {
+    7: { name: 'A Test Quest', level: 25, minLevel: 20, giver: 'Test Giver', zone: 'Wetlands' },
+    8: { name: 'An Inner Quest', level: 25, minLevel: 20, zone: 'Shadowfang Keep', group: 'dungeon' },
+  },
+  dungeons: { [keep]: { name: 'Shadowfang Keep', levels: [18, 25] } },
+  suffixes: {}, sets: {},
+};
+const catalogs = new Map([['head', headCatalog], ['shoulder', headCatalog]]);
+const wanted = (...items: number[]) => ({
+  goals: items.map((item) => goalId('HEAD', 9000000 + item)), catalogs,
+});
+const stepsFor = (
+  items: number[],
+  { extra = {}, collected = [], language = 'en' }: {
+    extra?: Partial<Character>; collected?: number[]; language?: 'en' | 'es';
+  } = {},
+) => computedSteps(hero(extra), 'dungeons', language, [], null, collected, wanted(...items));
+const actionsOf = (steps: ReturnType<typeof stepsFor>) =>
+  new Map<string, GuideAction>(steps.map(({ id, action }) => [id, action]));
+const written = (title: string, category: GuideAction['category'] = 'gear'): GuideAction => ({
+  title, category, priority: 'high', reason: 'Why', nextStep: 'Next', trainer: null,
+  location: null, evidence: 'needs-verification', sourceIds: [],
+});
+
+test('without goals the plan stays as it was', () => {
+  const before = computedSteps(hero(), 'dungeons', 'en', [], null);
+  assert.deepEqual(
+    stepsFor([]).map(({ action }) => action), before.map(({ action }) => action),
+  );
+  assert.ok(before.some(({ id }) => id === 'dungeon-loot'));
+});
+
+test('goals from one place share a step and the other places follow', () => {
+  const goals = actionsOf(stepsFor([4, 3, 1, 2, 6])).get('gear-goals')!;
+  assert.equal(goals.title, 'Get 1 of your gear goals in Wetlands');
+  assert.equal(goals.priority, 'high');
+  assert.equal(
+    goals.nextStep,
+    'Pieces you marked: Head: Quest Helm (A Test Quest, choose 1 of 2, starts with Test Giver in Wetlands). Next: Shadowfang Keep, auction house.',
+  );
+  const together = actionsOf(stepsFor([4, 3, 2, 6], { language: 'es' })).get('gear-goals')!;
+  assert.equal(together.title, 'Consigue 2 de tus objetivos en Shadowfang Keep');
+  assert.match(together.nextStep, /^Piezas que marcaste: .*Keep Crown \(varios enemigos\); .*Keep Helm \(Test Boss\)\. Necesitas un grupo\./);
+  assert.deepEqual(
+    together.groups!.at(-1)!.entries.map(({ name, detail }) => [name, detail]),
+    [['Later Helm', 'Shadowfang Keep · nivel 30'], ['Market Helm', 'casa de subastas']],
+  );
+  assert.deepEqual(together.links?.map(({ tab }) => tab), ['character', 'dungeons']);
+});
+
+test('a goal in a dungeon replaces the dungeon the app would pick', () => {
+  for (const item of [2, 7]) {
+    const actions = actionsOf(stepsFor([item]));
+    assert.match(actions.get('gear-goals')!.nextStep, /Shadowfang Keep also drops gear/);
+    assert.equal(actions.has('dungeon-loot'), false);
+    assert.equal(actions.has('quest-rewards'), false);
+  }
+  assert.ok(actionsOf(stepsFor([1])).has('dungeon-loot'));
+});
+
+test('a slot with a goal within reach leaves the step about weak gear', () => {
+  const upgrade = (...items: number[]) =>
+    actionsOf(
+      computedSteps(hero(), 'dungeons', 'en', [], null, [], {
+        goals: items.map((item) => goalId('SHOULDER', 9000000 + item)), catalogs,
+      }),
+    ).get('upgrade')!.nextStep;
+  assert.match(upgrade(), /^Empty: Shoulders, Waist\./);
+  assert.match(upgrade(2), /^Empty: Waist\./);
+  assert.match(upgrade(6), /^Empty: Shoulders, Waist\./);
+});
+
+test('goals only found by luck point to the auction house', () => {
+  const goals = actionsOf(stepsFor([4])).get('gear-goals')!;
+  assert.equal(goals.title, 'Get 1 of your gear goals at the auction house');
+  assert.equal(goals.nextStep, 'Pieces you marked: Head: Market Helm.');
+  assert.equal(goals.priority, 'medium');
+});
+
+test('goals that need more levels, are worn or have no known source make no step', () => {
+  assert.equal(actionsOf(stepsFor([5, 6])).has('gear-goals'), false);
+  const equipment = [...without('HEAD'), worn('HEAD', 9000002)];
+  assert.equal(actionsOf(stepsFor([2], { extra: { equipment } })).has('gear-goals'), false);
+  assert.equal(actionsOf(stepsFor([99])).has('gear-goals'), false);
+});
+
+test('a goal already collected becomes a piece to equip', () => {
+  const actions = actionsOf(stepsFor([1], { collected: [9000001] }));
+  assert.equal(actions.has('gear-goals'), false);
+  const equip = actions.get('equip-collected')!;
+  assert.match(equip.nextStep, /Head \(Quest Helm\)/);
+  assert.equal(equip.groups![0].entries[0].item?.id, 9000001);
+  assert.ok(equip.links?.some(({ tab }) => tab === 'character'));
+});
+
+test('the model can neither bury the goals nor repeat them', () => {
+  const steps = stepsFor([2]);
+  const { guide } = reviewGuide(
+    {
+      summary: 'Summary', missingInformation: [],
+      actions: [
+        written('Farm the Keep Helm'), written('Run Shadowfang Keep', 'route'),
+        written('Run a dungeon for loot', 'route'), written('Sell the ore', 'route'),
+      ],
+      computedSteps: { 'gear-goals': { priority: 'low', reason: 'It adds intellect.' } },
+    },
+    'model', hero(), '', 'en', steps,
+  );
+  const goals = guide.actions.find(({ stepId }) => stepId === 'gear-goals')!;
+  assert.equal(goals.priority, 'high');
+  assert.equal(goals.reason, 'It adds intellect.');
+  assert.deepEqual(
+    guide.actions.filter(({ computed }) => !computed).map(({ title }) => title), ['Sell the ore'],
+  );
+});
+
+const request = (extra: Partial<GuideRequest> = {}): GuideRequest => ({
+  character: { region: 'us', name: 'Test', surname: 'Hero' }, goal: 'dungeons', spellRanks: [],
+  location: '', budgetGold: null, question: '', language: 'en', ...extra,
+});
+
+test('the request carries the goals and each set of goals has its own saved plan', () => {
+  const { goals } = wanted(2);
+  assert.deepEqual(guideRequestSchema.parse(request()).gearGoals, []);
+  assert.deepEqual(guideRequestSchema.parse(request({ gearGoals: goals })).gearGoals, goals);
+  for (const gearGoals of [['HEAD'], ['PET:1'], Array(MAX_GOALS + 1).fill(goals[0])])
+    assert.equal(guideRequestSchema.safeParse(request({ gearGoals })).success, false);
+  const ids = (extra: Partial<GuideRequest>) =>
+    buildGuideContext(request(extra), hero(), catalogs).computedSteps!.map(({ id }) => id);
+  assert.ok(ids({ gearGoals: goals }).includes('gear-goals'));
+  const dismissed = ids({ gearGoals: goals, dismissedSteps: ['gear-goals'] });
+  assert.ok(!dismissed.includes('gear-goals') && dismissed.includes('dungeon-loot'));
+  const key = (extra: Partial<GuideRequest>) =>
+    guideCacheKey(request(extra), hero(), 'model', 'visitor', catalogs);
+  assert.notEqual(key({ gearGoals: goals }), key({}));
+});
+
+test('the server reads only the files the goals need', async () => {
+  assert.equal((await readGearCatalogs()).size, 0);
+  const read = await readGearCatalogs(['FINGER_1:1', 'FINGER_2:2', 'HEAD:3']);
+  assert.deepEqual([...read.keys()].sort(), ['finger', 'head']);
+  assert.ok(Object.keys(read.get('head')!.items).length > 0);
+  const slots = ['BACK', 'CHEST', 'FEET', 'FINGER_1', 'HANDS', 'HEAD', 'LEGS', 'NECK', 'RANGED',
+    'SHOULDER', 'TRINKET_1', 'WAIST', 'MAIN_HAND', 'WRIST'];
+  const all = await readGearCatalogs(slots.map((slot) => `${slot}:1`));
+  assert.deepEqual([...all.keys()].sort(), [...GEAR_FILES].sort());
+});

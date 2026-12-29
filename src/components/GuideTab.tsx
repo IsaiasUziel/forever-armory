@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ChevronDown, Compass, Crown, Flame, LoaderCircle, Shield, Sparkles, Swords } from 'lucide-react';
+import { openGoals } from '../../shared/gear-goals';
 import { normalizeSpellSelections } from '../../shared/spell-selections';
 import { chosenPlaystyle, plannedPlaystyle, playstylesFor } from '../../shared/playstyles';
 import {
@@ -19,7 +20,7 @@ import { errorText, formatWait, useI18n } from '../i18n';
 import { ApiError, request } from '../lib/api';
 import { goalsFor, initialGoal } from '../lib/goals';
 import { carryChoices, planChoices } from '../lib/plan-choices';
-import { readCollected, readQuota, writeQuota, type SavedPlan } from '../lib/storage';
+import { readCollected, readGoals, readQuota, writeQuota, type SavedPlan } from '../lib/storage';
 import type { NextTalents } from '../../shared/talent-plan';
 import { useNow } from '../lib/use-now';
 import { useSpellCatalog } from '../lib/use-spell-catalog';
@@ -206,6 +207,7 @@ export function GuideTab({
             question,
             playstyle,
             collectedLoot: readCollected(character),
+            gearGoals: openGoals(readGoals(character), character),
             ...planChoices(plan),
             language: lang,
           }),

@@ -218,7 +218,7 @@ export interface PlanGroup {
 }
 
 export interface PlanLink {
-  tab: 'talents' | 'dungeons' | 'quests' | 'professions';
+  tab: 'character' | 'talents' | 'dungeons' | 'quests' | 'professions';
   dungeon?: { id: string; name: string };
 }
 
@@ -333,6 +333,7 @@ export interface GuideRequest {
   question: string;
   playstyle?: string | null;
   collectedLoot?: number[];
+  gearGoals?: string[];
   pinnedTips?: string[];
   dismissedTips?: string[];
   dismissedSteps?: string[];
