@@ -867,6 +867,10 @@ export const POLICY_ES: Record<string, string> = {
     'Daño en área que tus talentos no mejoran.',
   'Area damage and control on packs.':
     'Daño en área y control contra grupos.',
+  'Its attacks deal fire damage too.':
+    'Sus ataques también hacen daño de fuego.',
+  'Your fire spells take its place.':
+    'Tus hechizos de fuego ocupan su lugar.',
   'Your main direct spell.':
     'Tu hechizo directo principal.',
   'Turns health into mana.':

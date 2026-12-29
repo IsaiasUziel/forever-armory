@@ -50,6 +50,7 @@ const mageNiche: Tools = {
   'slow-fall': 'Slows your fall.',
   'polymorph-cow': 'Cosmetic variant of Polymorph.',
 };
+const shadowBolt: Tools = { 'shadow-bolt': 'Your main direct spell.' };
 const warlockNiche: Tools = {
   'eye-of-kilrogg': 'Lets you look ahead. It does not help in combat.',
   'sense-demons': 'Shows nearby demons on the minimap.',
@@ -575,6 +576,21 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
         },
         defer: { 'mind-soothe': 'Lets you get closer to a humanoid before it attacks.', 'mana-burn': 'It does not help you heal.' },
       },
+      Smite: {
+        core: {
+          smite: 'Your main damage spell.',
+          'holy-fire': 'Strong damage to open a fight.',
+          'shadow-word-pain': 'Efficient damage over time.',
+          'divine-spirit': 'Spirit for mana regeneration.',
+          renew: 'Self-healing between fights.',
+        },
+        goals: {
+          leveling: { 'mind-blast': 'Strong direct damage.', 'psychic-scream': 'Escapes a bad pull.' },
+          dungeons: { fade: 'Lowers your threat.', resurrection: RESURRECT, 'dispel-magic': 'Removes magic effects.' },
+          pvp: { 'psychic-scream': 'Escapes melee.', chastise: 'Damages a humanoid and holds it in place for a moment.', 'dispel-magic': 'Removes a harmful spell from an ally or a helpful one from an enemy.', 'mana-burn': 'Drains mana from casters.' },
+        },
+        defer: { 'greater-heal': 'A healing spell. Not for this role.', 'prayer-of-healing': 'An expensive group heal. Not for this role.', lightwell: 'A healing spell. Not for this role.', 'mind-soothe': 'Lets you get closer to a humanoid before it attacks.' },
+      },
       'Shadow Magic': {
         core: {
           'shadow-word-pain': 'Your main damage over time.',
@@ -768,7 +784,6 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
   },
   Warlock: {
     core: {
-      'shadow-bolt': 'Your main direct spell.',
       corruption: 'Efficient damage over time.',
       'life-tap': 'Turns health into mana.',
       'demon-skin': 'Early armor and regeneration.',
@@ -812,9 +827,10 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
     builds: Object.fromEntries(
       (
         [
-          ['Affliction', { 'bane-of-agony': 'Long damage over time.', 'drain-life': 'Damage that heals you.', 'drain-soul': 'Damages an enemy and can give you a soul shard.' }],
-          ['Demonology', { 'summon-imp': 'Your first demon.', 'summon-voidwalker': 'Demon that protects you. Check the class quest.', 'health-funnel': 'Keeps your demon alive.', 'bane-of-agony': 'Long damage over time.', immolate: 'Direct and periodic Fire damage.', 'searing-pain': 'Marks the target with Demonic Brand so your demon hits it harder.' }],
-          ['Destruction', { immolate: 'Direct and periodic Fire damage.', 'bane-of-agony': 'Long damage over time.' }],
+          ['Affliction', { ...shadowBolt, 'bane-of-agony': 'Long damage over time.', 'drain-life': 'Damage that heals you.', 'drain-soul': 'Damages an enemy and can give you a soul shard.' }],
+          ['Demonology', { ...shadowBolt, 'summon-imp': 'Your first demon.', 'summon-voidwalker': 'Demon that protects you. Check the class quest.', 'health-funnel': 'Keeps your demon alive.', 'bane-of-agony': 'Long damage over time.', immolate: 'Direct and periodic Fire damage.', 'searing-pain': 'Marks the target with Demonic Brand so your demon hits it harder.' }],
+          ['Destruction', { ...shadowBolt, immolate: 'Direct and periodic Fire damage.', 'bane-of-agony': 'Long damage over time.' }],
+          ['Fire', { immolate: 'Direct and periodic Fire damage.', 'searing-pain': 'Marks the target with Demonic Brand so your demon hits it harder.', 'soul-fire': 'Heavy direct fire damage.', 'summon-imp': 'Its attacks deal fire damage too.', 'health-funnel': 'Keeps your demon alive.', 'bane-of-agony': 'Long damage over time.' }],
         ] as [string, Tools][]
       ).map(([name, core]) => [name, {
         core,
@@ -823,7 +839,7 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
           dungeons: { 'create-soulstone': 'Brings someone back if your whole group dies.', 'curse-of-the-elements': 'Raises magic damage taken by the target.', 'rain-of-fire': 'Area damage on packs.' },
           pvp: { fear: 'Your main way to make an enemy flee.', 'howl-of-terror': 'Makes nearby enemies flee for a few seconds.', 'death-coil': 'Makes an enemy flee, damages it and heals you.', 'curse-of-tongues': 'Slows enemy casting.', 'summon-felhunter': 'Demon for fighting casters. Check the class quest.' },
         },
-        defer: warlockNiche,
+        defer: name === 'Fire' ? { ...warlockNiche, 'shadow-bolt': 'Your fire spells take its place.' } : warlockNiche,
         needsTalent: { 'searing-pain': 'Demonic Brand' },
       } satisfies BuildPolicy]),
     ),
