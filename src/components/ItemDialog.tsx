@@ -1,15 +1,18 @@
 import { useEffect, useRef } from 'react';
-import { Shield, X } from 'lucide-react';
+import { Search, Shield, X } from 'lucide-react';
 import type { EquipmentItem } from '../../shared/types';
+import { gearFile } from '../../shared/gear-upgrades';
 import { useI18n } from '../i18n';
 import { ItemTooltipBody } from './ItemTooltip';
 
 export function ItemDialog({
   item,
   onClose,
+  onUpgrades,
 }: {
   item: EquipmentItem | null;
   onClose: () => void;
+  onUpgrades?: (slot: string) => void;
 }) {
   const { t } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -61,6 +64,17 @@ export function ItemDialog({
             </div>
           </div>
           <ItemTooltipBody item={item} heading={false} />
+          {onUpgrades && gearFile(item.slot) && (
+            <button
+              className="button primary dialog-action"
+              onClick={() => {
+                dialog.current?.close();
+                onUpgrades(item.slot);
+              }}
+            >
+              <Search size={16} aria-hidden="true" /> {t.upgrades.open}
+            </button>
+          )}
         </>
       )}
     </dialog>

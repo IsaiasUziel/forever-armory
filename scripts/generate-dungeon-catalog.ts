@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { need, openItemReader, SITE, TABLES } from './item-reader';
+import { readQuest, type SiteQuest } from './quest-reader';
 import {
   isPartOf,
   type DungeonSheet,
@@ -36,29 +37,11 @@ const PLACES: Record<string, string> = {
   'kroldok-stronghold': 'Riverglades',
   'alcaz-prison': 'Dustwallow Marsh',
 };
-const FACTIONS: Record<string, string | undefined> = {
-  Alliance: 'Alliance', Horde: 'Horde', 'Both factions': undefined,
-};
-const RACES: Record<string, string> = { Orcs: 'Orc', Tauren: 'Tauren', Trolls: 'Troll' };
 
 interface SiteDungeon {
   qianzhi?: { where?: string };
   bosses?: { n: string; v?: string }[];
   detail?: unknown;
-}
-
-interface SiteQuest {
-  n: string;
-  l: number | null;
-  m: number | null;
-  x: number | null;
-  money: number | null;
-  side: string;
-  class: string | null;
-  start?: { n?: string; z?: string } | null;
-  choose: { i: number }[];
-  get: { i: number }[];
-  chain?: { steps: { i: number; n: string }[][]; here: number } | null;
 }
 
 const { release } = await need<{ release: string }>(`${SITE}/site-version.json`);
@@ -133,21 +116,6 @@ function withLootBosses(listed: SheetBoss[], drops: { bosses: string[] }[]): She
   return [...listed, ...missing.map(([name]) => ({ name }))];
 }
 
-function readSide(side: string): Pick<SheetQuest, 'faction' | 'races'> {
-  if (side in FACTIONS) return FACTIONS[side] ? { faction: FACTIONS[side] } : {};
-  const races = side.split(', ').map((race) => RACES[race]);
-  if (races.some((race) => !race)) throw new Error(`Unknown quest side: ${side}`);
-  return { races };
-}
-
-function readChain({ chain }: SiteQuest): Pick<SheetQuest, 'after'> {
-  const here = chain?.steps.findIndex((step) => step.some(({ i }) => i === chain.here)) ?? -1;
-  const earlier = here > 0 ? chain!.steps[here - 1] : [];
-  return earlier.length
-    ? { after: { ids: earlier.map(({ i }) => i), name: earlier[0].n } }
-    : {};
-}
-
 const dungeons: Record<string, DungeonSheet> = {};
 for (const { id, name, levels, drops } of loot.dungeons) {
   const { qianzhi, bosses = [], detail } = await need<SiteDungeon>(`${data}/dungeons/${id}.json`);
@@ -202,15 +170,7 @@ for (const id of new Set(Object.values(dungeons).flatMap((sheet) => sheet.quests
     continue;
   }
   quests[id] = {
-    name: quest.n,
-    level: quest.l,
-    minLevel: quest.m ?? quest.l,
-    ...(quest.x ? { experience: quest.x } : {}),
-    ...readSide(quest.side),
-    ...(quest.class ? { classes: quest.class.split(', ') } : {}),
-    ...(quest.start?.n ? { giver: quest.start.n } : {}),
-    ...(quest.start?.z ? { zone: quest.start.z } : {}),
-    ...readChain(quest),
+    ...readQuest(quest, quest.l),
     ...(await readRewards(quest)),
   };
 }

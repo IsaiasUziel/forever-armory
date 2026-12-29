@@ -187,7 +187,7 @@ export function FloatingTooltip({
   );
 }
 
-const canHover = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+export const canHover = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 export function useItemTooltip(
   item: EquipmentItem | undefined,

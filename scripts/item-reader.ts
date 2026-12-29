@@ -30,7 +30,7 @@ interface SiteItem {
   slot: string | null;
   type: string;
   classId: number;
-  icon: string;
+  icon: string | null;
   classes: string[];
   set: { id: number } | null;
   tooltipEn: string[];
@@ -189,7 +189,7 @@ export async function openItemReader() {
       requiredLevel: item.requiredLevel,
       slot: item.slot,
       type: item.type,
-      icon: item.icon.split('/').at(-1)!,
+      icon: item.icon?.split('/').at(-1) ?? '',
       stats,
       details,
       ...(item.set ? { set: item.set.id } : {}),

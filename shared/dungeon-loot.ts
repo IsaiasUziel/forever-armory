@@ -150,6 +150,12 @@ export function canUse(
     : (CLASS_WEAPONS[characterClass]?.includes(type) ?? false);
 }
 
+export const slotsFor = (
+  { slot }: LootItem,
+  { class: characterClass }: Pick<Character, 'class'>,
+): string[] =>
+  slot === 'One-Hand' && DUAL_WIELD.has(characterClass) ? [...SLOTS[slot], 'OFF_HAND'] : SLOTS[slot];
+
 export const mayVary = ({ stats, effects }: LootItem): boolean =>
   !effects && Object.keys(stats).every((key) => key === 'armor' || key === 'dps');
 
@@ -209,6 +215,7 @@ export function rate(
   piece: LootItem,
   character: Character,
   style: Playstyle,
+  only?: string,
 ): Rating {
   const worn = new Map(character.equipment.map((item) => [item.slot, item]));
   const mainHand = worn.get('MAIN_HAND');
@@ -255,14 +262,15 @@ export function rate(
     const before = worth(given.stats, style, slot);
     return { slot, replaces, offered, given, next, before, gain: next - before };
   };
-  const { slot, replaces, offered, given, next, before, gain } = [
-    ...SLOTS[piece.slot], ...(fitsOffHand ? ['OFF_HAND'] : []),
-  ]
+  const { slot, replaces, offered, given, next, before, gain } = (
+    only ? [only] : [...SLOTS[piece.slot], ...(fitsOffHand ? ['OFF_HAND'] : [])]
+  )
     .map(compareIn)
     .reduce((best, option) => (option.gain > best.gain ? option : best));
   const improvesRole =
     coreWorth(offered.stats, style, slot) > coreWorth(given.stats, style, slot);
-  const needsOneHander = OFF_HAND_ONLY.has(piece.slot) && usesTwoHands;
+  const needsOneHander =
+    (OFF_HAND_ONLY.has(piece.slot) || (only === 'OFF_HAND' && !fitsOffHand)) && usesTwoHands;
   const givesUpShield = style.usesShield === true && piece.slot === TWO_HAND;
   const verdict = (): Verdict => {
     if (character.equipment.some(({ id }) => id === drop.item)) return 'worn';
@@ -296,7 +304,7 @@ export function rate(
 }
 
 const slotRank = (slot: string) => SLOT_ORDER.indexOf(slot);
-const isSuited = ({ verdict }: Pick<RatedDrop, 'verdict'>) =>
+export const isSuited = ({ verdict }: Pick<RatedDrop, 'verdict'>) =>
   verdict === 'empty' || verdict === 'better';
 const byLevel = (a: RatedDrop, b: RatedDrop) =>
   Number(a.fromLevel !== null) - Number(b.fromLevel !== null);

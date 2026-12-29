@@ -1,0 +1,261 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { renderToStaticMarkup } from 'react-dom/server';
+import {
+  comingFrom,
+  GEAR_FILES,
+  inGroup,
+  reviewSlot,
+  waysTo,
+  type GearCatalog,
+  type GearItem,
+  type GearQuest,
+  type GearSource,
+} from '../shared/gear-upgrades';
+import { playstylesFor } from '../shared/playstyles';
+import type { Character, EquipmentItem } from '../shared/types';
+import { GearSlot } from '../src/components/CharacterTab';
+import { SlotUpgradeList } from '../src/components/SlotUpgrades';
+import { en } from '../src/locales/en';
+
+const style = playstylesFor('Shaman').find(({ id }) => id === 'elemental')!;
+
+const hero = (extra: Partial<Character> = {}): Character => ({
+  id: 1, slug: 'test-hero', name: 'Test', surname: 'Hero', region: 'us', level: 40,
+  race: 'Dwarf', raceId: 3, class: 'Shaman', classId: 7, gender: 'MALE', faction: 'Alliance',
+  ruleset: 'Normal', averageItemLevel: null, stats: [], professions: [], equipment: [],
+  specialization: {
+    name: 'Elemental Combat', spentPoints: 11, totalPoints: 11, unspentPoints: 0, talents: [],
+    branches: [{ name: 'Elemental Combat', spentPoints: 11, talents: [] }],
+  },
+  questsInProgress: [], completedQuests: [], media: {}, appearance: {}, source: 'blizzard',
+  fetchedAt: '', warnings: [], ...extra,
+});
+const worn = (slot: string, extra: Partial<EquipmentItem> = {}): EquipmentItem => ({
+  id: 1, slot, slotName: slot, name: 'Old Piece', quality: 'UNCOMMON', itemLevel: 20, stats: [],
+  enchantments: [],
+  details: { lines: [{ text: '+5 Intellect' }], requirements: [], spells: [] },
+  ...extra,
+});
+const piece = (sources: GearSource[], extra: Partial<GearItem> = {}): GearItem => ({
+  name: 'Test Helm', icon: 'helm.jpg', quality: 'UNCOMMON', itemLevel: 35, requiredLevel: 30,
+  type: 'Cloth', slot: 'Head', stats: { intellect: 20 },
+  details: { binding: 'Binds when picked up' }, sources, ...extra,
+});
+const tradable = { details: { binding: 'Binds when equipped' } };
+const quest = (extra: Partial<GearQuest> = {}): GearQuest => ({
+  name: 'A Test Quest', level: 38, minLevel: 30, giver: 'Test Giver', zone: 'Wetlands', ...extra,
+});
+const catalogOf = (
+  items: Record<string, GearItem>,
+  extra: Partial<GearCatalog> = {},
+): GearCatalog => ({
+  build: '1', generatedAt: '2026-12-28T00:00:00.000Z', items, quests: { 7: quest() },
+  dungeons: {
+    low: { name: 'Low Dungeon', levels: [20, 30] },
+    near: { name: 'Near Dungeon', levels: [35, 45] },
+    high: { name: 'High Dungeon', levels: [48, 55] },
+  },
+  suffixes: {}, sets: {}, ...extra,
+});
+const fromQuest: GearSource = { kind: 'quest', quest: 7 };
+const best = (source: GearSource, character = hero(), extra: Partial<GearItem> = {}, details?: GearQuest) =>
+  waysTo(
+    piece([source], extra),
+    catalogOf({}, details ? { quests: { 7: details } } : {}),
+    character,
+  )[0];
+const review = (items: Record<string, GearItem>, slot = 'HEAD', character = hero(), owned?: Set<number>) =>
+  reviewSlot(catalogOf(items), character, style, slot, owned);
+
+test('groups quests by how hard they are for this character', () => {
+  assert.equal(best(fromQuest).group, 'easy');
+  assert.equal(best(fromQuest, hero(), {}, quest({ level: 43 })).group, 'effort');
+  assert.equal(best(fromQuest, hero(), {}, quest({ group: 'elite' })).group, 'effort');
+  const chained = quest({ after: { ids: [3, 4], name: 'First Part' } });
+  assert.deepEqual(
+    [best(fromQuest, hero(), {}, chained)].map(({ group, after }) => ({ group, after })),
+    [{ group: 'effort', after: 'First Part' }],
+  );
+  const started = hero({ completedQuests: [{ id: 4, name: 'First Part' }] });
+  assert.equal(best(fromQuest, started, {}, chained).group, 'easy');
+});
+
+test('leaves a quest far above the character for later', () => {
+  const { group, fromLevel } = best(fromQuest, hero(), {}, quest({ level: 53 }));
+  assert.deepEqual({ group, fromLevel }, { group: 'later', fromLevel: 48 });
+  assert.equal(best(fromQuest, hero(), {}, quest({ level: 58 })), undefined);
+});
+
+test('skips finished quests and those of another faction, race or class', () => {
+  const done = hero({ completedQuests: [{ id: 7, name: 'A Test Quest' }] });
+  assert.equal(best(fromQuest, done), undefined);
+  for (const closed of [{ faction: 'Horde' }, { races: ['Gnome'] }, { classes: ['Mage'] }])
+    assert.equal(best(fromQuest, hero(), {}, quest(closed)), undefined);
+});
+
+test('keeps a quest from the log whatever its level or its chain', () => {
+  const active = hero({ questsInProgress: [{ id: 7, name: 'A Test Quest' }] });
+  const way = best(fromQuest, active, {}, quest({ level: 41, after: { ids: [3], name: 'First' } }));
+  assert.deepEqual(way, { source: fromQuest, group: 'easy', fromLevel: null, inLog: true });
+});
+
+test('counts an outgrown dungeon as easy and a coming one as later', () => {
+  const at = (dungeon: string) => best({ kind: 'dungeon', dungeon, bosses: [] });
+  assert.deepEqual(
+    ['low', 'near', 'high'].map((id) => [at(id).group, at(id).fromLevel]),
+    [['easy', null], ['effort', null], ['later', 48]],
+  );
+});
+
+test('offers crafted pieces by what the character or others can make', () => {
+  const source: GearSource = { kind: 'crafted', profession: 'Tailoring' };
+  const tailor = (recipes: { id: number; name: string }[]) =>
+    hero({
+      professions: [{ name: 'Tailoring', tiers: [{ name: 'Tailoring', level: 200, max: 225, recipes }] }] as unknown as Character['professions'],
+    });
+  assert.equal(best(source), undefined);
+  assert.equal(best(source, hero(), tradable).group, 'luck');
+  assert.equal(best(source, tailor([]), tradable).group, 'effort');
+  assert.equal(best(source, tailor([{ id: 1, name: 'Test Helm' }])).group, 'easy');
+  const goggles = { details: { requirements: ['Requires Tailoring (205)'] } };
+  assert.equal(best({ kind: 'world' }, tailor([]), goggles), undefined);
+  assert.equal(best({ kind: 'world' }, hero(), goggles), undefined);
+});
+
+test('separates plain vendor goods from the costly ones and checks the faction', () => {
+  const vendor = (faction?: string): GearSource => ({
+    kind: 'vendor', name: 'Test Vendor', place: 'Loch Modan', ...(faction ? { faction } : {}),
+  });
+  assert.equal(best(vendor()).group, 'easy');
+  assert.equal(best(vendor(), hero(), { quality: 'RARE' }).group, 'effort');
+  assert.equal(best(vendor('Horde')), undefined);
+});
+
+test('lists only pieces that improve the slot, the biggest gain first', () => {
+  const items = {
+    10: piece([fromQuest], { name: 'Good Helm' }),
+    11: piece([fromQuest], { name: 'Better Helm', stats: { intellect: 30 } }),
+    12: piece([fromQuest], { name: 'Worse Helm', stats: { intellect: 2 } }),
+    13: piece([fromQuest], { name: 'Heavy Helm', type: 'Plate' }),
+    14: piece([fromQuest], { name: 'Test Boots', slot: 'Feet' }),
+    15: piece([], { name: 'Unknown Helm' }),
+  };
+  const names = (owned?: Set<number>) =>
+    review(items, 'HEAD', hero({ equipment: [worn('HEAD')] }), owned).upgrades.map(
+      ({ rating }) => rating.piece.name,
+    );
+  assert.deepEqual(names(), ['Better Helm', 'Good Helm']);
+  assert.deepEqual(names(new Set([11])), ['Good Helm']);
+});
+
+test('compares a ring with the slot that was picked', () => {
+  const rings = hero({
+    equipment: [
+      worn('FINGER_1', { details: { lines: [{ text: '+19 Intellect' }], requirements: [], spells: [] } }),
+      worn('FINGER_2', { id: 2 }),
+    ],
+  });
+  const items = { 10: piece([fromQuest], { slot: 'Finger', type: 'Miscellaneous' }) };
+  assert.equal(review(items, 'FINGER_1', rings).upgrades.length, 0);
+  assert.equal(review(items, 'FINGER_2', rings).upgrades[0].rating.slot, 'FINGER_2');
+});
+
+test('shows a random piece with the suffix that helps the playstyle most', () => {
+  const catalog = catalogOf(
+    { 10: piece([{ kind: 'world' }], { ...tradable, stats: {}, suffixes: [1, 2], budget: 30 }) },
+    {
+      suffixes: {
+        1: { name: 'of Strength', shares: { strength: 10_000 } },
+        2: { name: 'of Intellect', shares: { intellect: 10_000 } },
+      },
+    },
+  );
+  const [{ rating, suffix }] = reviewSlot(catalog, hero(), style, 'HEAD').upgrades;
+  assert.equal(suffix, 'of Intellect');
+  assert.equal(rating.piece.name, 'Test Helm of Intellect');
+  assert.equal(rating.piece.stats.intellect, 30);
+});
+
+test('regroups a piece by the source that was picked', () => {
+  const items = { 10: piece([{ kind: 'dungeon', dungeon: 'near', bosses: [] }, fromQuest]) };
+  const { upgrades } = review(items);
+  assert.equal(inGroup(upgrades, 'easy').length, 1);
+  assert.equal(inGroup(comingFrom(upgrades, 'dungeon'), 'effort').length, 1);
+  assert.equal(comingFrom(upgrades, 'crafted').length, 0);
+});
+
+test('keeps the generated files complete', () => {
+  const kinds = new Set<string>();
+  for (const file of GEAR_FILES) {
+    const { items, quests, dungeons, suffixes, sets } = JSON.parse(
+      readFileSync(new URL(`../shared/gear-upgrades/${file}.json`, import.meta.url), 'utf8'),
+    ) as GearCatalog;
+    assert.ok(Object.keys(items).length > 50, file);
+    for (const [id, item] of Object.entries(items)) {
+      assert.ok(item.sources.length, `${file} ${id}`);
+      assert.ok(item.suffixes ? item.budget : true, `${file} ${id}`);
+      for (const suffix of item.suffixes ?? []) assert.ok(suffixes[suffix], `${file} ${id}`);
+      if (item.set !== undefined) assert.ok(sets[item.set], `${file} ${id}`);
+      for (const source of item.sources) {
+        kinds.add(source.kind);
+        if (source.kind === 'quest') assert.ok(quests[source.quest], `${file} ${id}`);
+        if (source.kind === 'dungeon') assert.ok(dungeons[source.dungeon], `${file} ${id}`);
+      }
+    }
+  }
+  assert.equal(kinds.size, 9);
+});
+
+test('shows where each piece comes from and how to get it', () => {
+  const items = {
+    10: piece([fromQuest], { name: 'Quest Helm' }),
+    11: piece([{ kind: 'creature', place: 'Wetlands', names: ['Test Raptor'] }], {
+      ...tradable, name: 'Raptor Helm',
+    }),
+    12: piece([{ kind: 'reputation', reputation: 'Test Faction', standing: 8 }], {
+      name: 'Exalted Helm',
+    }),
+  };
+  const html = renderToStaticMarkup(
+    <SlotUpgradeList
+      catalog={catalogOf(items)}
+      character={hero()}
+      style={style}
+      slot="HEAD"
+      collected={new Set()}
+    />,
+  );
+  for (const text of [
+    'Quest: A Test Quest', 'Starts with Test Giver, Wetlands', 'Enemies in Wetlands',
+    'Test Raptor', 'Test Faction: Exalted', ...Object.values(en.upgrades.groups).slice(0, 3),
+  ])
+    assert.ok(html.includes(text), text);
+  assert.ok(!html.includes(en.upgrades.groups.later));
+});
+
+test('says so when nothing known improves the slot', () => {
+  const html = renderToStaticMarkup(
+    <SlotUpgradeList
+      catalog={catalogOf({})}
+      character={hero()}
+      style={style}
+      slot="HEAD"
+      collected={new Set()}
+    />,
+  );
+  assert.ok(html.includes(en.upgrades.nothing));
+});
+
+test('lets every gear slot open its upgrades, also the empty ones', () => {
+  const character = hero({ equipment: [worn('MAIN_HAND', { twoHanded: true })] });
+  const isDisabled = (slot: string) =>
+    renderToStaticMarkup(
+      <GearSlot slot={slot} character={character} side="right" select={() => {}} upgrade={() => {}} />,
+    ).includes('disabled=""');
+  assert.deepEqual(
+    ['HEAD', 'MAIN_HAND', 'OFF_HAND', 'SHIRT'].map(isDisabled),
+    [false, false, true, true],
+  );
+});

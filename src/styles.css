@@ -996,6 +996,9 @@ footer {
   padding: 3px;
   border-radius: 4px;
   text-align: left;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 .gear-slot:hover:not(:disabled) {
   background: #ffffff0d;
@@ -3997,6 +4000,84 @@ footer {
   align-items: center;
   gap: 0 14px;
 }
+.upgrade-dialog {
+  max-width: 720px;
+}
+.upgrade-dialog .loot-worn {
+  margin: 14px 0 10px;
+}
+.dialog-action {
+  width: 100%;
+  margin-top: 18px;
+}
+.upgrade-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.upgrade-filter .button {
+  padding: 6px 12px;
+  font-size: 14px;
+}
+.upgrade-filter .button[aria-pressed='true'] {
+  border-color: var(--gold);
+  color: #f1dcb6;
+}
+.upgrade-none {
+  margin-top: 18px;
+}
+.upgrade-group {
+  margin-top: 22px;
+}
+.upgrade-group h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.upgrade-row {
+  border-bottom: 1px solid var(--line);
+}
+.disclosure .upgrade-row + .upgrade-row {
+  margin-top: 0;
+}
+.upgrade-ways {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  color: var(--soft);
+  font-size: 14px;
+}
+.upgrade-ways h4 {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.upgrade-ways ul:not(.loot-changes),
+.disclosure .upgrade-ways ul:not(.loot-changes) {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.disclosure .upgrade-ways li + li {
+  margin-top: 0;
+}
+.upgrade-ways strong {
+  color: var(--text);
+  font-weight: 500;
+}
+.upgrade-ways small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.item-dialog .upgrade-card .item-tip-body {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #5d6a86;
+  border-radius: 5px;
+  background: #0a0e1b;
+}
 @media (max-width: 640px) {
   .sheet-boss:has(ul),
   .loot-controls,
@@ -4019,6 +4100,12 @@ footer {
   .loot-body {
     margin-left: -44px;
     padding-right: 0;
+  }
+  .upgrade-row .loot-body {
+    margin-left: 0;
+  }
+  .upgrade-dialog {
+    padding: 20px 16px;
   }
   .loot-picks {
     display: grid;

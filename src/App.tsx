@@ -645,6 +645,7 @@ export default function App() {
                 plan={plan}
                 talents={upcomingTalents}
                 changes={changes}
+                collected={collected}
                 onDismissChanges={() => {
                   dismissChanges(character);
                   setChanges(null);

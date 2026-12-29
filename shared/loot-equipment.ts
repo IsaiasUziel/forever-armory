@@ -54,7 +54,7 @@ export function lootEquipment(
     name: piece.name,
     quality: piece.quality,
     itemLevel: piece.itemLevel,
-    icon: `${ICONS}/${piece.icon}`,
+    ...(piece.icon ? { icon: `${ICONS}/${piece.icon}` } : {}),
     stats: [],
     enchantments: [],
     details: {
