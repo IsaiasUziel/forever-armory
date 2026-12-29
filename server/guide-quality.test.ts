@@ -80,10 +80,10 @@ async function askPlan(
     topSearches: async () => [],
     similarCharacters: async () => [],
     recordGuideQuality,
-    guides: { get: async () => stored, set: async () => undefined },
   };
   const client = { character: async () => character } as unknown as BlizzardClient;
-  const server = createApp({ OPENROUTER_API_KEY: 'test' }, client, undefined, persistence)
+  const store = { get: async () => stored, set: async () => undefined };
+  const server = createApp({ OPENROUTER_API_KEY: 'test' }, client, store, persistence)
     .listen(0, '127.0.0.1');
   await new Promise<void>((resolve) => server.on('listening', resolve));
   const address = server.address();

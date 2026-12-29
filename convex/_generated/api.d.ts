@@ -13,7 +13,6 @@ import type * as auth from "../auth.js";
 import type * as cleanup from "../cleanup.js";
 import type * as crons from "../crons.js";
 import type * as guideStats from "../guideStats.js";
-import type * as guides from "../guides.js";
 import type * as saves from "../saves.js";
 import type * as searches from "../searches.js";
 import type * as users from "../users.js";
@@ -30,7 +29,6 @@ declare const fullApi: ApiFromModules<{
   cleanup: typeof cleanup;
   crons: typeof crons;
   guideStats: typeof guideStats;
-  guides: typeof guides;
   saves: typeof saves;
   searches: typeof searches;
   users: typeof users;

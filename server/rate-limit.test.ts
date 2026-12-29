@@ -167,19 +167,32 @@ test('an unchanged plan is reused and changed input is not', async () => {
   const store = memoryStore();
   const service = new GuideService(store, generator);
   await Promise.all([
-    service.generate(input, character, 'k', 'm', charge),
-    service.generate(input, character, 'k', 'm', charge),
+    service.generate(input, character, 'k', 'm', 'visitor', charge),
+    service.generate(input, character, 'k', 'm', 'visitor', charge),
   ]);
-  await service.generate(input, { ...character, fetchedAt: '2026-02-02' }, 'k', 'm', charge);
-  await new GuideService(store, generator).generate(input, character, 'k', 'm', charge);
+  await service.generate(input, { ...character, fetchedAt: '2026-02-02' }, 'k', 'm', 'visitor', charge);
+  await new GuideService(store, generator).generate(input, character, 'k', 'm', 'visitor', charge);
   assert.equal(generated, 1);
   assert.equal(charged, 1);
-  await service.generate(input, { ...character, level: 18 }, 'k', 'm', charge);
+  await service.generate(input, { ...character, level: 18 }, 'k', 'm', 'visitor', charge);
   assert.equal(generated, 2);
-  const ttls: number[] = [];
-  const lasting = { get: async () => undefined, set: async (_k: string, _v: unknown, ttl: number) => void ttls.push(ttl) };
-  await new GuideService(lasting, generator, 2592000).generate(input, character, 'k', 'm', charge);
-  assert.deepEqual(ttls, [2592000]);
+});
+
+test('a plan is only reused for the visitor who asked for it', async () => {
+  let generated = 0;
+  const generator = async () => ({ summary: `plan ${++generated}` }) as Guide;
+  const character = {
+    class: 'Paladin', race: 'Dwarf', level: 17, specialization: null, questsInProgress: [], equipment: [], professions: [],
+  } as unknown as Character;
+  const input: GuideRequest = {
+    character: { region: 'us', name: 'A', surname: 'B' },
+    goal: 'leveling', spellRanks: [], location: '', budgetGold: null, question: '', language: 'en',
+  };
+  const service = new GuideService(memoryStore(), generator);
+  const ask = (visitor: string) => service.generate(input, character, 'k', 'm', visitor);
+  const plans = await Promise.all([ask('ana'), ask('leo'), ask('ana')]);
+  assert.deepEqual(plans.map(({ summary }) => summary), ['plan 1', 'plan 2', 'plan 1']);
+  assert.equal((await ask('leo')).summary, 'plan 2');
 });
 
 test('a refunded use can be spent again, here and on other instances', async () => {

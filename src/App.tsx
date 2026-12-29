@@ -42,6 +42,7 @@ import { planLinkIn, withoutPlanLink, type PlanLink } from '../shared/plan-link'
 import { planProgress } from './lib/plan-progress';
 import { nextTalents, type TalentPlan } from '../shared/talent-plan';
 import { followedEntry, planName, withPlan, type PlanEntry } from './lib/talent-plans';
+import { isSignedInHere } from './lib/account-session';
 import { useTalentTrees } from './lib/use-talent-trees';
 import { publishTopSearches } from './lib/use-top-searches';
 import {
@@ -422,6 +423,13 @@ export default function App() {
   const isOwn =
     character !== null &&
     own.some((entry) => characterKey(entry) === characterKey(character));
+  const staysHere =
+    character !== null &&
+    !isOwn &&
+    isSignedInHere() &&
+    ((tab === 'guide' && plan !== null) ||
+      (tab === 'talents' && talentPlans.length > 0) ||
+      (tab === 'dungeons' && collected.size > 0));
   const myCharacters = (
     <MyCharacters
       characters={character ? without(own, character) : own}
@@ -622,6 +630,14 @@ export default function App() {
                 );
               })}
             </nav>
+            {staysHere && (
+              <p className="notice stays-here" role="status">
+                {t.mine.onlyHere}{' '}
+                <button className="text-button" onClick={() => toggleOwn(character)}>
+                  {t.mine.save}
+                </button>
+              </p>
+            )}
             <div hidden={tab !== 'character'}>
               <CharacterTab
                 character={character}

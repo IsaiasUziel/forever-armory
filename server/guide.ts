@@ -440,18 +440,12 @@ export async function generateGuide(
 const GUIDE_TTL_SECONDS = 1800;
 const GUIDE_CACHE_SIZE = 64;
 
-/**
- * Reuses a plan while nothing it depends on has changed. The key covers the
- * whole model context, so new gear, levels, quests, or form input miss it.
- */
 export class GuideService {
   private cache = new Map<string, { guide: Guide; expiresAt: number }>();
   private pending = new Map<string, Promise<Guide>>();
   constructor(
     private store?: SharedStore,
     private generator: typeof generateGuide = generateGuide,
-    /** How long the shared store keeps a plan. */
-    private storeTtlSeconds = GUIDE_TTL_SECONDS,
   ) {}
 
   async generate(
@@ -459,9 +453,10 @@ export class GuideService {
     character: Character,
     key: string | undefined,
     model: string,
+    visitor: string,
     beforeModelCall: () => Promise<void> = async () => undefined,
   ): Promise<Guide> {
-    const cacheKey = guideCacheKey(input, character, model);
+    const cacheKey = guideCacheKey(input, character, model, visitor);
     const cached = this.cache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) return cached.guide;
     const pending = this.pending.get(cacheKey);
@@ -474,7 +469,7 @@ export class GuideService {
       await beforeModelCall();
       const guide = await this.generator(input, character, key, model);
       await this.store
-        ?.set(cacheKey, guide, this.storeTtlSeconds)
+        ?.set(cacheKey, guide, GUIDE_TTL_SECONDS)
         .catch(() => undefined);
       return guide;
     })();
@@ -498,11 +493,13 @@ export function guideCacheKey(
   input: GuideRequest,
   character: Character,
   model: string,
+  visitor: string,
 ): string {
   const context = buildGuideContext(input, character);
   return `guide:${createHash('sha256')
     .update(
       JSON.stringify([
+        visitor,
         model,
         guidePromptFor(input.language, character.level),
         { ...context, character: { ...context.character, fetchedAt: undefined } },

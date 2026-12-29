@@ -105,7 +105,7 @@ test('the server leaves dismissed subjects out of the plan', () => {
     pinned: ['Sell the ore'], dismissed: [enchant[0].action.title],
   });
   assert.ok(!('playerChoices' in buildGuideContext(request, hero)));
-  assert.notEqual(guideCacheKey(choice, hero, 'm'), guideCacheKey(request, hero, 'm'));
+  assert.notEqual(guideCacheKey(choice, hero, 'm', 'visitor'), guideCacheKey(request, hero, 'm', 'visitor'));
 
   const { guide } = reviewGuide(
     {

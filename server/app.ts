@@ -37,7 +37,6 @@ const perClient = (
   extra: Partial<LimitRule> = {},
 ): LimitRule => ({ name, limit, windowSeconds, ...extra });
 
-/** Rejects bad client input as a 400; upstream schema failures stay 502. */
 function parseInput<T>(schema: ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
   if (result.success) return result.data;
@@ -51,9 +50,7 @@ function parseInput<T>(schema: ZodType<T>, value: unknown): T {
 }
 
 const BRANCHES_TIMEOUT_MS = 2500;
-const GUIDE_STORE_TTL_SECONDS = 30 * 86400;
 
-/** Only the armory's own pages may spend its budgets or move its counts. */
 function rejectCrossSite(site: string | string[] | undefined) {
   if (site && site !== 'same-origin' && site !== 'none')
     throw new AppError(
@@ -80,18 +77,13 @@ export function createApp(
   const app = express();
   const model = env.OPENROUTER_MODEL || DEFAULT_MODEL;
   const limiter = new RateLimiter(store);
-  const guides = persistence
-    ? new GuideService(
-        persistence.guides,
-        (input, character, key, model) =>
-          generateGuide(input, character, key, model, (record) =>
-            persistence
-              .recordGuideQuality(record)
-              .catch(() => console.warn('could not record plan quality')),
-          ),
-        GUIDE_STORE_TTL_SECONDS,
-      )
-    : new GuideService(store);
+  const guides = new GuideService(store, (input, character, key, model) =>
+    generateGuide(input, character, key, model, async (record) => {
+      await persistence
+        ?.recordGuideQuality(record)
+        .catch(() => console.warn('could not record plan quality'));
+    }),
+  );
   const limit = (...rules: LimitRule[]) => rateLimit(limiter, env, ...rules);
   const guideDailyLimit: LimitRule = {
     name: 'guide-global-day',
@@ -186,8 +178,6 @@ export function createApp(
               return false;
             })
         : false;
-      // The public list sits in the CDN for up to a minute. The searcher gets
-      // the live one, so a search they just made shows on their way back.
       const characters = persistence
         ? await persistence.topSearches().catch(() => undefined)
         : undefined;
@@ -203,10 +193,6 @@ export function createApp(
         return;
       }
       const characters = await persistence.topSearches();
-      // The CDN answers nearly every visit and never serves a copy older than
-      // a minute, which is how long the page trusts the live list a search
-      // returned (see use-top-searches). Browsers must not keep a copy: they
-      // honour stale-while-revalidate too and would show the old list once.
       res.setHeader('Cache-Control', 'no-cache');
       res.setHeader(
         'Vercel-CDN-Cache-Control',
@@ -222,7 +208,6 @@ export function createApp(
       query.class,
       query.race,
     );
-    // Static per deployment, and deployments purge the CDN cache.
     res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400');
     res.json(catalog);
   });
@@ -329,6 +314,7 @@ export function createApp(
           character,
           env.OPENROUTER_API_KEY,
           model,
+          visitor,
           spendPlan,
         );
         if (quota) {
@@ -384,7 +370,6 @@ export function createApp(
       res.type('html').send(linkPreview(summary, plan && { plan, branches }));
     },
   );
-  // On Vercel the CDN serves dist/.
   const dist = resolve(import.meta.dirname, '../dist');
   if (existsSync(resolve(dist, 'index.html'))) {
     app.use(express.static(dist));
@@ -393,7 +378,6 @@ export function createApp(
     );
   }
   const errors: ErrorRequestHandler = (err: unknown, req, res, _next) => {
-    // A failed stream cannot be turned into a JSON error any more.
     if (res.headersSent) {
       res.destroy();
       return;
@@ -435,7 +419,6 @@ export function createApp(
         .json({ code: 'INVALID_INPUT', error: 'Malformed URL.' });
       return;
     }
-    // Name and message only: request headers and bodies never reach the logs.
     console.error(
       'request failed',
       req.method,

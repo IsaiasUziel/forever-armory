@@ -38,7 +38,6 @@ const blizzard = {
   character: async () => character,
 } as unknown as BlizzardClient;
 
-/** Counts like the Convex functions do, in memory. */
 function memoryPersistence(fail = false) {
   const saved = new Map<string, Character>();
   const counts = new Map<string, number>();
@@ -78,7 +77,6 @@ function memoryPersistence(fail = false) {
     similarCharacters: async (target) =>
       similarCharacters(target, await persistence.topSearches()),
     recordGuideQuality: async () => undefined,
-    guides: { get: async () => undefined, set: async () => undefined },
   };
   return { persistence, saved };
 }
@@ -118,7 +116,6 @@ test('a looked-up character is stored and counted once per visitor', async () =>
     assert.equal(first.status, 202);
     const counted = await first.json();
     assert.equal(counted.counted, true);
-    // The searcher gets the live list, with this search already in it.
     assert.equal(counted.characters[0].searches, 1);
     assert.equal((await (await post(base, target)).json()).counted, false);
     const top = await fetch(`${base}/api/top-searches`);

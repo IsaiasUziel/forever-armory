@@ -8,6 +8,12 @@ import discordSchema from '../node_modules/@convex-dev/auth/dist/components/disc
 
 const AUTH = '../node_modules/@convex-dev/auth/dist';
 const PLAN = { kind: 'talentPlan', key: 'us|mine-tester' } as const;
+const FAVORITE = { kind: 'character', key: PLAN.key, value: 'favorite' } as const;
+
+type Client = Awaited<ReturnType<ReturnType<typeof backend>['signIn']>>;
+
+const favorite = (client: Client, key: string = FAVORITE.key) =>
+  client.mutation(api.saves.replace, { ...FAVORITE, key, expected: null });
 
 const profile = (id: string, name: string) => ({
   id, name, username: name.toLowerCase(), email: `${id}@example.com`, emailVerified: true, avatarUrl: '',
@@ -73,30 +79,34 @@ test('nobody reads or writes saves without signing in', async () => {
 test('each account only reaches its own saves', async () => {
   const { signIn } = backend();
   const [ana, leo] = [await signIn('1', 'Ana'), await signIn('2', 'Leo')];
+  await favorite(ana);
   assert.equal(await ana.mutation(api.saves.replace, { ...PLAN, expected: null, value: 'ana' }), 'stored');
   assert.deepEqual((await leo.query(api.saves.mine, {}))?.saves, []);
   assert.equal(await leo.mutation(api.saves.replace, { ...PLAN, expected: 'ana', value: null }), 'stale');
+  await favorite(leo);
   assert.equal(await leo.mutation(api.saves.replace, { ...PLAN, expected: null, value: 'leo' }), 'stored');
   const mine = await ana.query(api.saves.mine, {});
   assert.equal(mine?.user.name, 'Ana');
-  assert.deepEqual(mine?.saves, [{ ...PLAN, value: 'ana' }]);
+  assert.deepEqual(mine?.saves, [FAVORITE, { ...PLAN, value: 'ana' }]);
 });
 
 test('a save only replaces the version the device has seen', async () => {
   const { signIn } = backend();
   const ana = await signIn('1', 'Ana');
+  await favorite(ana);
   const replace = (expected: string | null, value: string | null) =>
     ana.mutation(api.saves.replace, { ...PLAN, expected, value });
   assert.equal(await replace(null, 'first'), 'stored');
   assert.equal(await replace(null, 'other'), 'stale');
   assert.equal(await replace('first', 'second'), 'stored');
   assert.equal(await replace('second', null), 'stored');
-  assert.deepEqual((await ana.query(api.saves.mine, {}))?.saves, []);
+  assert.deepEqual((await ana.query(api.saves.mine, {}))?.saves, [FAVORITE]);
 });
 
 test('the account keeps several plans of one character and the followed one', async () => {
   const { signIn } = backend();
   const ana = await signIn('1', 'Ana');
+  await favorite(ana);
   const saves = [
     { ...PLAN, value: 'first' },
     { kind: 'talentPlan', key: `${PLAN.key}|pvp`, value: 'second' },
@@ -104,7 +114,7 @@ test('the account keeps several plans of one character and the followed one', as
   ] as const;
   for (const save of saves)
     assert.equal(await ana.mutation(api.saves.replace, { ...save, expected: null }), 'stored');
-  assert.deepEqual((await ana.query(api.saves.mine, {}))?.saves, saves);
+  assert.deepEqual((await ana.query(api.saves.mine, {}))?.saves, [FAVORITE, ...saves]);
 });
 
 test('guide plans have their own list, only for their owner', async () => {
@@ -112,9 +122,10 @@ test('guide plans have their own list, only for their owner', async () => {
   const [ana, leo] = [await signIn('1', 'Ana'), await signIn('2', 'Leo')];
   const guide = { kind: 'guidePlan', key: PLAN.key } as const;
   const value = 'x'.repeat(30_000);
+  await favorite(ana);
   assert.equal(await ana.mutation(api.saves.replace, { ...guide, expected: null, value }), 'stored');
   assert.deepEqual(await ana.query(api.saves.guidePlans, {}), [{ ...guide, value }]);
-  assert.deepEqual((await ana.query(api.saves.mine, {}))?.saves, []);
+  assert.deepEqual((await ana.query(api.saves.mine, {}))?.saves, [FAVORITE]);
   assert.deepEqual(await leo.query(api.saves.guidePlans, {}), []);
   assert.equal(await t.query(api.saves.guidePlans, {}), null);
   assert.equal(
@@ -123,6 +134,35 @@ test('guide plans have their own list, only for their owner', async () => {
   );
   await ana.mutation(api.users.deleteAccount, {});
   assert.equal((await t.run((ctx) => ctx.db.query('saves').collect())).length, 0);
+});
+
+test('an account only keeps what belongs to its favorites', async () => {
+  const { t, signIn } = backend();
+  const [ana, leo] = [await signIn('1', 'Ana'), await signIn('2', 'Leo')];
+  const saves = [
+    { ...PLAN, value: 'plan' },
+    { kind: 'talentPlan', key: `${PLAN.key}|pvp`, value: 'pvp' },
+    { kind: 'guideProgress', key: `${PLAN.key}|1000`, value: 'progress' },
+    { kind: 'guidePlan', key: PLAN.key, value: 'guide' },
+  ] as const;
+  const add = (client: Client, save: (typeof saves)[number]) =>
+    client.mutation(api.saves.replace, { ...save, expected: null });
+  for (const save of saves) assert.equal(await add(ana, save), 'stale');
+  const longer = { ...PLAN, key: `${PLAN.key}2`, value: 'other' } as const;
+  await favorite(ana);
+  await favorite(ana, longer.key);
+  await favorite(leo);
+  for (const save of saves) {
+    assert.equal(await add(ana, save), 'stored');
+    assert.equal(await add(leo, save), 'stored');
+  }
+  await ana.mutation(api.saves.replace, { ...longer, expected: null });
+  await ana.mutation(api.saves.replace, { ...FAVORITE, expected: FAVORITE.value, value: null });
+  assert.deepEqual((await ana.query(api.saves.mine, {}))?.saves, [
+    { ...FAVORITE, key: longer.key }, longer,
+  ]);
+  assert.deepEqual(await ana.query(api.saves.guidePlans, {}), []);
+  assert.equal((await t.run((ctx) => ctx.db.query('saves').collect())).length, 2 + 1 + saves.length);
 });
 
 test('an account cannot store without limit', async () => {
@@ -139,13 +179,15 @@ test('an account cannot store without limit', async () => {
 test('deleting an account removes its saves, its Discord link and every session', async () => {
   const { t, signIn } = backend();
   const [phone, mac, leo] = [await signIn('1', 'Ana'), await signIn('1', 'Ana'), await signIn('2', 'Leo')];
+  await favorite(phone);
+  await favorite(leo);
   await phone.mutation(api.saves.replace, { ...PLAN, expected: null, value: 'ana' });
   await leo.mutation(api.saves.replace, { ...PLAN, expected: null, value: 'leo' });
-  assert.equal((await mac.query(api.saves.mine, {}))?.saves.length, 1);
+  assert.equal((await mac.query(api.saves.mine, {}))?.saves.length, 2);
   await phone.mutation(api.users.deleteAccount, {});
   assert.equal(await phone.query(api.saves.mine, {}), null);
   assert.equal(await mac.query(api.saves.mine, {}), null);
-  assert.equal((await leo.query(api.saves.mine, {}))?.saves.length, 1);
+  assert.equal((await leo.query(api.saves.mine, {}))?.saves.length, 2);
   assert.equal(
     await t.query(components.authDiscord.provider.getUserIdByAccount, { providerAccountId: '1' }),
     null,

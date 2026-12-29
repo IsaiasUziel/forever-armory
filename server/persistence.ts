@@ -4,16 +4,12 @@ import { api } from '../convex/_generated/api';
 import { characterKey } from '../shared/character-path';
 import type { Character, Region, TopSearch } from '../shared/types';
 import type { RecordGuideQuality } from './guide-quality';
-import type { SharedStore } from './rate-limit';
 
 const DAY_MS = 86_400_000;
-// Convex answers in tens of milliseconds. Past this, the page goes on without it.
 const TIMEOUT_MS = 2500;
 
-/** Lasting storage. Every call may fail; callers decide what that costs. */
 export interface Persistence {
   saveCharacter(character: Character): Promise<void>;
-  /** True when this counted as a new search. */
   recordSearch(
     target: { region: Region; name: string; surname: string },
     visitor: string,
@@ -25,8 +21,6 @@ export interface Persistence {
     surname: string;
   }): Promise<TopSearch[]>;
   recordGuideQuality: RecordGuideQuality;
-  /** Stores plans as JSON. */
-  guides: SharedStore;
 }
 
 function withTimeout<T>(work: Promise<T>): Promise<T> {
@@ -73,8 +67,6 @@ export function convexPersistence(env: NodeJS.ProcessEnv): Persistence | undefin
     async recordSearch(target, visitor) {
       const key = characterKey(target);
       const day = Math.floor(Date.now() / DAY_MS);
-      // Visitor keys are already salted hashes; this one also hides which
-      // character a visitor looked at.
       const visitKey = createHash('sha256')
         .update(`${visitor}|${key}|${day}`)
         .digest('hex');
@@ -94,22 +86,5 @@ export function convexPersistence(env: NodeJS.ProcessEnv): Persistence | undefin
     topSearches: () => withTimeout(client.query(api.searches.top, {})),
     similarCharacters: ({ region, name, surname }) =>
       withTimeout(client.query(api.searches.similar, { secret, region, name, surname })),
-    guides: {
-      async get(key) {
-        const stored = await withTimeout(
-          client.query(api.guides.get, { secret, key }),
-        );
-        return stored === null ? undefined : JSON.parse(stored);
-      },
-      async set(key, value, ttlSeconds) {
-        await withTimeout(
-          client.mutation(
-            api.guides.put,
-            { secret, key, guide: JSON.stringify(value), ttlSeconds },
-            { skipQueue: true },
-          ),
-        );
-      },
-    },
   };
 }

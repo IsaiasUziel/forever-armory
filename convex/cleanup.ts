@@ -13,10 +13,7 @@ export const purge = internalMutation({
       .query('searchVisits')
       .withIndex('by_day', (q) => q.lt('day', today - 1))
       .take(BATCH);
-    const guides = await ctx.db
-      .query('guides')
-      .withIndex('by_expiry', (q) => q.lt('expiresAt', Date.now()))
-      .take(BATCH);
+    const guides = await ctx.db.query('guides').take(BATCH);
     const oldest = new Date(Date.now() - STATS_DAYS * DAY_MS).toISOString().slice(0, 10);
     const stats = await ctx.db
       .query('guideStats')

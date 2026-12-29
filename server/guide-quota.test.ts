@@ -17,14 +17,18 @@ const character = {
 const blizzard = (load: () => Promise<Character>) =>
   ({ character: load }) as unknown as BlizzardClient;
 
-const storage = (plan?: unknown): Persistence => ({
+const storage = (): Persistence => ({
   saveCharacter: async () => undefined,
   recordSearch: async () => false,
   topSearches: async () => [],
   similarCharacters: async () => [],
   recordGuideQuality: async () => undefined,
-  guides: { get: async () => plan, set: async () => undefined },
 });
+
+const reusedPlan = {
+  get: async (key: string) => (key.startsWith('guide:') ? { summary: 'reused' } : undefined),
+  set: async () => undefined,
+};
 
 async function withServer(
   app: ReturnType<typeof createApp>,
@@ -76,8 +80,8 @@ test('a Blizzard outage does not spend plans', async () => {
   });
 });
 
-test('a stored plan does not spend plans', async () => {
-  const app = createApp(env, blizzard(async () => character), undefined, storage({ summary: 'stored' }));
+test('a reused plan does not spend plans', async () => {
+  const app = createApp(env, blizzard(async () => character), reusedPlan, storage());
   await withServer(app, async (base) => {
     for (let i = 0; i < 6; i++) {
       const response = await askPlan(base);
@@ -182,7 +186,7 @@ test('saturated AI models ask to wait without spending any limit', async () => {
 });
 
 test('plan requests count as character lookups', async () => {
-  const app = createApp(env, blizzard(async () => character), undefined, storage({ summary: 'stored' }));
+  const app = createApp(env, blizzard(async () => character), reusedPlan, storage());
   await withServer(app, async (base) => {
     for (let i = 0; i < 20; i++) assert.equal((await askPlan(base)).status, 200);
     const refused = await askPlan(base);
