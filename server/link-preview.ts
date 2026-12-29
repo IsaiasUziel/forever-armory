@@ -41,18 +41,20 @@ export function branchSplit({ plan, branches }: SharedPlan): string {
     .join(' / ');
 }
 
-function planTexts(character: CharacterSummary, shared: SharedPlan) {
+function planTexts(character: CharacterSummary | null, shared: SharedPlan) {
   const { plan } = shared;
   const split = branchSplit(shared);
   const total = plan.base.total + plan.order.length;
-  const owner = `${character.name} ${character.surname}`;
+  const owner = character
+    ? ` Made for ${character.name} ${character.surname}, level ${character.level} ${character.race} ${character.class}.`
+    : '';
   return {
     title: [
       ...(plan.name ? [`"${plan.name}"`] : []),
-      `${character.class} talent plan`,
+      character ? `${character.class} talent plan` : 'Talent plan',
       ...(split ? [split] : []),
     ].join(' · '),
-    description: `${total === 1 ? '1 point' : `${total} points`}, up to level ${FIRST_POINT_LEVEL - 1 + total}. Made for ${owner}, level ${character.level} ${character.race} ${character.class}. Open it to see which talent to take at each level.`,
+    description: `${total === 1 ? '1 point' : `${total} points`}, up to level ${FIRST_POINT_LEVEL - 1 + total}.${owner} Open it to see which talent to take at each level.`,
   };
 }
 
@@ -70,11 +72,11 @@ export function linkPreview(
   character: CharacterSummary | null,
   shared: SharedPlan | null = null,
 ): string {
-  const { title, description } = !character
-    ? SITE_TEXTS
-    : shared
-      ? planTexts(character, shared)
-      : characterTexts(character);
+  const { title, description } = shared
+    ? planTexts(character, shared)
+    : character
+      ? characterTexts(character)
+      : SITE_TEXTS;
   const tags: [string, string][] = [
     ['og:type', 'website'],
     ['og:site_name', 'Forever Armory'],

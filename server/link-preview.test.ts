@@ -80,6 +80,9 @@ test('the preview of a shared plan says its class, points and name', () => {
   const unnamed = { start: 'empty' as const, base: NO_POINTS, order: [1] };
   const single = linkPreview(uzgar, { plan: unnamed, branches: [] });
   assert.ok(single.includes('content="Paladin talent plan"') && single.includes('1 point, up to level 10.'));
+  const withoutCharacter = linkPreview(null, { plan, branches: [] });
+  assert.ok(withoutCharacter.includes('&quot;Raid &lt;b&gt;&quot; · Talent plan"'));
+  assert.ok(withoutCharacter.includes('8 points, up to level 17. Open it to see'));
   assert.equal(branchSplit({ plan: { ...unnamed, order: [1, 99] }, branches }), '');
 });
 
