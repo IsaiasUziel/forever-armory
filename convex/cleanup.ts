@@ -13,14 +13,13 @@ export const purge = internalMutation({
       .query('searchVisits')
       .withIndex('by_day', (q) => q.lt('day', today - 1))
       .take(BATCH);
-    const guides = await ctx.db.query('guides').take(BATCH);
     const oldest = new Date(Date.now() - STATS_DAYS * DAY_MS).toISOString().slice(0, 10);
     const stats = await ctx.db
       .query('guideStats')
       .withIndex('by_day', (q) => q.lt('day', oldest))
       .take(BATCH);
-    for (const row of [...visits, ...guides, ...stats]) await ctx.db.delete(row._id);
-    if ([visits, guides, stats].some((rows) => rows.length === BATCH))
+    for (const row of [...visits, ...stats]) await ctx.db.delete(row._id);
+    if ([visits, stats].some((rows) => rows.length === BATCH))
       await ctx.scheduler.runAfter(0, internal.cleanup.purge, {});
   },
 });

@@ -59,13 +59,6 @@ export default defineSchema({
   searchVisits: defineTable({ key: v.string(), day: v.number() })
     .index('by_key', ['key'])
     .index('by_day', ['day']),
-  guides: defineTable({
-    key: v.string(),
-    guide: v.string(),
-    expiresAt: v.number(),
-  })
-    .index('by_key', ['key'])
-    .index('by_expiry', ['expiresAt']),
   guideStats: defineTable({
     day: v.string(),
     model: v.string(),
