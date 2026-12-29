@@ -54,6 +54,12 @@ const headCatalog: GearCatalog = {
     9000006: piece('Later Helm', [{ kind: 'dungeon', dungeon: keep, bosses: [] }], {
       requiredLevel: 30,
     }),
+    9000008: piece('Latest Helm', [{ kind: 'dungeon', dungeon: keep, bosses: [] }], {
+      requiredLevel: 32,
+    }),
+    9000009: piece('First Helm', [{ kind: 'vendor', name: 'Seller', place: 'First Town' }]),
+    9000010: piece('Second Helm', [{ kind: 'vendor', name: 'Seller', place: 'Second Town' }]),
+    9000011: piece('Third Helm', [{ kind: 'vendor', name: 'Seller', place: 'Third Town' }]),
     9000007: piece('Inner Helm', [{ kind: 'quest', quest: 8 }]),
   },
   quests: {
@@ -135,8 +141,25 @@ test('goals only found by luck point to the auction house', () => {
   assert.equal(goals.priority, 'medium');
 });
 
-test('goals that need more levels, are worn or have no known source make no step', () => {
-  assert.equal(actionsOf(stepsFor([5, 6])).has('gear-goals'), false);
+test('when every goal needs more levels the step names the level to reach', () => {
+  const actions = actionsOf(stepsFor([8, 6], { language: 'es' }));
+  const goals = actions.get('gear-goals')!;
+  assert.equal(goals.title, 'Sube a nivel 30 para tus objetivos');
+  assert.equal(goals.priority, 'low');
+  assert.match(
+    goals.nextStep,
+    /^Piezas que marcaste: .*Later Helm \(Shadowfang Keep, nivel 30\); .*Latest Helm \(Shadowfang Keep, nivel 32\)\.$/,
+  );
+  assert.ok(actions.has('dungeon-loot'));
+});
+
+test('the places that follow count every goal', () => {
+  const { nextStep } = actionsOf(stepsFor([1, 2, 3, 9, 10, 11, 4])).get('gear-goals')!;
+  assert.match(nextStep, /Next: Shadowfang Keep, First Town, Second Town and 2 more\.$/);
+});
+
+test('goals that are worn, too far ahead or without a known source make no step', () => {
+  assert.equal(actionsOf(stepsFor([5])).has('gear-goals'), false);
   const equipment = [...without('HEAD'), worn('HEAD', 9000002)];
   assert.equal(actionsOf(stepsFor([2], { extra: { equipment } })).has('gear-goals'), false);
   assert.equal(actionsOf(stepsFor([99])).has('gear-goals'), false);
