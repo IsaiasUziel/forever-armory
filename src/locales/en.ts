@@ -688,6 +688,7 @@ export const en = {
     } as Table,
     why: 'Why:',
     openTab: {
+      character: 'Open my gear goals',
       talents: 'Open Talents', dungeons: 'Open Dungeons', quests: 'Open Quests', professions: 'Open Professions',
     },
     openLoot: (dungeon: string) => `Open ${dungeon}`,

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { ComputedStepId } from '../shared/computed-steps';
+import { isGoal, MAX_GOALS } from '../shared/gear-goals';
 import { MAX_PLAN_CHOICES, MAX_STEP_TITLE } from '../shared/plan-choices';
 
 const name = z
@@ -56,6 +57,7 @@ export const guideRequestSchema = z.object({
   question: z.string().trim().max(2000),
   playstyle: z.string().trim().max(40).nullable().default(null),
   collectedLoot: z.array(z.number().int().min(1).max(9999999)).max(1000).default([]),
+  gearGoals: z.array(z.string().max(30).refine(isGoal)).max(MAX_GOALS).default([]),
   pinnedTips: chosenTips,
   dismissedTips: chosenTips,
   dismissedSteps: chosenTips,

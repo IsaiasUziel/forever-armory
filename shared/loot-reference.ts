@@ -36,8 +36,11 @@ export const dressCollected = (
   character: Character,
   style: Playstyle,
   collected: number[],
+  others: LootCatalog['items'] = {},
 ): Character =>
-  wearCollected(character, catalog.items, style, new Set(collected), character.level);
+  wearCollected(
+    character, { ...others, ...catalog.items }, style, new Set(collected), character.level,
+  );
 
 export function bestDrops(review: DungeonReview): RatedDrop[] {
   const best = new Map<string, RatedDrop>();
