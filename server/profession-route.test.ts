@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  LEATHERWORKING_GATES,
   LEATHERWORKING_MAX_SKILL,
   planLeatherworking,
   type PlannedReagent,
 } from '../shared/profession-route';
+import { PROFESSION_RANKS, rankLesson } from '../shared/profession-ranks';
 
 function reagent(
   plan: ReturnType<typeof planLeatherworking>,
@@ -197,8 +197,7 @@ test('gates report only tiers still ahead of the current skill', () => {
   const expert = early.gates.find((gate) => gate.tier === 'Expert');
   assert.ok(expert);
   assert.equal(expert.requiredLevel, 20);
-  assert.equal(expert.trainer, 'Fimble Finespindle');
-  assert.equal(expert.location, 'Ironforge 39.8, 33.5');
+  assert.equal(rankLesson('Leatherworking', 'Expert', 'Alliance').teacher?.name, 'Telonis');
 
   const late = planLeatherworking(150);
   assert.deepEqual(
@@ -206,7 +205,7 @@ test('gates report only tiers still ahead of the current skill', () => {
     ['Artisan'],
   );
   assert.ok(
-    LEATHERWORKING_GATES.every((gate) => gate.cap >= gate.requiredSkill),
+    PROFESSION_RANKS.every((gate) => gate.cap >= gate.requiredSkill),
   );
 });
 

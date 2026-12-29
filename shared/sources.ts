@@ -1,4 +1,5 @@
 import { ENDGAME_SOURCES, isMaxLevel } from './endgame';
+import { PROFESSION_TRAINER_LIST } from './profession-ranks';
 import { TRAINER_CLASSES, TRAINER_LIST, trainersFor } from './trainers';
 import type { Character, Language } from './types';
 
@@ -30,6 +31,8 @@ const text = {
     classTitle: (name: string) => `Warcraft Tavern: leveling a ${name} in Forever`,
     classNote: 'Community guide written for Forever.',
     trainersTitle: 'Warcraft Tavern: class trainers in Forever',
+    professionsTitle: 'Warcraft Tavern: profession trainers in Forever',
+    professionsNote: 'Community list of who teaches each profession rank.',
     trainersNote: (trainers: string) => `Community list. For your class and faction: ${trainers}.`,
     trainer: (name: string, city: string) => `${name} in ${city}`,
   },
@@ -58,6 +61,8 @@ const text = {
     classTitle: (name: string) => `Warcraft Tavern: subir de nivel con ${name} en Forever`,
     classNote: 'Guía de la comunidad escrita para Forever.',
     trainersTitle: 'Warcraft Tavern: instructores de clase en Forever',
+    professionsTitle: 'Warcraft Tavern: instructores de profesiones en Forever',
+    professionsNote: 'Lista de la comunidad de quién enseña cada rango de profesión.',
     trainersNote: (trainers: string) => `Lista de la comunidad. Para tu clase y facción: ${trainers}.`,
     trainer: (name: string, city: string) => `${name} en ${city}`,
   },
@@ -88,6 +93,12 @@ export function guideSourcesFor(
       title: t.lootTitle,
       url: 'https://wowforever.wclbox.com/en/fuben',
       note: t.lootNote,
+    },
+    {
+      id: 'forever-professions',
+      title: t.professionsTitle,
+      url: PROFESSION_TRAINER_LIST,
+      note: t.professionsNote,
     },
     ...(isMaxLevel(character.level ?? 0)
       ? []

@@ -379,6 +379,10 @@ export const en = {
     filterPlaceholder: 'Filter recipes',
     noMatch: 'No recipe matches that filter.',
     skill: (profession: string) => `${profession} skill`,
+    capped: (cap: number) =>
+      `At the cap: you gain no more points until you learn the next rank, which goes up to ${cap}.`,
+    canLearn: (cap: number) => `You can already learn the next rank, which goes up to ${cap}.`,
+    learnAtLevel: (level: number) => `You can learn it at level ${level}.`,
     rank: (max: number): string =>
       max >= 300
         ? 'Artisan'
@@ -417,7 +421,6 @@ export const en = {
     needsLevel: (level: number) => `needs level ${level}`,
     gate: (skill: number, level: number, cost: string) =>
       `Skill ${skill} · level ${level} · ${cost}`,
-    free: 'free',
     skinning: 'Skinning',
     skill: 'Skill',
     beasts: 'Beasts up to',
@@ -594,7 +597,9 @@ export const en = {
       'needs-verification': 'Check in game',
     } as Table,
     why: 'Why:',
-    openTab: { talents: 'Open Talents', dungeons: 'Open Dungeons', quests: 'Open Quests' },
+    openTab: {
+      talents: 'Open Talents', dungeons: 'Open Dungeons', quests: 'Open Quests', professions: 'Open Professions',
+    },
     openLoot: (dungeon: string) => `Open ${dungeon}`,
     missing: 'What would make this plan more precise?',
     sources: 'Sources',

@@ -1,10 +1,4 @@
-/**
- * Leatherworking skill-up reference data and remaining-route planner.
- *
- * Source: ForeverDB leveling guide (build 1.60.1.70938, extracted 2026-11-17)
- * and Forever client static prices. Route counts, trainer locations and prices
- * are reference data: they are not a live auction house or trainer feed.
- */
+import { PROFESSION_RANKS, type ProfessionRank } from './profession-ranks';
 
 export type ReagentSource = 'farm' | 'vendor' | 'market';
 
@@ -26,18 +20,6 @@ export interface ProfessionStep {
   expectedCrafts: number;
   maxCrafts: number;
   reagents: ProfessionReagent[];
-}
-
-export interface ProfessionGate {
-  tier: string;
-  cap: number;
-  requiredSkill: number;
-  requiredLevel: number;
-  costCopper: number;
-  trainer: string | null;
-  location: string | null;
-  /** Faction that can reach the trainer. */
-  faction: 'Alliance' | 'Horde' | null;
 }
 
 export interface SkinningBand {
@@ -82,15 +64,11 @@ export interface ProfessionPlan {
   vendorCopper: number;
   marketCopper: number;
   totalCopper: number;
-  gates: ProfessionGate[];
+  gates: ProfessionRank[];
 }
 
 export const LEATHERWORKING_ROUTE_END = 150;
 export const LEATHERWORKING_MAX_SKILL = 300;
-
-/* -------------------------------------------------------------------------- */
-/* Reference tables                                                            */
-/* -------------------------------------------------------------------------- */
 
 export const REAGENT_PRICES = {
   'Light Leather': { source: 'farm', unitPriceCopper: null },
@@ -233,7 +211,6 @@ const ROUTE_SPEC: RouteStep[] = [
 
 export const LEATHERWORKING_ROUTE: ProfessionStep[] = ROUTE_SPEC;
 
-/** Derived reagents expand to their base materials during aggregation. */
 const DERIVED_RECIPES = new Map<string, readonly ProfessionReagent[]>([
   [
     'Cured Light Hide',
@@ -257,49 +234,6 @@ const DERIVED_RECIPES = new Map<string, readonly ProfessionReagent[]>([
     ],
   ],
 ]);
-
-export const LEATHERWORKING_GATES: ProfessionGate[] = [
-  {
-    tier: 'Apprentice',
-    cap: 75,
-    requiredSkill: 1,
-    requiredLevel: 5,
-    costCopper: 0,
-    trainer: 'Gretta Finespindle',
-    location: 'Ironforge 39.2, 33.4',
-    faction: 'Alliance',
-  },
-  {
-    tier: 'Journeyman',
-    cap: 150,
-    requiredSkill: 50,
-    requiredLevel: 10,
-    costCopper: 500,
-    trainer: 'Gretta Finespindle',
-    location: 'Ironforge 39.2, 33.4',
-    faction: 'Alliance',
-  },
-  {
-    tier: 'Expert',
-    cap: 225,
-    requiredSkill: 125,
-    requiredLevel: 20,
-    costCopper: 5000,
-    trainer: 'Fimble Finespindle',
-    location: 'Ironforge 39.8, 33.5',
-    faction: 'Alliance',
-  },
-  {
-    tier: 'Artisan',
-    cap: 300,
-    requiredSkill: 200,
-    requiredLevel: 35,
-    costCopper: 50000,
-    trainer: null,
-    location: null,
-    faction: null,
-  },
-];
 
 const eitherFaction = (...zones: string[]) => ({ Alliance: zones, Horde: zones });
 
@@ -409,10 +343,6 @@ export const NOTABLE_CRAFTS: NotableCraft[] = [
   },
 ];
 
-/* -------------------------------------------------------------------------- */
-/* Remaining-route computation                                                 */
-/* -------------------------------------------------------------------------- */
-
 const SOURCE_ORDER: Record<ReagentSource, number> = {
   farm: 0,
   vendor: 1,
@@ -469,18 +399,6 @@ function aggregateReagent(
   }
 }
 
-/**
- * Plans the remaining Leatherworking route between two skill values.
- *
- * Each route band is clipped to [fromSkill, toSkill]. A partially covered band
- * scales its craft counts by the covered fraction, rounded to whole crafts and
- * never below one. Reagent totals are aggregated from expected craft counts,
- * with crafted intermediates expanded into base materials.
- *
- * When `currentCap` is known, gates are the tiers above that cap, so a capped
- * character still sees the trainer they need next. Without it, gates fall back
- * to every tier whose required skill is still ahead.
- */
 export function planLeatherworking(
   fromSkill: number,
   toSkill = LEATHERWORKING_ROUTE_END,
@@ -492,7 +410,7 @@ export function planLeatherworking(
     LEATHERWORKING_MAX_SKILL,
   );
   const to = clamp(Math.round(toSkill), 1, LEATHERWORKING_ROUTE_END);
-  const gates = LEATHERWORKING_GATES.filter((gate) =>
+  const gates = PROFESSION_RANKS.filter((gate) =>
     currentCap === undefined
       ? gate.requiredSkill > from
       : gate.cap > currentCap,

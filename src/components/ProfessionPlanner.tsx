@@ -9,6 +9,7 @@ import {
   planLeatherworking,
   type ReagentSource,
 } from '../../shared/profession-route';
+import { rankLesson } from '../../shared/profession-ranks';
 import { formatCopper, gameText, useI18n } from '../i18n';
 
 const SOURCE_ORDER: ReagentSource[] = ['farm', 'vendor', 'market'];
@@ -184,6 +185,7 @@ export function ProfessionPlanner({
             <ul className="planner-gates">
               {plan.gates.map((gate) => {
                 const blocked = characterLevel < gate.requiredLevel;
+                const { teacher } = rankLesson('Leatherworking', gate.tier, faction);
                 return (
                   <li
                     className={`planner-gate ${blocked ? 'is-blocked' : ''}`}
@@ -202,15 +204,12 @@ export function ProfessionPlanner({
                       {t.planner.gate(
                         gate.requiredSkill,
                         gate.requiredLevel,
-                        gate.costCopper
-                          ? formatCopper(gate.costCopper)
-                          : t.planner.free,
+                        formatCopper(gate.costCopper),
                       )}
                     </p>
-                    {gate.trainer && gate.faction === faction && (
+                    {teacher && (
                       <p className="planner-gate-where">
-                        {gate.trainer}
-                        {gate.location ? ` · ${gate.location}` : ''}
+                        {teacher.name} · {teacher.place}
                       </p>
                     )}
                   </li>
