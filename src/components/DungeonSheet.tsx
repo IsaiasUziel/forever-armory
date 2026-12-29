@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { ChevronDown, MapPin } from 'lucide-react';
 import {
   collectionOf,
@@ -157,12 +157,14 @@ export function DungeonSheet({
   collected,
   character,
   onOpen,
+  children,
 }: Pick<ItemContext, 'character' | 'onOpen'> & {
   review: DungeonReview;
   catalog: DungeonCatalog;
   loot: LootCatalog;
   style: Playstyle;
   collected: ReadonlySet<number>;
+  children?: ReactNode;
 }) {
   const { t, lang } = useI18n();
   const quests = useMemo(() => {
@@ -198,6 +200,11 @@ export function DungeonSheet({
       ? t.dungeons.sheet.nothing
       : t.dungeons.sheet.noLoot;
   const land = enemyLand(dungeon, character);
+  const counts = [
+    active.length > 0 && t.dungeons.sheet.counts.active(active.length),
+    ready.length > 0 && t.dungeons.sheet.counts.ready(ready.length),
+    later.length > 0 && t.dungeons.sheet.counts.later(later.length),
+  ].filter(Boolean);
   return (
     <section className="sheet" aria-labelledby="sheet-title">
       <header aria-live="polite">
@@ -214,65 +221,67 @@ export function DungeonSheet({
         </p>
         {land && <p className="notice">{t.dungeons.sheet.enemy[land]}</p>}
       </header>
-      <div className="sheet-columns">
-        <section aria-labelledby="sheet-quests-title">
-          <h4 id="sheet-quests-title" className="group-title">
-            {t.dungeons.sheet.quests}
-          </h4>
-          {!active.length && !ready.length && !later.length && (
-            <p className="muted">{t.dungeons.sheet.noQuests}</p>
-          )}
-          {active.length > 0 && (
-            <>
-              <h5>{t.dungeons.sheet.active(active.length)}</h5>
-              <QuestList quests={active} active {...rewards} />
-              {active.length > 1 && experience > 0 && (
-                <p className="sheet-detail">
-                  {t.dungeons.sheet.total(experience.toLocaleString(lang))}
-                </p>
-              )}
-            </>
-          )}
-          {ready.length > 0 && (
-            <>
-              <h5>{t.dungeons.sheet.ready(ready.length)}</h5>
-              <QuestList quests={ready} {...rewards} />
-            </>
-          )}
-          {later.length > 0 && (
-            <details className="disclosure" key={dungeon.id}>
-              <summary>
-                {t.dungeons.sheet.later(later.length)}{' '}
-                <ChevronDown size={15} aria-hidden="true" />
-              </summary>
-              <QuestList quests={later} {...rewards} />
-            </details>
-          )}
-          {unknownRewards > 0 && (
-            <p className="hint">{t.dungeons.sheet.unknownRewards(unknownRewards)}</p>
-          )}
-          {!quests.historyKnown && <p className="hint">{t.dungeons.sheet.noHistory}</p>}
-          {quests.sharedWithWings && <p className="hint">{t.dungeons.sheet.wings}</p>}
-        </section>
-        <section aria-labelledby="sheet-bosses-title">
-          <h4 id="sheet-bosses-title" className="group-title">
-            {t.dungeons.sheet.bosses}
-          </h4>
-          <ul className="sheet-bosses">
-            {bosses.map((boss) => (
-              <Boss
-                key={boss.name}
-                boss={boss}
-                drops={dropsOf(boss.name)}
-                status={lootStatus(boss.name)}
-                {...drops}
-              />
-            ))}
-            {elsewhere.length > 0 && <Boss boss={null} drops={elsewhere} {...drops} />}
-          </ul>
-        </section>
-      </div>
-      <p className="hint">{t.dungeons.sheet.note}</p>
+      {children}
+      <details className="disclosure sheet-part">
+        <summary>
+          <h4>{t.dungeons.sheet.quests}</h4>
+          <small>{counts.length ? counts.join(' · ') : 0}</small>
+          <ChevronDown size={15} aria-hidden="true" />
+        </summary>
+        {!active.length && !ready.length && !later.length && (
+          <p className="muted">{t.dungeons.sheet.noQuests}</p>
+        )}
+        {active.length > 0 && (
+          <>
+            <h5>{t.dungeons.sheet.active(active.length)}</h5>
+            <QuestList quests={active} active {...rewards} />
+            {active.length > 1 && experience > 0 && (
+              <p className="sheet-detail">
+                {t.dungeons.sheet.total(experience.toLocaleString(lang))}
+              </p>
+            )}
+          </>
+        )}
+        {ready.length > 0 && (
+          <>
+            <h5>{t.dungeons.sheet.ready(ready.length)}</h5>
+            <QuestList quests={ready} {...rewards} />
+          </>
+        )}
+        {later.length > 0 && (
+          <details className="disclosure" key={dungeon.id}>
+            <summary>
+              {t.dungeons.sheet.later(later.length)}{' '}
+              <ChevronDown size={15} aria-hidden="true" />
+            </summary>
+            <QuestList quests={later} {...rewards} />
+          </details>
+        )}
+        {unknownRewards > 0 && (
+          <p className="hint">{t.dungeons.sheet.unknownRewards(unknownRewards)}</p>
+        )}
+        {!quests.historyKnown && <p className="hint">{t.dungeons.sheet.noHistory}</p>}
+        {quests.sharedWithWings && <p className="hint">{t.dungeons.sheet.wings}</p>}
+      </details>
+      <details className="disclosure sheet-part">
+        <summary>
+          <h4>{t.dungeons.sheet.bosses}</h4>
+          <small>{bosses.length}</small>
+          <ChevronDown size={15} aria-hidden="true" />
+        </summary>
+        <ul className="sheet-bosses">
+          {bosses.map((boss) => (
+            <Boss
+              key={boss.name}
+              boss={boss}
+              drops={dropsOf(boss.name)}
+              status={lootStatus(boss.name)}
+              {...drops}
+            />
+          ))}
+          {elsewhere.length > 0 && <Boss boss={null} drops={elsewhere} {...drops} />}
+        </ul>
+      </details>
     </section>
   );
 }

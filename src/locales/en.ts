@@ -439,8 +439,11 @@ export const en = {
     far: 'Other levels',
     picks: 'Most useful now',
     slots: (count: number) => (count === 1 ? 'improves 1 slot' : `improves ${count} slots`),
-    suited: (dungeon: string) => `Worth it in ${dungeon}`,
-    order: 'The biggest upgrades come first.',
+    suited: 'Best pieces for you',
+    markHint: 'Tick the pieces you already have.',
+    showMore: (count: number) => `Show ${count} more upgrades`,
+    details: 'Item details',
+    about: 'About this data',
     outlook: {
       until: (level: number) => `Good until level ${level}`,
       then: 'Then:',
@@ -448,11 +451,14 @@ export const en = {
       sameLevel: 'At that level there is already something better:',
       here: 'in this dungeon',
       none: 'We know of nothing clearly better',
-      scope: 'To estimate how long each piece lasts we use only dungeon loot.',
-      note: 'When we estimate how long a piece lasts, we leave out quest rewards, crafted items and the auction house.',
     },
     sheet: {
       quests: 'Your quests there',
+      counts: {
+        active: (count: number) => `${count} in your log`,
+        ready: (count: number) => `${count} ready`,
+        later: (count: number) => `${count} for later`,
+      },
       active: (count: number) => `In your quest log (${count})`,
       ready: (count: number) => `Ready to pick up (${count})`,
       later: (count: number) => (count === 1 ? '1 quest for later' : `${count} quests for later`),
@@ -482,13 +488,12 @@ export const en = {
         city: 'The entrance is inside a city of the opposing faction.',
         zone: 'The entrance is in a zone of the opposing faction, so travel with your group.',
       },
-      note: 'Quests, rewards and bosses come from WCLBox, a community reference for Forever, and from the game files. They can differ in game. We show only the rewards that improve your gear.',
     },
     noneSuited: 'Nothing here clearly improves what you wear for this playstyle.',
     openTitle: 'Your other empty slots',
     openNone: 'Nothing suited in the known loot',
     others: (count: number) =>
-      count === 1 ? '1 more piece you can use' : `${count} more pieces you can use`,
+      count === 1 ? '1 other piece you can use' : `${count} other pieces you can use`,
     wearing: 'You wear',
     change: 'Change if you swap',
     capped: (stats: string[]) =>
@@ -532,7 +537,16 @@ export const en = {
     advice: {
       equip: 'Equip it, it beats what you wear', covered: 'You collected something similar or better',
     },
-    note: 'This is WoW Forever loot, taken from the wowsims and WCLBox community references. Forever drop chances are not known yet. Each suggestion adds up the stats your playstyle values, with approximate weights. Hit past the cap against raid bosses (8% for attacks, 17% for spells) and Defense past the point where they cannot crit you count for less or nothing. An off-hand weapon counts for 30% of its damage. It leaves out special effects, enchantments and set bonuses.',
+    notes: [
+      'The biggest upgrades come first. Each row names the gains your playstyle values most.',
+      'This is WoW Forever loot, taken from the wowsims and WCLBox community references. Forever drop chances are not known yet.',
+      'Each suggestion adds up the stats your playstyle values, with approximate weights.',
+      'Hit past the cap against raid bosses (8% for attacks, 17% for spells) counts for less or nothing. So does Defense past the point where they cannot crit you.',
+      'An off-hand weapon counts for 30% of its damage.',
+      'We do not count special effects, enchantments or set bonuses.',
+      'We estimate how long a piece lasts from dungeon loot only. We leave out quest rewards, crafted items and the auction house.',
+      'Quests, rewards and bosses come from WCLBox and from the game files. They can differ in game. We show only the rewards that improve your gear.',
+    ],
   },
   quests: {
     title: 'Quest log',
@@ -572,7 +586,9 @@ export const en = {
     notConfigured: 'Plans need an AI key on the server.',
     replaceNote: 'A new plan replaces the saved one, except the steps you pin.',
     aiNote:
-      'An AI explains the steps and may add advice, so it can be wrong. It receives the public profile of your character and what you write under "Refine my plan". Leave out personal details.',
+      'An AI writes part of the plan from your public profile, so it can be wrong.',
+    refineNote:
+      'The AI explains the steps and may add advice. It receives the public profile of your character and what you write here. Leave out personal details.',
     emptyTitle: (name: string) => `No plan for ${name} yet`,
     emptyText:
       'Pick a goal and build it. The plan is saved, so you can tick off steps as you play.',
@@ -604,6 +620,8 @@ export const en = {
     openLoot: (dungeon: string) => `Open ${dungeon}`,
     missing: 'What would make this plan more precise?',
     sources: 'Sources',
+    about: 'About this plan',
+    andMore: (names: string) => `${names} and more`,
     computed: 'Worked out by the app',
     pin: 'Pin',
     unpin: 'Unpin',

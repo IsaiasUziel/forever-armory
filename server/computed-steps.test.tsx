@@ -673,10 +673,9 @@ test('the quest step links its dungeon even when nothing there improves the gear
   );
 });
 
-test('the plan opens only the current step and links to the right dungeon', () => {
+test('a step of the plan links to the right dungeon', () => {
   const character = leveler({ equipment: without('SHOULDER', 'CHEST') });
   const html = checklist(computedSteps(character, 'leveling', 'en').map(({ action }) => action), character);
-  assert.equal(html.split('<details class="step" open').length - 1, 1);
   assert.match(html, /href="\/us\/test-hero\/dungeons#the-deadmines"/);
   assert.ok(!html.includes('They add up to'));
 });

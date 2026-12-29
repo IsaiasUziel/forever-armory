@@ -5,11 +5,13 @@ import type {
   EquipmentItem,
   Guide,
   GuideAction,
+  Language,
   PlanEntry,
   PlanLink,
   SpellCatalogResponse,
 } from '../../shared/types';
-import { useI18n } from '../i18n';
+import { locales, useI18n } from '../i18n';
+import { stepLine } from '../lib/step-line';
 import { useItemTooltip } from './ItemTooltip';
 import { Link } from './Link';
 import { SpellDetailsButton } from './SpellDetailsButton';
@@ -100,6 +102,7 @@ const previewIcons = ({ groups = [] }: GuideAction) => [
 
 export function PlanStep({
   action,
+  language,
   character,
   catalog,
   sources,
@@ -112,6 +115,7 @@ export function PlanStep({
   onOpenItem,
 }: {
   action: GuideAction;
+  language: Language;
   character: Character;
   catalog: SpellCatalogResponse | null;
   sources: Guide['sources'];
@@ -132,6 +136,11 @@ export function PlanStep({
   const cited = sources.filter(
     ({ id }) => id !== 'forever-api' && action.sourceIds.includes(id),
   );
+  const priorityLabel = (
+    <span lang={lang} className={`priority priority-${priority}`}>
+      {t.guide.priority[priority]}
+    </span>
+  );
   return (
     <li className={`action ${checked ? 'is-done' : ''}`} lang={action.keptFrom?.language}>
       <label className="action-check">
@@ -142,13 +151,11 @@ export function PlanStep({
           aria-label={t.guide.markDone(action.title)}
         />
       </label>
-      <details className="step" open={current}>
+      <details className="step">
         <summary>
           <h3>{action.title}</h3>
           <span className="step-meta">
-            <span lang={lang} className={`priority priority-${priority}`}>
-              {t.guide.priority[priority]}
-            </span>
+            {current && priorityLabel}
             {pinned && (
               <span lang={lang} className="step-pinned">
                 <Pin size={13} aria-hidden="true" /> {t.guide.pinned}
@@ -159,9 +166,9 @@ export function PlanStep({
                 {icons.slice(0, PREVIEW_ICONS).map((icon) => (
                   <img key={icon} src={icon} alt="" loading="lazy" onError={hideBroken} />
                 ))}
-                {icons.length > PREVIEW_ICONS && <small>+{icons.length - PREVIEW_ICONS}</small>}
               </span>
             )}
+            <span className="step-line">{stepLine(action, locales[language].guide.andMore)}</span>
           </span>
           <ChevronDown size={18} aria-hidden="true" />
         </summary>
@@ -207,6 +214,7 @@ export function PlanStep({
             </div>
           )}
           <p className="action-evidence" lang={lang}>
+            {!current && priorityLabel}
             <span>{t.guide.evidence[action.evidence] ?? t.guide.evidence['needs-verification']}</span>
             {action.computed && <span>{t.guide.computed}</span>}
             {action.keptFrom && <span>{t.guide.keptFrom(action.keptFrom.level)}</span>}

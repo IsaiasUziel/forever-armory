@@ -350,6 +350,7 @@ export function GuideTab({
             <ChevronDown size={18} aria-hidden="true" />
           </summary>
           <div className="refine-body">
+            <p className="quota">{t.guide.refineNote}</p>
             <label>
               {t.guide.question}
               <textarea
