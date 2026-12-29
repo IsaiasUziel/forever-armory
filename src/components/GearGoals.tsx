@@ -13,13 +13,12 @@ import { likelyPlaystyle, playstylesFor, type Playstyle } from '../../shared/pla
 import type { Character } from '../../shared/types';
 import { useI18n } from '../i18n';
 import { useGearCatalogs } from '../lib/use-gear-catalog';
+import type { GoalMarks } from './GoalToggle';
 import { UpgradeRow } from './SlotUpgrades';
 
-export interface GoalsProps {
+export interface GoalsProps extends GoalMarks {
   character: Character;
-  goals: string[];
   collected: ReadonlySet<number>;
-  onGoals: (goals: string[]) => void;
   onCollected: (items: ReadonlySet<number>) => void;
 }
 

@@ -92,7 +92,8 @@ test('adds a goal once, removes it again and stops at the limit', () => {
   ];
   assert.deepEqual(added, ['HEAD:10']);
   assert.deepEqual(toggleGoal(added, 'HEAD:10', hero()), []);
-  assert.deepEqual(toggleGoal(full, 'HEAD:10', hero()), full);
+  assert.deepEqual(toggleGoal(['FINGER_1:30'], 'FINGER_2:30', hero()), []);
+  assert.deepEqual(toggleGoal(full, 'HEAD:500', hero()), full);
   assert.equal(toggleGoal(full, 'LEGS:1', hero()).length, MAX_GOALS - 1);
 });
 
