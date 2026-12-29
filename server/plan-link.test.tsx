@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parsePlanCode, planCode, planCodeIn, planPath } from '../src/lib/plan-link';
-import { MAX_POINTS, NO_POINTS, type TalentPlan } from '../src/lib/talent-plan';
+import {
+  parsePlanCode, planCode, planInLink, planLinkIn, planPath, withoutPlanLink,
+} from '../shared/plan-link';
+import { MAX_POINTS, NO_POINTS, type TalentPlan } from '../shared/talent-plan';
 
 const fresh: TalentPlan = {
   start: 'empty', base: NO_POINTS, order: [105335, 105335, 113630, 105335, 105333],
@@ -23,12 +25,36 @@ test('a plan survives the trip through a link', () => {
 
 test('the link opens the talents of the character and is safe to paste in a chat', () => {
   const path = planPath({ region: 'us', name: 'Uzgar', surname: 'Ashhammer' }, fresh);
-  assert.equal(path, '/us/uzgar-ashhammer/talents#plan=1-empty-5-105335x2.113630.105335.105333');
-  assert.equal(planCodeIn(new URL(path, 'https://example.com').hash), planCode(fresh));
-  assert.equal(planCodeIn('#main'), null);
+  assert.equal(path, '/us/uzgar-ashhammer/talents?plan=1-empty-5-105335x2.113630.105335.105333');
+  assert.equal(planLinkIn(new URL(path, 'https://example.com'))?.code, planCode(fresh));
+  assert.equal(planLinkIn(new URL('https://example.com/us/a-b#main')), null);
   const longest = Array.from({ length: MAX_POINTS }, (_, index) => 105300 + (index % 2));
   assert.match(planCode({ ...continued, order: longest }), /^[\w.-]{1,600}\w$/);
   assert.deepEqual(parsePlanCode(planCode({ ...continued, order: longest }))?.order, longest);
+});
+
+test('a link carries the name the player gave the plan', () => {
+  const uzgar = { region: 'us' as const, name: 'Uzgar', surname: 'Ashhammer' };
+  const sent = (name?: string) => {
+    const link = planLinkIn(new URL(planPath(uzgar, { ...fresh, name }), 'https://example.com'));
+    return link && planInLink(link);
+  };
+  assert.deepEqual(sent('Raid & healing #1'), { ...fresh, name: 'Raid & healing #1' });
+  assert.deepEqual(sent('Plan 2'), fresh);
+  assert.deepEqual(sent(), fresh);
+  const url = new URL('https://example.com/us/a-b/talents?plan=1-empty-1-105335');
+  url.searchParams.set('name', ` a\n\u202eb ${'c'.repeat(80)}`);
+  assert.equal(planLinkIn(url)?.name, `a b ${'c'.repeat(26)}`);
+});
+
+test('links shared before still open, and closing a plan cleans the address', () => {
+  const old = new URL(`https://example.com/us/a-b/talents#plan=${planCode(fresh)}`);
+  assert.deepEqual(planInLink(planLinkIn(old)!), fresh);
+  assert.equal(withoutPlanLink(old), '/us/a-b/talents');
+  assert.equal(
+    withoutPlanLink(new URL('https://example.com/us/a-b/talents?plan=1&name=x&other=2#main')),
+    '/us/a-b/talents?other=2#main',
+  );
 });
 
 test('a cut or altered link is refused', () => {

@@ -12,7 +12,7 @@ import {
   treePoints,
   type PlanView,
   type TalentPoints,
-} from '../lib/talent-plan';
+} from '../../shared/talent-plan';
 import { HoverCard } from './HoverCard';
 
 const COLUMNS = 4;

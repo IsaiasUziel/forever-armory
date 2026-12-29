@@ -1,9 +1,8 @@
-import { characterPath } from '../../shared/character-path';
-import type { Character } from '../../shared/types';
-import { isTalentPlan } from './storage';
-import { MAX_POINTS, NO_POINTS, type TalentPlan } from './talent-plan';
+import { characterPath } from './character-path';
+import { isTalentPlan, MAX_NAME_LENGTH, MAX_POINTS, NO_POINTS, type TalentPlan } from './talent-plan';
+import type { Character } from './types';
 
-const PREFIX = '#plan=';
+const HASH_PREFIX = '#plan=';
 const VERSION = '1';
 const MAX_CODE_LENGTH = 2000;
 const ITEM = /^(\d{1,7})(?:x(\d{1,2}))?$/;
@@ -64,10 +63,46 @@ export function parsePlanCode(code: string): TalentPlan | null {
   return isTalentPlan(plan) ? plan : null;
 }
 
-export const planPath = (
+const NUMBERED_NAME = /^Plan \d+$/;
+
+function sharedName(text: string | null | undefined): string | undefined {
+  const name = [...(text ?? '').replace(/[\p{C}\s]+/gu, ' ').trim()]
+    .slice(0, MAX_NAME_LENGTH)
+    .join('')
+    .trim();
+  return name && !NUMBERED_NAME.test(name) ? name : undefined;
+}
+
+export interface PlanLink {
+  code: string;
+  name?: string;
+}
+
+export function planPath(
   character: Pick<Character, 'region' | 'name' | 'surname'>,
   plan: TalentPlan,
-) => `${characterPath(character, 'talents')}${PREFIX}${planCode(plan)}`;
+): string {
+  const name = sharedName(plan.name);
+  const query = new URLSearchParams({ plan: planCode(plan), ...(name ? { name } : {}) });
+  return `${characterPath(character, 'talents')}?${query}`;
+}
 
-export const planCodeIn = (hash: string) =>
-  hash.startsWith(PREFIX) ? hash.slice(PREFIX.length) : null;
+export function planLinkIn({ search, hash }: Pick<URL, 'search' | 'hash'>): PlanLink | null {
+  if (hash.startsWith(HASH_PREFIX)) return { code: hash.slice(HASH_PREFIX.length) };
+  const query = new URLSearchParams(search);
+  const code = query.get('plan');
+  return code === null ? null : { code, name: sharedName(query.get('name')) };
+}
+
+export function planInLink({ code, name }: PlanLink): TalentPlan | null {
+  const plan = parsePlanCode(code);
+  return plan && name ? { ...plan, name } : plan;
+}
+
+export function withoutPlanLink({ pathname, search, hash }: Pick<URL, 'pathname' | 'search' | 'hash'>) {
+  const query = new URLSearchParams(search);
+  query.delete('plan');
+  query.delete('name');
+  const rest = query.toString();
+  return `${pathname}${rest ? `?${rest}` : ''}${hash.startsWith(HASH_PREFIX) ? '' : hash}`;
+}

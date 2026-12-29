@@ -38,9 +38,9 @@ import { QuestsTab } from './components/QuestsTab';
 import { TalentsTab } from './components/TalentsTab';
 import { errorText, gameText, identityText, useI18n } from './i18n';
 import { ApiError, request } from './lib/api';
-import { planCodeIn } from './lib/plan-link';
+import { planLinkIn, withoutPlanLink, type PlanLink } from '../shared/plan-link';
 import { planProgress } from './lib/plan-progress';
-import { nextTalents, type TalentPlan } from './lib/talent-plan';
+import { nextTalents, type TalentPlan } from '../shared/talent-plan';
 import { followedEntry, planName, withPlan, type PlanEntry } from './lib/talent-plans';
 import { useTalentTrees } from './lib/use-talent-trees';
 import { publishTopSearches } from './lib/use-top-searches';
@@ -208,7 +208,7 @@ export default function App() {
   const [collected, setCollected] = useState<ReadonlySet<number>>(new Set());
   const [talentPlans, setTalentPlans] = useState<PlanEntry[]>([]);
   const [followedPlan, setFollowedPlan] = useState('');
-  const [sharedPlan, setSharedPlan] = useState<string | null>(null);
+  const [sharedPlan, setSharedPlan] = useState<PlanLink | null>(null);
   const [changes, setChanges] = useState<VisitChanges | null>(null);
   const [tab, setTab] = useState<Tab>('character');
   const [status, setStatus] = useState<AppStatus | null>(null);
@@ -264,7 +264,7 @@ export default function App() {
       setFollowedPlan(readFollowedPlan(data));
       const path = parseCharacterPath(window.location.pathname);
       const linked =
-        path && sameCharacter(path, data) ? planCodeIn(window.location.hash) : null;
+        path && sameCharacter(path, data) ? planLinkIn(window.location) : null;
       const refreshed = shown.current !== null && sameCharacter(shown.current, data);
       setSharedPlan((previous) => linked ?? (refreshed ? previous : null));
       countSearch(data);
@@ -317,8 +317,8 @@ export default function App() {
     }
     if (shown.current && sameCharacter(shown.current, path)) {
       setTab(path.tab);
-      const linked = planCodeIn(window.location.hash);
-      if (linked !== null) setSharedPlan(linked);
+      const linked = planLinkIn(window.location);
+      if (linked) setSharedPlan(linked);
       const top = tabBar.current?.offsetTop ?? 0;
       if (window.scrollY > top) window.scrollTo({ top });
     } else void lookup(path, { nextTab: path.tab, replace: true });
@@ -387,8 +387,8 @@ export default function App() {
 
   function closeSharedPlan() {
     setSharedPlan(null);
-    if (planCodeIn(window.location.hash) !== null)
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    if (planLinkIn(window.location))
+      window.history.replaceState(null, '', withoutPlanLink(window.location));
   }
 
   function showPulledSaves() {

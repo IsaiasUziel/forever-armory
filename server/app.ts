@@ -2,11 +2,13 @@ import express from 'express';
 import type { ErrorRequestHandler } from 'express';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import type { ZodType } from 'zod';
 import { BlizzardClient } from './blizzard';
 import { DEFAULT_MODEL } from './ai-models';
 import { AppError } from './errors';
 import { GuideService, generateGuide } from './guide';
+import { planInLink, planLinkIn } from '../shared/plan-link';
 import { linkPreview, parseCharacterPath, wantsLinkPreview } from './link-preview';
 import {
   RateLimiter,
@@ -48,6 +50,7 @@ function parseInput<T>(schema: ZodType<T>, value: unknown): T {
   );
 }
 
+const BRANCHES_TIMEOUT_MS = 2500;
 const GUIDE_STORE_TTL_SECONDS = 30 * 86400;
 
 /** Only the armory's own pages may spend its budgets or move its counts. */
@@ -349,8 +352,6 @@ export function createApp(
   app.use('/api', (_req, res) =>
     res.status(404).json({ code: 'NOT_FOUND', error: 'API route not found.' }),
   );
-  // On Vercel only link-preview crawlers are rewritten here; people get the
-  // static page from the CDN.
   app.get(
     '/:region/:slug{/:tab}',
     (req, _res, next) => {
@@ -369,9 +370,18 @@ export function createApp(
             .summary(target.region, target.name, target.surname)
             .catch(() => null)
         : null;
-      // Never cached: the same URL serves the app to everyone else.
+      const { search } = new URL(req.originalUrl, 'https://localhost');
+      const link = target?.tab === 'talents' ? planLinkIn({ search, hash: '' }) : null;
+      const plan = link && planInLink(link);
+      const branches =
+        plan && summary
+          ? await Promise.race([
+              client.talentBranches(target!.region, summary.class).catch(() => []),
+              delay(BRANCHES_TIMEOUT_MS, [], { ref: false }),
+            ])
+          : [];
       res.setHeader('Cache-Control', 'no-store');
-      res.type('html').send(linkPreview(summary));
+      res.type('html').send(linkPreview(summary, plan && { plan, branches }));
     },
   );
   // On Vercel the CDN serves dist/.

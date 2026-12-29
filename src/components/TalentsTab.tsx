@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { ListOrdered, LoaderCircle, RefreshCw, Share2 } from 'lucide-react';
 import type { Character, TalentTree } from '../../shared/types';
 import { errorText, useI18n } from '../i18n';
-import { parsePlanCode, planCode, planPath } from '../lib/plan-link';
-import { NO_POINTS, planView, treePoints, type TalentPlan } from '../lib/talent-plan';
+import { planCode, planInLink, planPath, type PlanLink } from '../../shared/plan-link';
+import { NO_POINTS, planView, treePoints, type TalentPlan } from '../../shared/talent-plan';
 import { followedEntry, freeName, newPlanId, type PlanEntry } from '../lib/talent-plans';
 import { leadBranch } from '../lib/talents';
 import { useTalentPlan, type EditedPlan } from '../lib/use-talent-plan';
@@ -33,13 +33,14 @@ export function TalentsTab({
   followedPlan: string;
   onPlan: (id: string, plan: TalentPlan | null) => void;
   onFollow: (id: string) => void;
-  sharedPlan: string | null;
+  sharedPlan: PlanLink | null;
   onSharedPlanClosed: () => void;
 }) {
   const { t } = useI18n();
+  const { code: linkedCode, name: linkedName } = sharedPlan ?? {};
   const shared = useMemo(
-    () => (sharedPlan === null ? null : parsePlanCode(sharedPlan)),
-    [sharedPlan],
+    () => (linkedCode === undefined ? null : planInLink({ code: linkedCode, name: linkedName })),
+    [linkedCode, linkedName],
   );
   const content = trees.length > 0 ? (
     <TalentTrees
@@ -73,7 +74,7 @@ export function TalentsTab({
   );
   return (
     <>
-      {sharedPlan !== null && !shared && <BrokenPlanLink onDiscard={onSharedPlanClosed} />}
+      {sharedPlan && !shared && <BrokenPlanLink onDiscard={onSharedPlanClosed} />}
       {content}
     </>
   );
@@ -247,7 +248,7 @@ export function TalentTrees({
             planner.adopt(
               plans.length ? newPlanId() : '',
               plans.length
-                ? { ...offered, name: freeName(plans, t.talents.plan.shared.mode) }
+                ? { ...offered, name: freeName(plans, offered.name ?? t.talents.plan.shared.mode) }
                 : offered,
             );
             setMode('plan');

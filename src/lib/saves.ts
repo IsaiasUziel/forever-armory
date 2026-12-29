@@ -1,11 +1,10 @@
 import type { SelectedSpell } from '../../shared/types';
-import type { TalentPlan } from './talent-plan';
+import { isTalentPlan, type TalentPlan } from '../../shared/talent-plan';
 import { freeName, newPlanId, withPlan } from './talent-plans';
 import {
   characterKey,
   isOwnCharacter,
   isSavedPlan,
-  isTalentPlan,
   MAX_SPELLS,
   readAllCollected,
   readAllSelections,

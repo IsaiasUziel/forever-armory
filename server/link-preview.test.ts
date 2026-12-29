@@ -4,7 +4,8 @@ import test from 'node:test';
 import { characterPath, parseCharacterPath } from '../shared/character-path';
 import { createApp } from './app';
 import { BlizzardClient } from './blizzard';
-import { linkPreview, wantsLinkPreview } from './link-preview';
+import { NO_POINTS } from '../shared/talent-plan';
+import { branchSplit, linkPreview, wantsLinkPreview } from './link-preview';
 
 test('character paths round-trip and reject anything that is not a character', () => {
   const uzgar = { region: 'us' as const, name: 'Uzgar', surname: 'Ashhammer' };
@@ -58,6 +59,73 @@ test('crawlers get character metadata from two calls and people do not', async (
     assert.equal(paths.length, 2);
     await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 Safari' } });
     assert.equal(paths.length, 2);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+const uzgar = {
+  name: 'Uzgar', surname: 'Ashhammer', level: 32, race: 'Dwarf', class: 'Paladin', faction: 'Alliance',
+};
+const branches = [{ name: 'Holy', nodes: [1, 2] }, { name: 'Protection', nodes: [3] }, { name: 'Retribution', nodes: [4] }];
+
+test('the preview of a shared plan says its class, points and name', () => {
+  const plan = {
+    start: 'current' as const, base: { ranks: { 1: 5 }, trees: { 382: 5 }, total: 5 },
+    order: [2, 4, 4], name: 'Raid <b>',
+  };
+  const html = linkPreview(uzgar, { plan, branches });
+  assert.ok(html.includes('&quot;Raid &lt;b&gt;&quot; · Paladin talent plan · Holy 6 / Retribution 2'));
+  assert.ok(html.includes('8 points, up to level 17. Made for Uzgar Ashhammer, level 32 Dwarf Paladin.'));
+  const unnamed = { start: 'empty' as const, base: NO_POINTS, order: [1] };
+  const single = linkPreview(uzgar, { plan: unnamed, branches: [] });
+  assert.ok(single.includes('content="Paladin talent plan"') && single.includes('1 point, up to level 10.'));
+  const withoutCharacter = linkPreview(null, { plan, branches: [] });
+  assert.ok(withoutCharacter.includes('&quot;Raid &lt;b&gt;&quot; · Talent plan"'));
+  assert.ok(withoutCharacter.includes('8 points, up to level 17. Open it to see'));
+  assert.equal(branchSplit({ plan: { ...unnamed, order: [1, 99] }, branches }), '');
+});
+
+test('crawlers read a shared plan without loading its icons', async () => {
+  const paths: string[] = [];
+  const href = (path: string) => ({ key: { href: `https://us.api.blizzard.com/data/wow/talent-tree/${path}` } });
+  const spec = (name: string, id: number) => ({
+    name, spec_talent_nodes: [{ id, display_row: 1, display_col: 1, ranks: [] }],
+  });
+  const answers: Record<string, unknown> = {
+    '/data/wow/talent-tree/index': {
+      class_talent_trees: [{ name: 'Paladin', ...href('1100') }],
+      spec_talent_trees: [
+        { name: 'Holy', ...href('1100/playable-specialization/1') },
+        { name: 'Retribution', ...href('1100/playable-specialization/2') },
+      ],
+    },
+    '/data/wow/talent-tree/1100/playable-specialization/1': spec('Holy', 105335),
+    '/data/wow/talent-tree/1100/playable-specialization/2': spec('Retribution', 113630),
+  };
+  const client = new BlizzardClient({ clientId: 'a', clientSecret: 'b' }, (async (input: unknown) => {
+    const url = new URL(String(input));
+    if (url.hostname.includes('oauth')) return Response.json({ access_token: 't', expires_in: 3600 });
+    paths.push(url.pathname);
+    if (url.pathname.endsWith('/character-media')) return Response.json({ assets: [] });
+    return Response.json(answers[url.pathname] ?? {
+      id: 1, name: 'Uzgar', surname: 'Ashhammer', level: 32,
+      race: { name: 'Dwarf' }, character_class: { name: 'Paladin' }, faction: { name: 'Alliance' },
+    });
+  }) as unknown as typeof fetch);
+  const server = createApp({}, client).listen(0, '127.0.0.1');
+  await new Promise<void>((resolve) => server.on('listening', resolve));
+  const address = server.address();
+  assert.ok(address && typeof address === 'object');
+  const read = async (path: string) =>
+    (await fetch(`http://127.0.0.1:${address.port}${path}`, { headers: { 'User-Agent': 'Discordbot/2.0' } })).text();
+  try {
+    const talents = '/us/uzgar-ashhammer/talents';
+    const shared = await read(`${talents}?plan=1-empty-3-105335x2.113630&name=Raid`);
+    assert.ok(shared.includes('&quot;Raid&quot; · Paladin talent plan · Holy 2 / Retribution 1'));
+    assert.equal(paths.length, 5);
+    for (const path of [`${talents}?plan=broken`, '/us/uzgar-ashhammer?plan=1-empty-1-105335', talents])
+      assert.ok((await read(path)).includes('Uzgar Ashhammer · Level 32 Dwarf Paladin'), path);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }

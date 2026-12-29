@@ -15,7 +15,7 @@ import {
   type PlanStep,
   type Refusal,
   type TalentPlan,
-} from './talent-plan';
+} from '../../shared/talent-plan';
 
 export type PlanMessage =
   | { kind: 'added'; node: TalentNode; rank: number; level: number }

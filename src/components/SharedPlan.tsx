@@ -1,7 +1,7 @@
 import { Save, X } from 'lucide-react';
 import type { Character } from '../../shared/types';
 import { useI18n } from '../i18n';
-import type { PlanView } from '../lib/talent-plan';
+import type { PlanView } from '../../shared/talent-plan';
 import { MAX_PLANS } from '../lib/talent-plans';
 import { PlanNotices } from './TalentPlan';
 
@@ -27,6 +27,7 @@ export function SharedPlan({
         <p>
           <strong>{text.title(`${character.name} ${character.surname}`)}</strong>
         </p>
+        {view.plan.name && <p>{text.named(view.plan.name)}</p>}
         <p>{text.intro}</p>
         {isFull ? (
           <p>{text.full(MAX_PLANS)}</p>
