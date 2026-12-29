@@ -1,0 +1,266 @@
+import {
+  canUse,
+  enemyLand,
+  isSuited,
+  rate,
+  slotsFor,
+  type Dungeon,
+  type LootCatalog,
+  type LootItem,
+  type Rating,
+} from './dungeon-loot';
+import type { SheetQuest } from './dungeon-sheet';
+import { addStat, type ItemStats, type StatKey } from './item-stats';
+import { worth, type Playstyle } from './playstyles';
+import type { Character } from './types';
+
+export type GearSource =
+  | { kind: 'quest'; quest: number; options?: number }
+  | { kind: 'dungeon'; dungeon: string; bosses: string[] }
+  | { kind: 'raid'; place: string; bosses: string[] }
+  | { kind: 'creature'; place: string; names: string[] }
+  | { kind: 'world' }
+  | { kind: 'crafted'; profession: string }
+  | { kind: 'vendor'; name: string; place: string; faction?: string }
+  | { kind: 'reputation'; reputation: string; standing: number; faction?: string }
+  | { kind: 'pvp'; ranked?: true; faction?: string };
+export type SourceKind = GearSource['kind'];
+
+export interface GearItem extends LootItem {
+  sources: GearSource[];
+  faction?: string;
+  suffixes?: number[];
+  budget?: number;
+}
+
+export type GearQuest = Omit<SheetQuest, 'rewards' | 'unknownReward' | 'experience'> & {
+  group?: 'dungeon' | 'elite' | 'raid';
+};
+
+export interface GearSuffix {
+  name: string;
+  shares: ItemStats;
+}
+
+export interface GearCatalog {
+  build: string;
+  generatedAt: string;
+  items: Record<string, GearItem>;
+  quests: Record<string, GearQuest>;
+  dungeons: Record<string, Pick<Dungeon, 'name' | 'levels'>>;
+  suffixes: Record<string, GearSuffix>;
+  sets: LootCatalog['sets'];
+}
+
+export const GEAR_GROUPS = ['easy', 'effort', 'luck', 'later'] as const;
+export type GearGroup = (typeof GEAR_GROUPS)[number];
+
+export interface Way {
+  source: GearSource;
+  group: GearGroup;
+  fromLevel: number | null;
+  inLog?: boolean;
+  after?: string;
+}
+
+export interface Upgrade {
+  rating: Rating;
+  ways: Way[];
+  suffix: string | null;
+}
+
+export interface SlotReview {
+  upgrades: Upgrade[];
+  unrated: Upgrade[];
+}
+
+const LEVEL_CAP = 60;
+const LEVELS_AHEAD = 10;
+const LEVELS_ABOVE_QUEST = 2;
+const HARDEST_QUEST_ABOVE = 5;
+const LEAST_GAIN = 1;
+const SHARE = 10_000;
+const BOUND = 'Binds when picked up';
+const PLAIN_GOODS = new Set<LootItem['quality']>(['COMMON', 'UNCOMMON']);
+const NEEDED_SKILL = /^Requires ([A-Z][a-z]+) \((\d+)\)$/;
+
+const FILES: Record<string, string> = {
+  HEAD: 'head', NECK: 'neck', SHOULDER: 'shoulder', BACK: 'back', CHEST: 'chest',
+  WRIST: 'wrist', HANDS: 'hands', WAIST: 'waist', LEGS: 'legs', FEET: 'feet',
+  FINGER_1: 'finger', FINGER_2: 'finger', TRINKET_1: 'trinket', TRINKET_2: 'trinket',
+  MAIN_HAND: 'weapon', OFF_HAND: 'weapon', RANGED: 'ranged',
+};
+export const gearFile = (slot: string): string | undefined => FILES[slot];
+export const GEAR_FILES = [...new Set(Object.values(FILES))];
+
+type Player = Pick<
+  Character,
+  'level' | 'class' | 'race' | 'faction' | 'professions' | 'questsInProgress' | 'completedQuests'
+>;
+
+const isOpenTo = (faction: string | undefined, player: Player) =>
+  !faction || faction === player.faction;
+
+const hasSkill = ({ details }: GearItem, { professions }: Player) =>
+  (details.requirements ?? []).every((line) => {
+    const [, skill, level] = NEEDED_SKILL.exec(line) ?? [];
+    return (
+      !skill ||
+      professions.some(
+        ({ name, tiers }) => name === skill && tiers.some((tier) => tier.level >= Number(level)),
+      )
+    );
+  });
+
+function questWay(
+  source: Extract<GearSource, { kind: 'quest' }>,
+  quest: GearQuest | undefined,
+  player: Player,
+): Way | null {
+  if (!quest || !isOpenTo(quest.faction, player)) return null;
+  if (quest.races && !quest.races.includes(player.race)) return null;
+  if (quest.classes && !quest.classes.includes(player.class)) return null;
+  const done = new Set(player.completedQuests?.map(({ id }) => id));
+  if (done.has(source.quest)) return null;
+  const inLog = player.questsInProgress.some(({ id }) => id === source.quest);
+  const after = inLog || quest.after?.ids.some((id) => done.has(id)) ? undefined : quest.after?.name;
+  const hard = quest.group || after || quest.level > player.level + LEVELS_ABOVE_QUEST;
+  return {
+    source,
+    group: hard ? 'effort' : 'easy',
+    fromLevel: inLog ? null : Math.max(quest.minLevel, quest.level - HARDEST_QUEST_ABOVE),
+    ...(inLog ? { inLog } : {}),
+    ...(after ? { after } : {}),
+  };
+}
+
+function wayOf(
+  source: GearSource,
+  item: GearItem,
+  { quests, dungeons }: Pick<GearCatalog, 'quests' | 'dungeons'>,
+  player: Player,
+): Way | null {
+  const tradable = item.details.binding !== BOUND;
+  switch (source.kind) {
+    case 'quest':
+      return questWay(source, quests[source.quest], player);
+    case 'dungeon': {
+      const [low, high] = dungeons[source.dungeon].levels;
+      const outgrown = player.level > high && !enemyLand({ id: source.dungeon }, player);
+      return { source, group: outgrown ? 'easy' : 'effort', fromLevel: low };
+    }
+    case 'raid':
+      return { source, group: 'effort', fromLevel: LEVEL_CAP };
+    case 'creature':
+      return { source, group: tradable ? 'luck' : 'effort', fromLevel: null };
+    case 'world':
+      return { source, group: 'luck', fromLevel: null };
+    case 'crafted': {
+      const own = player.professions.find(({ name }) => name === source.profession);
+      if (!own) return tradable ? { source, group: 'luck', fromLevel: null } : null;
+      const known = own.tiers.some(({ recipes }) => recipes.some(({ name }) => name === item.name));
+      return { source, group: known ? 'easy' : 'effort', fromLevel: null };
+    }
+    case 'vendor':
+      return isOpenTo(source.faction, player)
+        ? { source, group: PLAIN_GOODS.has(item.quality) ? 'easy' : 'effort', fromLevel: null }
+        : null;
+    case 'reputation':
+    case 'pvp':
+      return isOpenTo(source.faction, player) ? { source, group: 'effort', fromLevel: null } : null;
+  }
+}
+
+const byEase = (a: Way, b: Way) =>
+  GEAR_GROUPS.indexOf(a.group) - GEAR_GROUPS.indexOf(b.group) ||
+  (a.fromLevel ?? 0) - (b.fromLevel ?? 0);
+
+export function waysTo(
+  item: GearItem,
+  catalog: Pick<GearCatalog, 'quests' | 'dungeons'>,
+  player: Player,
+): Way[] {
+  if (!isOpenTo(item.faction, player) || !hasSkill(item, player)) return [];
+  return item.sources
+    .flatMap((source): Way[] => {
+      const way = wayOf(source, item, catalog, player);
+      if (!way) return [];
+      const fromLevel = Math.max(way.fromLevel ?? 0, item.requiredLevel);
+      if (fromLevel > player.level + LEVELS_AHEAD) return [];
+      if (fromLevel <= player.level) return [{ ...way, fromLevel: null }];
+      return way.group === 'luck' ? [] : [{ ...way, group: 'later', fromLevel }];
+    })
+    .sort(byEase);
+}
+
+function withSuffix({ shares }: GearSuffix, item: GearItem): ItemStats {
+  const stats = { ...item.stats };
+  for (const [key, share] of Object.entries(shares))
+    addStat(stats, key as StatKey, Math.round((share * item.budget!) / SHARE));
+  return stats;
+}
+
+function bestVariant(
+  item: GearItem,
+  suffixes: GearCatalog['suffixes'],
+  style: Playstyle,
+  slot: string,
+): { piece: LootItem; suffix: string | null } {
+  if (!item.suffixes || !item.budget) return { piece: item, suffix: null };
+  const [best] = item.suffixes
+    .map((id) => ({ name: suffixes[id].name, stats: withSuffix(suffixes[id], item) }))
+    .sort((a, b) => worth(b.stats, style, slot) - worth(a.stats, style, slot));
+  return {
+    piece: { ...item, name: `${item.name} ${best.name}`, stats: best.stats },
+    suffix: best.name,
+  };
+}
+
+const biggestGainFirst = (a: Upgrade, b: Upgrade) =>
+  b.rating.gain - a.rating.gain || a.rating.piece.name.localeCompare(b.rating.piece.name);
+const strongestFirst = (a: Upgrade, b: Upgrade) =>
+  b.rating.piece.itemLevel - a.rating.piece.itemLevel ||
+  a.rating.piece.name.localeCompare(b.rating.piece.name);
+
+export function reviewSlot(
+  catalog: GearCatalog,
+  character: Character,
+  style: Playstyle,
+  slot: string,
+  owned: ReadonlySet<number> = new Set(),
+): SlotReview {
+  const upgrades: Upgrade[] = [];
+  const unrated: Upgrade[] = [];
+  for (const [id, item] of Object.entries(catalog.items)) {
+    if (owned.has(Number(id)) || !slotsFor(item, character).includes(slot)) continue;
+    const ways = waysTo(item, catalog, character);
+    if (!ways.length) continue;
+    const level = Math.max(character.level, ways[0].fromLevel ?? 0);
+    if (!canUse(item, { class: character.class, level })) continue;
+    const { piece, suffix } = bestVariant(item, catalog.suffixes, style, slot);
+    const rating = rate({ item: Number(id), bosses: [] }, piece, character, style, slot);
+    if (isSuited(rating) && rating.gain >= LEAST_GAIN) upgrades.push({ rating, ways, suffix });
+    else if (rating.verdict === 'check' && piece.effects) unrated.push({ rating, ways, suffix });
+  }
+  return { upgrades: upgrades.sort(biggestGainFirst), unrated: unrated.sort(strongestFirst) };
+}
+
+export const inGroup = (upgrades: Upgrade[], group: GearGroup) =>
+  upgrades.filter(({ ways }) => ways[0].group === group);
+
+const FAMILIES = {
+  quest: ['quest'],
+  dungeon: ['dungeon', 'raid'],
+  crafted: ['crafted'],
+  goods: ['vendor', 'reputation', 'pvp'],
+  drops: ['creature', 'world'],
+} satisfies Record<string, SourceKind[]>;
+export type SourceFamily = keyof typeof FAMILIES;
+export const SOURCE_FAMILIES = Object.keys(FAMILIES) as SourceFamily[];
+
+export const comingFrom = (upgrades: Upgrade[], family: SourceFamily): Upgrade[] =>
+  upgrades.flatMap(({ ways, ...upgrade }) => {
+    const kinds: SourceKind[] = FAMILIES[family];
+    const matching = ways.filter(({ source }) => kinds.includes(source.kind));
+    return matching.length ? [{ ...upgrade, ways: matching }] : [];
+  });

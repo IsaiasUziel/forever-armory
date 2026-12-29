@@ -23,6 +23,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { characterPath } from '../../shared/character-path';
+import { gearFile } from '../../shared/gear-upgrades';
 import { emptySlotArt, treeArt } from '../../shared/game-art';
 import { plannedPlaystyle, playstylesFor } from '../../shared/playstyles';
 import type { Character, EquipmentItem } from '../../shared/types';
@@ -32,17 +33,18 @@ import type { SavedPlan } from '../lib/storage';
 import type { VisitChanges } from '../lib/visits';
 import type { NextTalents } from '../../shared/talent-plan';
 import { leadBranch } from '../lib/talents';
+import { useLongPress } from '../lib/use-long-press';
 import { CharacterViewer } from './CharacterViewer';
 import { ItemDialog } from './ItemDialog';
-import { useItemTooltip, type TooltipSide } from './ItemTooltip';
+import { canHover, useItemTooltip, type TooltipSide } from './ItemTooltip';
 import { Link } from './Link';
 import { NextTalent } from './NextTalents';
 import { SinceLastVisit } from './SinceLastVisit';
+import { SlotUpgrades } from './SlotUpgrades';
 
 const leftSlots = ['HEAD', 'NECK', 'SHOULDER', 'BACK', 'CHEST', 'SHIRT', 'TABARD', 'WRIST'];
 const rightSlots = ['HANDS', 'WAIST', 'LEGS', 'FEET', 'FINGER_1', 'FINGER_2', 'TRINKET_1', 'TRINKET_2'];
 
-// Ranged weapons, wands, and relics only exist for some classes.
 function weaponSlots(character: Character): string[] {
   const known = new Set([...leftSlots, ...rightSlots, 'MAIN_HAND', 'OFF_HAND']);
   return [
@@ -54,16 +56,18 @@ function weaponSlots(character: Character): string[] {
   ];
 }
 
-function GearSlot({
+export function GearSlot({
   slot,
   character,
   side,
   select,
+  upgrade,
 }: {
   slot: string;
   character: Character;
   side: TooltipSide;
   select: (item: EquipmentItem) => void;
+  upgrade: (slot: string) => void;
 }) {
   const { t } = useI18n();
   const item = character.equipment.find((entry) => entry.slot === slot);
@@ -76,12 +80,25 @@ function GearSlot({
   const emptyText = usedByTwoHander ? t.character.twoHanded : t.character.empty;
   const enchantment = item?.enchantments?.[0];
   const { anchor, triggerProps, tooltip } = useItemTooltip(item, side, select);
+  const searchable = gearFile(slot) !== undefined && !usedByTwoHander;
+  const { held, pressProps } = useLongPress(() => searchable && upgrade(slot));
   return (
     <>
       <button
         className={`gear-slot ${item ? `quality-${item.quality.toLowerCase()}` : 'empty-slot'}`}
         {...triggerProps}
-        disabled={!item}
+        {...pressProps}
+        onClick={(event) => {
+          if (held()) return;
+          if (searchable && (!item || (event.detail > 0 && canHover()))) upgrade(slot);
+          else triggerProps.onClick(event);
+        }}
+        onContextMenu={(event) => {
+          if (!searchable) return;
+          event.preventDefault();
+          upgrade(slot);
+        }}
+        disabled={!item && !searchable}
         aria-label={`${label}: ${item?.name ?? emptyText}${enchantment ? `. ${enchantment}` : ''}`}
       >
         <span className="item-icon" ref={anchor}>
@@ -153,7 +170,6 @@ function NextStep({
   );
 }
 
-// Icon and accent per stat, in the spirit of the in-game character sheet.
 const STAT_STYLE: Record<string, { icon: LucideIcon; tone: string }> = {
   Health: { icon: Heart, tone: 'health' },
   Mana: { icon: FlaskConical, tone: 'mana' },
@@ -274,6 +290,7 @@ export function CharacterTab({
   talents,
   changes,
   onDismissChanges,
+  collected,
 }: {
   character: Character;
   playstyle: string | null;
@@ -281,9 +298,11 @@ export function CharacterTab({
   talents: NextTalents | null;
   changes: VisitChanges | null;
   onDismissChanges: () => void;
+  collected: ReadonlySet<number>;
 }) {
   const { t } = useI18n();
   const [selected, setSelected] = useState<EquipmentItem | null>(null);
+  const [searched, setSearched] = useState<string | null>(null);
   const slot = (side: TooltipSide) => (name: string) => (
     <GearSlot
       key={name}
@@ -291,6 +310,7 @@ export function CharacterTab({
       side={side}
       character={character}
       select={setSelected}
+      upgrade={setSearched}
     />
   );
   const lead = leadBranch(character.specialization);
@@ -339,7 +359,18 @@ export function CharacterTab({
           <li>{t.character.modelLimit}</li>
         </ul>
       </details>
-      <ItemDialog item={selected} onClose={() => setSelected(null)} />
+      <ItemDialog
+        item={selected}
+        onClose={() => setSelected(null)}
+        onUpgrades={setSearched}
+      />
+      <SlotUpgrades
+        slot={searched}
+        character={character}
+        playstyle={playstyle}
+        collected={collected}
+        onClose={() => setSearched(null)}
+      />
     </>
   );
 }
