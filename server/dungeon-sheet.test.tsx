@@ -19,7 +19,9 @@ import lootData from '../shared/loot-catalog.json';
 import { playstylesFor } from '../shared/playstyles';
 import { usefulRewards } from '../shared/quest-rewards';
 import type { Character } from '../shared/types';
+import { goalId, planGoals } from '../shared/gear-goals';
 import { DungeonSheet } from '../src/components/DungeonSheet';
+import { readGearCatalogs } from './gear-catalogs';
 
 const sheets = data as unknown as DungeonCatalog;
 const loot = lootData as unknown as LootCatalog;
@@ -29,6 +31,10 @@ const hero = (extra: Partial<Character> = {}) =>
     faction: 'Alliance', level: 30, equipment: [], questsInProgress: [], completedQuests: [],
     ...extra,
   }) as unknown as Character;
+const GOAL_SLOTS = [
+  'HEAD', 'NECK', 'SHOULDER', 'BACK', 'CHEST', 'WRIST', 'HANDS', 'WAIST', 'LEGS', 'FEET',
+  'FINGER_1', 'TRINKET_1', 'MAIN_HAND', 'RANGED',
+];
 const quest = (extra: Partial<SheetQuest> = {}): SheetQuest => ({
   name: 'Quest', level: 30, minLevel: 25, experience: 1000, giver: 'Giver', zone: 'Zone', ...extra,
 });
@@ -136,6 +142,8 @@ test('the sheet lists facts, quests and what each boss has for the character', (
         collected={new Set()}
         character={character}
         onOpen={() => undefined}
+        goals={[]}
+        onGoals={() => undefined}
       />,
     );
   const deadmines = sheet('the-deadmines', hero({ level: 20 }));
@@ -197,8 +205,8 @@ test('every reward of the reference can be shown and someone can use it', () => 
   assert.ok(sheets.dungeons['hall-of-thanes'].quests.every((id) => sheets.quests[id].unknownReward));
 });
 
-test('the sheet shows a useful reward under its quest', () => {
-  const html = renderToStaticMarkup(
+test('the sheet shows a useful reward under its quest and lets it be a goal', () => {
+  const sheet = (goals: string[]) => renderToStaticMarkup(
     <DungeonSheet
       review={reviewLoot(loot, hero({ level: 20 }), caster, new Set()).find(({ dungeon }) => dungeon.id === 'the-deadmines')!}
       catalog={sheets}
@@ -207,7 +215,42 @@ test('the sheet shows a useful reward under its quest', () => {
       collected={new Set()}
       character={hero({ level: 20, questsInProgress: [{ id: 166, name: 'The Defias Brotherhood' }] })}
       onOpen={() => undefined}
+      goals={goals}
+      onGoals={() => undefined}
     />,
   );
+  const html = sheet([]);
+  const marks = (markup: string, isGoal: boolean) =>
+    markup.match(new RegExp(`goal-toggle" aria-pressed="${isGoal}" aria-label="Add to my goals: Staff of Westfall"`, 'g'))?.length ?? 0;
+  const [staff] = Object.entries(sheets.items).find(([, { name }]) => name === 'Staff of Westfall')!;
+  assert.deepEqual([marks(html, false), marks(html, true)], [1, 0]);
+  const marked = sheet([goalId('MAIN_HAND', Number(staff))]);
+  assert.deepEqual([marks(marked, false), marks(marked, true)], [0, 1]);
   assert.match(html, /The Defias Brotherhood.*Rewards that improve your gear.*Staff of Westfall.*Choose 1 of 3/);
+});
+
+test('every useful reward marked as a goal keeps a known way to get it', async () => {
+  const catalogs = await readGearCatalogs(GOAL_SLOTS.map((slot) => goalId(slot, 1)));
+  const lost = new Set<string>();
+  let checked = 0;
+  for (const name of ['Shaman', 'Warrior', 'Mage', 'Hunter'])
+    for (const faction of ['Alliance', 'Horde'])
+      for (const level of [18, 30, 42, 55]) {
+        const [style] = playstylesFor(name);
+        const race = faction === 'Horde' ? 'Orc' : 'Dwarf';
+        const character = hero({ class: name, race, faction, level });
+        for (const { dungeon } of reviewLoot(loot, character, style, new Set())) {
+          const { active, ready, later } = reviewDungeonQuests(dungeon, sheets, character);
+          for (const lead of [...active, ...ready, ...later])
+            for (const { drop } of usefulRewards(lead, sheets.items, character, style)) {
+              const goal = goalId(drop.slot, drop.item);
+              const { stops } = planGoals([goal], catalogs, character, style, new Set());
+              checked += 1;
+              if (!stops.length || stops[0].kind === 'unknown')
+                lost.add(`${name} ${level} ${drop.piece.name} from ${drop.fromLevel}, quest from ${lead.fromLevel}`);
+            }
+        }
+      }
+  assert.ok(checked > 200, String(checked));
+  assert.deepEqual([...lost], []);
 });

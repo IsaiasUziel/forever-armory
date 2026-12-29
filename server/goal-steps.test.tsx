@@ -158,8 +158,13 @@ test('the places that follow count every goal', () => {
   assert.match(nextStep, /Next: Shadowfang Keep, First Town, Second Town and 2 more\.$/);
 });
 
-test('goals that are worn, too far ahead or without a known source make no step', () => {
-  assert.equal(actionsOf(stepsFor([5])).has('gear-goals'), false);
+test('a goal many levels ahead keeps its place and level', () => {
+  const goals = actionsOf(stepsFor([5])).get('gear-goals')!;
+  assert.equal(goals.title, 'Reach level 60 for your gear goals');
+  assert.equal(goals.nextStep, 'Pieces you marked: Head: Distant Helm (Test Raid, level 60).');
+});
+
+test('goals that are worn or without a known source make no step', () => {
   const equipment = [...without('HEAD'), worn('HEAD', 9000002)];
   assert.equal(actionsOf(stepsFor([2], { extra: { equipment } })).has('gear-goals'), false);
   assert.equal(actionsOf(stepsFor([99])).has('gear-goals'), false);
