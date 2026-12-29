@@ -441,7 +441,7 @@ export default function App() {
     ((tab === 'character' && goals.length > 0) ||
       (tab === 'guide' && plan !== null) ||
       (tab === 'talents' && talentPlans.length > 0) ||
-      (tab === 'dungeons' && collected.size > 0));
+      (tab === 'dungeons' && (collected.size > 0 || goals.length > 0)));
   const myCharacters = (
     <MyCharacters
       characters={character ? without(own, character) : own}
@@ -701,6 +701,8 @@ export default function App() {
                 character={character}
                 active={tab === 'dungeons'}
                 collected={collected}
+                goals={goals}
+                onGoals={updateGoals}
                 onCollected={updateCollected}
                 playstyle={playstyle}
                 onPlaystyle={updatePlaystyle}

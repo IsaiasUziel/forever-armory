@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Bookmark, ChevronDown, LoaderCircle, RefreshCw, X } from 'lucide-react';
 import { dropSource } from '../../shared/dungeon-loot';
-import { goalId, toggleGoal } from '../../shared/gear-goals';
 import {
   comingFrom,
   GEAR_GROUPS,
@@ -21,6 +20,7 @@ import { gameText, useI18n } from '../i18n';
 import { dataDate } from '../lib/dates';
 import { useGearCatalogs } from '../lib/use-gear-catalog';
 import { ItemIcon, mainGains, merged, useStatText } from './GearStats';
+import { GoalToggle, type GoalMarks } from './GoalToggle';
 import { ItemTooltipBody } from './ItemTooltip';
 
 const FIRST_ROWS = 3;
@@ -205,34 +205,7 @@ export function UpgradeRow({
   );
 }
 
-interface Goals {
-  goals: string[];
-  onGoals: (goals: string[]) => void;
-}
-
-function GoalToggle({
-  upgrade: { rating },
-  character,
-  goals,
-  onGoals,
-}: Goals & { upgrade: Upgrade; character: Character }) {
-  const { t } = useI18n();
-  const id = goalId(rating.slot, rating.item);
-  const isGoal = goals.includes(id);
-  return (
-    <button
-      className="icon-button goal-toggle"
-      aria-pressed={isGoal}
-      aria-label={`${t.goals.add}: ${rating.piece.name}`}
-      title={isGoal ? t.goals.remove : t.goals.add}
-      onClick={() => onGoals(toggleGoal(goals, id, character))}
-    >
-      <Bookmark size={18} fill={isGoal ? 'currentColor' : 'none'} />
-    </button>
-  );
-}
-
-function Rows({ upgrades, goals, onGoals, ...props }: ListProps & Goals & { upgrades: Upgrade[] }) {
+function Rows({ upgrades, goals, onGoals, ...props }: ListProps & GoalMarks & { upgrades: Upgrade[] }) {
   const { character } = props;
   return (
     <ul className="loot-list">
@@ -240,7 +213,7 @@ function Rows({ upgrades, goals, onGoals, ...props }: ListProps & Goals & { upgr
         <UpgradeRow
           key={upgrade.rating.item}
           upgrade={upgrade}
-          control={<GoalToggle {...{ upgrade, character, goals, onGoals }} />}
+          control={<GoalToggle rating={upgrade.rating} {...{ character, goals, onGoals }} />}
           {...props}
         />
       ))}
@@ -252,7 +225,7 @@ function Group({
   title,
   upgrades,
   ...props
-}: ListProps & Goals & { title: string; upgrades: Upgrade[] }) {
+}: ListProps & GoalMarks & { title: string; upgrades: Upgrade[] }) {
   const { t } = useI18n();
   const first = upgrades.slice(0, upgrades.length === FIRST_ROWS + 1 ? undefined : FIRST_ROWS);
   const rest = upgrades.slice(first.length, MOST_ROWS);
@@ -276,7 +249,7 @@ export function SlotUpgradeList({
   slot,
   collected,
   ...props
-}: ListProps & Goals & { slot: string; collected: ReadonlySet<number> }) {
+}: ListProps & GoalMarks & { slot: string; collected: ReadonlySet<number> }) {
   const { t, lang } = useI18n();
   const { catalog, character, style } = props;
   const [family, setFamily] = useState<SourceFamily | null>(null);
@@ -284,12 +257,15 @@ export function SlotUpgradeList({
     () => reviewSlot(catalog, character, style, slot, collected),
     [catalog, character, style, slot, collected],
   );
+  const isEmpty = !character.equipment.some((item) => item.slot === slot);
   const families = SOURCE_FAMILIES.filter((entry) => comingFrom(upgrades, entry).length);
   const shown = family ? comingFrom(upgrades, family) : upgrades;
   const uncertain = (family ? comingFrom(unrated, family) : unrated).slice(0, MOST_ROWS);
   return (
     <>
-      <p className="muted">{t.upgrades.basis(style.name[lang])}</p>
+      <p className="muted">
+        {(isEmpty ? t.upgrades.emptyBasis : t.upgrades.basis)(style.name[lang])}
+      </p>
       {upgrades.length > 0 && (
         <p className="muted">
           <Bookmark size={14} aria-hidden="true" /> {t.goals.markHint}
@@ -349,7 +325,7 @@ export function SlotUpgrades({
   goals,
   onGoals,
   onClose,
-}: Goals & {
+}: GoalMarks & {
   slot: string | null;
   character: Character;
   playstyle: string | null;

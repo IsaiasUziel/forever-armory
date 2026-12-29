@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { computedSteps } from '../shared/computed-steps';
@@ -6,6 +7,7 @@ import type { LootCatalog } from '../shared/dungeon-loot';
 import type { DungeonCatalog } from '../shared/dungeon-sheet';
 import dungeonData from '../shared/dungeon-catalog.json';
 import lootData from '../shared/loot-catalog.json';
+import { GEAR_FILES } from '../shared/gear-upgrades';
 import { playstylesFor } from '../shared/playstyles';
 import type { Character, GuideAction, PlanEntry } from '../shared/types';
 import { DungeonLoot } from '../src/components/DungeonsTab';
@@ -18,6 +20,12 @@ import { guidePromptFor } from './guide';
 
 const loot = lootData as unknown as LootCatalog;
 const sheets = dungeonData as unknown as DungeonCatalog;
+const known = new Set(
+  GEAR_FILES.flatMap((file) => {
+    const url = new URL(`../shared/gear-upgrades/${file}.json`, import.meta.url);
+    return Object.keys(JSON.parse(readFileSync(url, 'utf8')).items);
+  }),
+);
 const { andMore } = en.guide;
 
 function visibleText(html: string): string {
@@ -142,13 +150,15 @@ test('the prompt asks for a first sentence that stands on its own', () => {
 });
 
 const style = playstylesFor('Shaman').find(({ id }) => id === 'elemental')!;
-const dungeonHtml = (collected: number[] = [], character = hero()) =>
+const dungeonHtml = (collected: number[] = [], character = hero(), goals: string[] = []) =>
   renderToStaticMarkup(
     <DungeonLoot
       data={{ loot, sheets }}
       style={style}
       character={character}
       collected={new Set(collected)}
+      goals={goals}
+      onGoals={() => undefined}
       onCollected={() => undefined}
       onPlaystyle={() => undefined}
     />,
@@ -189,6 +199,17 @@ test('a collected piece stays ticked and says to equip it', () => {
   assert.ok(html.includes(`aria-label="Collected: ${first}" checked=""`));
   assert.match(visibleText(html), /Equip it, it beats what you wear/);
   assert.match(visibleText(html), /What you already collected \( ?1 ?\)/);
+});
+
+test('every drop can be saved as a gear goal until it is collected', () => {
+  assert.deepEqual(Object.keys(loot.items).filter((id) => !known.has(id)), []);
+  const [, first] = dungeonHtml().match(/aria-pressed="false" aria-label="Add to my goals: ([^"]+)"/)!;
+  const id = Object.entries(loot.items).find(
+    ([, { name }]) => name.replaceAll("'", '&#x27;') === first,
+  )![0];
+  const button = `aria-pressed="true" aria-label="Add to my goals: ${first}"`;
+  assert.ok(dungeonHtml([], hero(), [`HEAD:${id}`]).includes(button));
+  assert.ok(!dungeonHtml([Number(id)]).includes(`Add to my goals: ${first}"`));
 });
 
 test('the notes about the data sit behind one control in both languages', () => {

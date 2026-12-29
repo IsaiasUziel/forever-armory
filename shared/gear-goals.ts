@@ -34,13 +34,18 @@ const isWorn = (goal: string, { equipment }: Pick<Character, 'equipment'>) =>
 export const openGoals = (goals: string[], character: Pick<Character, 'equipment'>) =>
   goals.filter((goal) => !isWorn(goal, character));
 
+export const hasGoal = (goals: string[], item: number) =>
+  goals.some((goal) => parseGoal(goal)?.item === item);
+
 export function toggleGoal(
   goals: string[],
   goal: string,
   character: Pick<Character, 'equipment'>,
 ): string[] {
   const open = openGoals(goals, character);
-  if (open.includes(goal)) return open.filter((entry) => entry !== goal);
+  const item = parseGoal(goal)?.item;
+  if (item !== undefined && hasGoal(open, item))
+    return open.filter((entry) => parseGoal(entry)?.item !== item);
   return open.length < MAX_GOALS ? [...open, goal] : open;
 }
 

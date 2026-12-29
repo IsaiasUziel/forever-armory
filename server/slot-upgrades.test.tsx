@@ -252,6 +252,7 @@ test('says so when nothing known improves the slot', () => {
     />,
   );
   assert.ok(html.includes(en.upgrades.nothing));
+  assert.ok(html.includes(en.upgrades.emptyBasis(style.name.en)));
 });
 
 test('lets every gear slot open its upgrades, also the empty ones', () => {

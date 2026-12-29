@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { ArrowRight, ChevronDown, Info, LoaderCircle, RefreshCw } from 'lucide-react';
+import { ArrowRight, Bookmark, ChevronDown, Info, LoaderCircle, RefreshCw } from 'lucide-react';
 import {
   collectedDrops,
   dropSource,
@@ -35,6 +35,7 @@ import { dataDate } from '../lib/dates';
 import { useDungeonData, type DungeonData } from '../lib/use-dungeon-data';
 import { DungeonSheet } from './DungeonSheet';
 import { ItemIcon, mainGains, merged, useStatText } from './GearStats';
+import { GoalToggle, type GoalMarks } from './GoalToggle';
 import { ItemDialog } from './ItemDialog';
 import { useItemTooltip } from './ItemTooltip';
 import { NAVIGATE_EVENT } from './Link';
@@ -42,7 +43,7 @@ import { NAVIGATE_EVENT } from './Link';
 const QUICK_PICKS = 3;
 const BEST_PIECES = 5;
 
-interface ItemCards {
+interface ItemCards extends GoalMarks {
   character: Character;
   catalog: LootCatalog;
   style: Playstyle;
@@ -228,7 +229,7 @@ function CollectedList({
 
 function LootRow({ drop }: { drop: RatedDrop }) {
   const { t } = useI18n();
-  const { character, catalog, style, open, mark } = useItemCards();
+  const { character, catalog, style, open, mark, goals, onGoals } = useItemCards();
   const advice = useAdvice();
   const statText = useStatText();
   const { piece, slot, bosses, fromLevel, verdict, replaces } = drop;
@@ -246,14 +247,17 @@ function LootRow({ drop }: { drop: RatedDrop }) {
   return (
     <li className={`loot-row quality-${piece.quality.toLowerCase()}`}>
       {verdict !== 'worn' && (
-        <label className="action-check">
-          <input
-            type="checkbox"
-            checked={drop.collected}
-            aria-label={`${t.dungeons.collected}: ${piece.name}`}
-            onChange={(event) => mark(drop.item, event.target.checked)}
-          />
-        </label>
+        <div className="loot-marks">
+          <label className="action-check">
+            <input
+              type="checkbox"
+              checked={drop.collected}
+              aria-label={`${t.dungeons.collected}: ${piece.name}`}
+              onChange={(event) => mark(drop.item, event.target.checked)}
+            />
+          </label>
+          {!drop.collected && <GoalToggle rating={drop} {...{ character, goals, onGoals }} />}
+        </div>
       )}
       <details className="loot-piece">
         <summary>
@@ -322,7 +326,9 @@ function SuitedLoot({ drops }: { drops: RatedDrop[] }) {
   const rest = drops.slice(best.length);
   return (
     <>
-      <p className="muted">{t.dungeons.markHint}</p>
+      <p className="muted">
+        {t.dungeons.markHint} <Bookmark size={14} aria-hidden="true" /> {t.goals.markHint}
+      </p>
       <LootList drops={best} />
       {rest.length > 0 && (
         <details className="disclosure loot-more">
@@ -392,7 +398,7 @@ function EmptySlotSources({
   );
 }
 
-interface DungeonsProps {
+interface DungeonsProps extends GoalMarks {
   character: Character;
   collected: ReadonlySet<number>;
   onCollected: (items: ReadonlySet<number>) => void;
@@ -404,6 +410,8 @@ export function DungeonLoot({
   style,
   character,
   collected,
+  goals,
+  onGoals,
   onCollected,
   onPlaystyle,
 }: DungeonsProps & { data: DungeonData; style: Playstyle }) {
@@ -453,6 +461,7 @@ export function DungeonLoot({
     <ItemCardsContext
       value={{
         character, catalog, style, shownDungeon: dungeon.id, open: setOpened, mark, openDungeon,
+        goals, onGoals,
       }}
     >
       <section className="panel padded" aria-labelledby="dungeons-title">
