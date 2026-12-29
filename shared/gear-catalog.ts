@@ -89,3 +89,13 @@ export function reviewLevelingGear(
     nothingToCraft: recipes.length > 0 && usable.every(noBetter),
   };
 }
+
+const MOST_WEAK_SLOTS = 3;
+
+export function weakSlots(
+  character: Pick<Character, 'class' | 'level' | 'equipment' | 'professions'>,
+): string[] {
+  if (!character.equipment.length) return [];
+  const { emptySlots, outdated } = reviewLevelingGear(character);
+  return [...emptySlots, ...outdated.map(({ slot }) => slot)].slice(0, MOST_WEAK_SLOTS);
+}

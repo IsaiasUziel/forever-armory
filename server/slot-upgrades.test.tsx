@@ -96,9 +96,11 @@ test('skips finished quests and those of another faction, race or class', () => 
 });
 
 test('keeps a quest from the log whatever its level or its chain', () => {
-  const active = hero({ questsInProgress: [{ id: 7, name: 'A Test Quest' }] });
+  const active = hero({ questsInProgress: [{ id: 7, name: 'A Test Quest', area: 'Arathi Highlands' }] });
   const way = best(fromQuest, active, {}, quest({ level: 41, after: { ids: [3], name: 'First' } }));
-  assert.deepEqual(way, { source: fromQuest, group: 'easy', fromLevel: null, inLog: true });
+  assert.deepEqual(way, {
+    source: fromQuest, group: 'easy', fromLevel: null, inLog: true, area: 'Arathi Highlands',
+  });
 });
 
 test('counts an outgrown dungeon as easy and a coming one as later', () => {
@@ -225,6 +227,8 @@ test('shows where each piece comes from and how to get it', () => {
       style={style}
       slot="HEAD"
       collected={new Set()}
+      goals={[]}
+      onGoals={() => {}}
     />,
   );
   for (const text of [
@@ -243,6 +247,8 @@ test('says so when nothing known improves the slot', () => {
       style={style}
       slot="HEAD"
       collected={new Set()}
+      goals={[]}
+      onGoals={() => {}}
     />,
   );
   assert.ok(html.includes(en.upgrades.nothing));

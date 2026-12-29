@@ -177,15 +177,13 @@ export interface Character {
   guild?: string;
   averageItemLevel: number | null;
   equipment: EquipmentItem[];
+  weakSlots?: string[];
   stats: { label: string; value: number; unit?: string }[];
   professions: Profession[];
   specialization: Specialization | null;
   questsInProgress: QuestSummary[];
   completedQuests?: { id: number; name: string }[];
   media: { render?: string; avatar?: string };
-  // Customization choice IDs from the appearance endpoint. The model viewer
-  // matches them against its own choice table, so they must never be treated
-  // as display order indices.
   appearance: {
     skin?: number;
     face?: number;
@@ -195,7 +193,6 @@ export interface Character {
     eyeColor?: number;
     mustache?: number;
     eyebrows?: number;
-    /** Every chosen option, including race-specific ones like eye glow. */
     choices?: number[];
   };
   source: 'blizzard';

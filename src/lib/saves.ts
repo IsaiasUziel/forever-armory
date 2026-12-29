@@ -1,4 +1,5 @@
 import type { SelectedSpell } from '../../shared/types';
+import { isGoal, MAX_GOALS } from '../../shared/gear-goals';
 import { isTalentPlan, type TalentPlan } from '../../shared/talent-plan';
 import { freeName, newPlanId, withPlan } from './talent-plans';
 import {
@@ -7,6 +8,7 @@ import {
   isSavedPlan,
   MAX_SPELLS,
   readAllCollected,
+  readAllGoals,
   readAllSelections,
   readFollowedPlans,
   readOwnCharacters,
@@ -17,6 +19,7 @@ import {
   talentPlanKey,
   writeCollectedAt,
   writeFollowedPlanAt,
+  writeGoalsAt,
   writeOwnCharacters,
   writePlanAt,
   writePlaystyleAt,
@@ -30,6 +33,7 @@ export type SaveKind =
   | 'character'
   | 'talentPlan'
   | 'collected'
+  | 'gearGoals'
   | 'guidePlan'
   | 'guideProgress'
   | 'playstyle'
@@ -74,6 +78,8 @@ const progressValue = ({ done, pinned = [], dismissed = [] }: Omit<SavedPlan, ke
 
 const collectedValue = (items: number[]) => (items.length ? JSON.stringify(items) : null);
 
+const goalsValue = (goals: string[]) => (goals.length ? JSON.stringify(goals) : null);
+
 type KnownSpell = Pick<SelectedSpell, 'key' | 'name' | 'rank'>;
 
 const isReported = ({ source }: SelectedSpell) => source === 'player-reported';
@@ -103,6 +109,7 @@ export function readSaves(): LocalSaves {
     else unreadable.add(saveId({ kind: 'talentPlan', key }));
   for (const [key, items] of Object.entries(readAllCollected()))
     add('collected', key, collectedValue(items));
+  for (const [key, goals] of Object.entries(readAllGoals())) add('gearGoals', key, goalsValue(goals));
   for (const [key, plan] of Object.entries(readPlans())) {
     add('guidePlan', key, guidePlanValue(plan));
     add('guideProgress', progressKey(key, plan), progressValue(plan));
@@ -140,6 +147,11 @@ const isNumbers = (value: unknown): value is number[] =>
 export function parseCollected(value: string): number[] | null {
   const items = parse(value);
   return isNumbers(items) ? items : null;
+}
+
+export function parseGoals(value: string): string[] | null {
+  const goals = parse(value);
+  return Array.isArray(goals) && goals.length <= MAX_GOALS && goals.every(isGoal) ? goals : null;
 }
 
 function parseGuidePlan(value: string): SavedPlan | null {
@@ -188,6 +200,8 @@ export function isReadable(id: string, value: string): boolean {
       return parsePlan(value) !== null;
     case 'collected':
       return parseCollected(value) !== null;
+    case 'gearGoals':
+      return parseGoals(value) !== null;
     case 'guidePlan':
       return parseGuidePlan(value) !== null;
     case 'guideProgress':
@@ -248,6 +262,7 @@ export function writeSave(id: string, value: string | null): boolean {
   const parsed = <T>(read: (value: string) => T | null) => (value === null ? null : read(value));
   if (kind === 'talentPlan') writeTalentPlanAt(key, parsed(parsePlan));
   else if (kind === 'collected') writeCollectedAt(key, parsed(parseCollected) ?? []);
+  else if (kind === 'gearGoals') writeGoalsAt(key, parsed(parseGoals) ?? []);
   else if (kind === 'guidePlan') writeGuidePlanAt(key, parsed(parseGuidePlan));
   else if (kind === 'guideProgress') writeProgressAt(key, parsed(parseProgress) ?? NO_PROGRESS);
   else if (kind === 'playstyle') writePlaystyleAt(key, parsed(parseChoice));
@@ -257,7 +272,7 @@ export function writeSave(id: string, value: string | null): boolean {
   return (readSaves().values.get(id) ?? null) === value;
 }
 
-function mergeMarks(base: number[], local: number[], remote: number[]): number[] {
+function mergeMarks<T>(base: T[], local: T[], remote: T[]): T[] {
   return [
     ...remote.filter((entry) => local.includes(entry) || !base.includes(entry)),
     ...local.filter((entry) => !remote.includes(entry) && !base.includes(entry)),
@@ -275,6 +290,11 @@ function mergeCollected({ base, local, remote }: Versions): string | null {
   return collectedValue(
     mergeMarks(items(base), items(local), items(remote)).sort((a, b) => a - b),
   );
+}
+
+function mergeGoals({ base, local, remote }: Versions): string | null {
+  const goals = (value: string | null) => (value === null ? [] : (parseGoals(value) ?? []));
+  return goalsValue(mergeMarks(goals(base), goals(local), goals(remote)).slice(0, MAX_GOALS));
 }
 
 function mergeProgress({ base, local, remote }: Versions): string | null {
@@ -314,6 +334,7 @@ export function resolveConflict(id: string, versions: Versions): Resolution {
   const { kind } = parseSaveId(id);
   const { local, remote } = versions;
   if (kind === 'collected') return { ask: false, value: mergeCollected(versions) };
+  if (kind === 'gearGoals') return { ask: false, value: mergeGoals(versions) };
   if (kind === 'guideProgress') return { ask: false, value: mergeProgress(versions) };
   if (kind === 'spells') return { ask: false, value: mergeSpells(versions) };
   if (local === null || remote === null) return { ask: false, value: local ?? remote };

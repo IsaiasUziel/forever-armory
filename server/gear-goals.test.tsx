@@ -1,0 +1,171 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { weakSlots } from '../shared/gear-catalog';
+import gearData from '../shared/gear-catalog.json';
+import {
+  goalId, isGoal, MAX_GOALS, openGoals, parseGoal, planGoals, toggleGoal,
+} from '../shared/gear-goals';
+import type { GearCatalog, GearItem, GearSource } from '../shared/gear-upgrades';
+import { playstylesFor } from '../shared/playstyles';
+import type { Character, EquipmentItem } from '../shared/types';
+import { GearSlot } from '../src/components/CharacterTab';
+import { GoalRoute } from '../src/components/GearGoals';
+import { SlotUpgradeList } from '../src/components/SlotUpgrades';
+import { en } from '../src/locales/en';
+
+const style = playstylesFor('Shaman').find(({ id }) => id === 'elemental')!;
+const worn = (slot: string, id: number): EquipmentItem => ({
+  id, slot, slotName: slot, name: `Worn ${slot}`, quality: 'UNCOMMON', itemLevel: null, stats: [],
+  enchantments: [], details: { lines: [], requirements: [], spells: [] },
+});
+const hero = (extra: Partial<Character> = {}): Character => ({
+  id: 1, slug: 'test-hero', name: 'Test', surname: 'Hero', region: 'us', level: 40,
+  race: 'Dwarf', raceId: 3, class: 'Shaman', classId: 7, gender: 'MALE', faction: 'Alliance',
+  ruleset: 'Normal', averageItemLevel: null, stats: [], professions: [], equipment: [],
+  specialization: {
+    name: 'Elemental Combat', spentPoints: 11, totalPoints: 11, unspentPoints: 0, talents: [],
+    branches: [{ name: 'Elemental Combat', spentPoints: 11, talents: [] }],
+  },
+  questsInProgress: [], completedQuests: [], media: {}, appearance: {}, source: 'blizzard',
+  fetchedAt: '', warnings: [], ...extra,
+});
+const piece = (name: string, sources: GearSource[], extra: Partial<GearItem> = {}): GearItem => ({
+  name, icon: 'helm.jpg', quality: 'UNCOMMON', itemLevel: 35, requiredLevel: 30, type: 'Cloth',
+  slot: 'Head', stats: { intellect: 20 }, details: { binding: 'Binds when picked up' }, sources,
+  ...extra,
+});
+const catalogs = new Map<string, GearCatalog>([
+  ['head', {
+    build: '1', generatedAt: '2026-12-28T00:00:00.000Z',
+    items: {
+      10: piece('Quest Helm', [{ kind: 'quest', quest: 7 }]),
+      11: piece('Dungeon Helm', [{ kind: 'dungeon', dungeon: 'near', bosses: ['Test Boss'] }]),
+      12: piece('Second Dungeon Helm', [{ kind: 'dungeon', dungeon: 'near', bosses: [] }]),
+      13: piece('Market Helm', [{ kind: 'world' }], { details: { binding: 'Binds when equipped' } }),
+      14: piece('Lost Helm', [{ kind: 'quest', quest: 8 }]),
+    },
+    quests: {
+      7: { name: 'A Test Quest', level: 38, minLevel: 30, giver: 'Test Giver', zone: 'Wetlands' },
+      8: { name: 'A Finished Quest', level: 38, minLevel: 30, zone: 'Wetlands' },
+    },
+    dungeons: { near: { name: 'Near Dungeon', levels: [35, 45] } },
+    suffixes: {}, sets: {},
+  }],
+]);
+const goals = [13, 11, 14, 12, 10].map((item) => goalId('HEAD', item));
+const finished = hero({ completedQuests: [{ id: 8, name: 'A Finished Quest' }] });
+const plan = (character = finished, collected = new Set<number>()) =>
+  planGoals(goals, catalogs, character, style, collected);
+const outline = ({ stops }: ReturnType<typeof plan>) =>
+  stops.map(({ place, kind, goals: entries }) => [
+    place ?? kind, ...entries.map(({ upgrade }) => upgrade.rating.piece.name),
+  ]);
+
+test('groups the goals by place, the easiest place first', () => {
+  assert.deepEqual(outline(plan()), [
+    ['Wetlands', 'Quest Helm'],
+    ['Near Dungeon', 'Dungeon Helm', 'Second Dungeon Helm'],
+    ['world', 'Market Helm'],
+    ['unknown', 'Lost Helm'],
+  ]);
+});
+
+test('sends a quest from the log to the area where the player has it', () => {
+  const active = { ...finished, questsInProgress: [{ id: 7, name: 'A Test Quest', area: 'Arathi Highlands' }] };
+  assert.equal(plan(active).stops[0].place, 'Arathi Highlands');
+});
+
+test('moves collected pieces out of the route and drops the worn ones', () => {
+  const { stops, done } = plan(finished, new Set([10]));
+  assert.ok(stops.every(({ place }) => place !== 'Wetlands'));
+  assert.deepEqual(done.map(({ id }) => id), ['HEAD:10']);
+  const dressed = hero({ equipment: [worn('HEAD', 11)] });
+  assert.ok(!openGoals(goals, dressed).includes('HEAD:11'));
+  assert.ok(!toggleGoal(goals, 'HEAD:15', dressed).includes('HEAD:11'));
+});
+
+test('adds a goal once, removes it again and stops at the limit', () => {
+  const [added, full] = [
+    toggleGoal([], 'HEAD:10', hero()),
+    Array.from({ length: MAX_GOALS }, (_, index) => goalId('LEGS', index + 1)),
+  ];
+  assert.deepEqual(added, ['HEAD:10']);
+  assert.deepEqual(toggleGoal(added, 'HEAD:10', hero()), []);
+  assert.deepEqual(toggleGoal(full, 'HEAD:10', hero()), full);
+  assert.equal(toggleGoal(full, 'LEGS:1', hero()).length, MAX_GOALS - 1);
+});
+
+test('refuses saved goals that name no known slot or item', () => {
+  assert.deepEqual(parseGoal('FINGER_2:30'), { slot: 'FINGER_2', item: 30 });
+  for (const broken of ['HEAD', 'HEAD:0', 'SHIRT:5', 'head:5', 'HEAD:5:6', 5, null])
+    assert.equal(isGoal(broken), false, String(broken));
+});
+
+test('shows the route with a tick to collect each piece and a way to remove it', () => {
+  const html = renderToStaticMarkup(
+    <GoalRoute
+      catalogs={catalogs}
+      style={style}
+      character={finished}
+      goals={goals}
+      collected={new Set([10])}
+      onGoals={() => {}}
+      onCollected={() => {}}
+    />,
+  );
+  for (const text of [
+    '<span lang="en">Near Dungeon</span>', `${en.goals.got}: Dungeon Helm`, en.goals.stops.world,
+    en.goals.stops.unknown, en.goals.noWay, en.goals.remove, en.goals.done(1),
+  ])
+    assert.ok(html.includes(text), text);
+  assert.equal(html.match(/checked=""/g)?.length, 1);
+});
+
+test('shows in the slot list which pieces are goals', () => {
+  const html = renderToStaticMarkup(
+    <SlotUpgradeList
+      catalog={catalogs.get('head')!}
+      character={finished}
+      style={style}
+      slot="HEAD"
+      collected={new Set()}
+      goals={['HEAD:11']}
+      onGoals={() => {}}
+    />,
+  );
+  assert.deepEqual(
+    [...html.matchAll(/aria-pressed="true" aria-label="([^"]+)"/g)].map(([, label]) => label),
+    [`${en.goals.add}: Dungeon Helm`],
+  );
+});
+
+const withItemLevel = (level: number) =>
+  Number(Object.entries(gearData.itemLevels).find(([, itemLevel]) => itemLevel === level)![0]);
+
+test('names empty slots and then the oldest pieces as the weakest, three at most', () => {
+  const old = [worn('LEGS', withItemLevel(24)), worn('WRIST', withItemLevel(20)), worn('FEET', withItemLevel(22))];
+  const recent = worn('CHEST', withItemLevel(42));
+  const filled = ['HEAD', 'NECK', 'SHOULDER', 'BACK', 'HANDS', 'WAIST', 'FINGER_1', 'FINGER_2', 'MAIN_HAND', 'OFF_HAND']
+    .map((slot) => worn(slot, 0));
+  const weakest = (equipment: EquipmentItem[]) => weakSlots(hero({ equipment }));
+  assert.deepEqual(weakest([...filled, ...old, recent]), ['WRIST', 'FEET', 'LEGS']);
+  assert.deepEqual(weakest([...filled.slice(1), ...old, recent]), ['HEAD', 'WRIST', 'FEET']);
+  assert.deepEqual(weakest([...filled, recent, ...old.map((item) => ({ ...item, id: 0 }))]), []);
+  assert.deepEqual(weakest([]), []);
+});
+
+test('marks a weak slot in the armory, also for screen readers', () => {
+  const render = (weak: string[]) =>
+    renderToStaticMarkup(
+      <GearSlot
+        slot="HEAD"
+        character={{ ...hero(), weakSlots: weak }}
+        side="right"
+        select={() => {}}
+        upgrade={() => {}}
+      />,
+    );
+  assert.ok(render(['HEAD']).includes(`aria-label="Head: Empty. ${en.character.weakSlot}"`));
+  assert.ok(!render(['LEGS']).includes('weak-mark'));
+});

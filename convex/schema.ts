@@ -19,6 +19,7 @@ export const saveKind = v.union(
   v.literal('character'),
   v.literal('talentPlan'),
   v.literal('collected'),
+  v.literal('gearGoals'),
   v.literal('guidePlan'),
   v.literal('guideProgress'),
   v.literal('playstyle'),

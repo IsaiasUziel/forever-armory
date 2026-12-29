@@ -13,7 +13,7 @@ import { useI18n } from '../i18n';
 import type { Messages } from '../locales/en';
 import { AccountSync, type PlanAnswer, type SyncState } from '../lib/account-sync';
 import { rememberSignedIn } from '../lib/account-session';
-import { parseCollected, type Save } from '../lib/saves';
+import { parseCollected, parseGoals, type Save } from '../lib/saves';
 import { onStorageWrite } from '../lib/storage';
 import { PlanQuestions } from './PlanQuestions';
 
@@ -120,6 +120,12 @@ const collectedCount = (saves: Save[]) =>
       total + (kind === 'collected' ? (parseCollected(value)?.length ?? 0) : 0),
     0,
   );
+const goalCount = (saves: Save[]) =>
+  saves.reduce(
+    (total, { kind, value }) =>
+      total + (kind === 'gearGoals' ? (parseGoals(value)?.length ?? 0) : 0),
+    0,
+  );
 
 const IDLE: SyncState = { saving: false, failed: false, questions: [] };
 
@@ -194,6 +200,7 @@ function SignedIn({
         <li>{text.guides(count('guidePlan'))}</li>
         <li>{text.plans(count('talentPlan'))}</li>
         <li>{text.collected(collectedCount(saves))}</li>
+        <li>{text.goals(goalCount(saves))}</li>
       </ul>
       <p className="muted">{text.rest}</p>
       <p className="muted" role="status">

@@ -49,6 +49,7 @@ import {
   characterKey,
   ownCharacter,
   readCollected,
+  readGoals,
   readOwnCharacters,
   readPlan,
   readPlaystyle,
@@ -59,6 +60,7 @@ import {
   RECENT_LIMIT,
   recentKey,
   writeCollected,
+  writeGoals,
   writeOwnCharacters,
   writeFollowedPlan,
   writePlan,
@@ -207,6 +209,7 @@ export default function App() {
   const [playstyle, setPlaystyle] = useState<string | null>(null);
   const [spells, setSpells] = useState<SelectedSpell[]>([]);
   const [collected, setCollected] = useState<ReadonlySet<number>>(new Set());
+  const [goals, setGoals] = useState<string[]>([]);
   const [talentPlans, setTalentPlans] = useState<PlanEntry[]>([]);
   const [followedPlan, setFollowedPlan] = useState('');
   const [sharedPlan, setSharedPlan] = useState<PlanLink | null>(null);
@@ -261,6 +264,7 @@ export default function App() {
       setPlaystyle(readPlaystyle(data));
       setSpells(readSelection(data));
       setCollected(new Set(readCollected(data)));
+      setGoals(readGoals(data));
       setTalentPlans(readTalentPlansOf(data));
       setFollowedPlan(readFollowedPlan(data));
       const path = parseCharacterPath(window.location.pathname);
@@ -374,6 +378,12 @@ export default function App() {
     writeCollected(character, items);
   }
 
+  function updateGoals(next: string[]) {
+    if (!character) return;
+    setGoals(next);
+    writeGoals(character, next);
+  }
+
   function updateTalentPlan(id: string, next: TalentPlan | null) {
     if (!character) return;
     setTalentPlans((previous) => withPlan(previous, id, next));
@@ -399,6 +409,7 @@ export default function App() {
     setPlaystyle(readPlaystyle(shown.current));
     setSpells(readSelection(shown.current));
     setCollected(new Set(readCollected(shown.current)));
+    setGoals(readGoals(shown.current));
     setTalentPlans(readTalentPlansOf(shown.current));
     setFollowedPlan(readFollowedPlan(shown.current));
   }
@@ -427,7 +438,8 @@ export default function App() {
     character !== null &&
     !isOwn &&
     isSignedInHere() &&
-    ((tab === 'guide' && plan !== null) ||
+    ((tab === 'character' && goals.length > 0) ||
+      (tab === 'guide' && plan !== null) ||
       (tab === 'talents' && talentPlans.length > 0) ||
       (tab === 'dungeons' && collected.size > 0));
   const myCharacters = (
@@ -646,6 +658,9 @@ export default function App() {
                 talents={upcomingTalents}
                 changes={changes}
                 collected={collected}
+                goals={goals}
+                onCollected={updateCollected}
+                onGoals={updateGoals}
                 onDismissChanges={() => {
                   dismissChanges(character);
                   setChanges(null);
