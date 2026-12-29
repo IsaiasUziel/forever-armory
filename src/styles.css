@@ -271,8 +271,12 @@ a,
   color: #ead3a6;
   font-size: 14px;
 }
-.profile-incomplete {
+.profile-incomplete,
+.stays-here {
   margin-bottom: 18px;
+}
+.stays-here .text-button {
+  padding-inline: 0;
 }
 .error-message {
   border-color: #7c4a3f;

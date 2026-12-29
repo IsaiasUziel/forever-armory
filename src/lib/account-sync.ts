@@ -1,4 +1,5 @@
 import {
+  characterSaveId,
   copyTalentPlan,
   isReadable,
   parseSaveId,
@@ -52,29 +53,39 @@ export function syncSteps(
   { values, unreadable }: LocalSaves,
   remotes: ReadonlyMap<string, string>,
 ): SyncStep[] {
-  const steps: SyncStep[] = [];
-  for (const id of new Set([...Object.keys(base), ...values.keys(), ...remotes.keys()])) {
+  const isCharacter = (id: string) => characterSaveId(id) === id;
+  const ids = [...new Set([...Object.keys(base), ...values.keys(), ...remotes.keys()])];
+  const stepFor = (id: string): SyncStep[] => {
     const local = values.get(id) ?? null;
     const remote = remotes.get(id) ?? null;
-    const shared = base[id] ?? null;
-    if (unreadable.has(id) || (remote !== null && !isReadable(id, remote))) continue;
-    if (local === remote) {
-      if (shared !== local) steps.push({ type: 'settle', id, value: local });
-    } else if (remote === shared || remote === sent[id])
-      steps.push({ type: 'push', id, expected: remote, value: local });
-    else if (local === shared) steps.push({ type: 'pull', id, value: remote, remote });
-    else {
-      const resolution = resolveConflict(id, { base: shared, local, remote });
-      if (!resolution.ask)
-        steps.push(
-          resolution.value === local
-            ? { type: 'push', id, expected: remote, value: local }
-            : { type: 'pull', id, value: resolution.value, remote },
-        );
-      else if (local !== null && remote !== null) steps.push({ type: 'ask', id, local, remote });
-    }
-  }
-  return steps;
+    const settled = base[id] ?? null;
+    const shared = remotes.has(characterSaveId(id)) || isCharacter(id) ? settled : null;
+    if (unreadable.has(id) || (remote !== null && !isReadable(id, remote))) return [];
+    if (local === remote) return settled === local ? [] : [{ type: 'settle', id, value: local }];
+    if (remote === shared || remote === sent[id])
+      return [{ type: 'push', id, expected: remote, value: local }];
+    if (local === shared) return [{ type: 'pull', id, value: remote, remote }];
+    const resolution = resolveConflict(id, { base: shared, local, remote });
+    if (!resolution.ask)
+      return [
+        resolution.value === local
+          ? { type: 'push', id, expected: remote, value: local }
+          : { type: 'pull', id, value: resolution.value, remote },
+      ];
+    return local !== null && remote !== null ? [{ type: 'ask', id, local, remote }] : [];
+  };
+  const characterSteps = ids.filter(isCharacter).flatMap(stepFor);
+  const favorites = new Set([...values.keys(), ...remotes.keys()].filter(isCharacter));
+  for (const step of characterSteps)
+    if (step.type !== 'ask' && step.value === null) favorites.delete(step.id);
+  const forget = (id: string): SyncStep[] =>
+    (id in base || id in sent) && !remotes.has(id) ? [{ type: 'settle', id, value: null }] : [];
+  return [
+    ...characterSteps,
+    ...ids
+      .filter((id) => !isCharacter(id))
+      .flatMap((id) => (favorites.has(characterSaveId(id)) ? stepFor(id) : forget(id))),
+  ];
 }
 
 export type PushResult = 'stored' | 'stale' | 'refused' | 'signed-out';

@@ -49,6 +49,11 @@ export function parseSaveId(id: string): Pick<Save, 'kind' | 'key'> {
   return { kind: id.slice(0, split) as SaveKind, key: id.slice(split + 1) };
 }
 
+const characterPart = (key: string) => key.split('|', 2).join('|');
+
+export const characterSaveId = (id: string) =>
+  saveId({ kind: 'character', key: characterPart(parseSaveId(id).key) });
+
 export interface LocalSaves {
   values: Map<string, string>;
   unreadable: Set<string>;
@@ -317,8 +322,6 @@ export function resolveConflict(id: string, versions: Versions): Resolution {
   const order = kind === 'guidePlan' ? savedAtOf : levelOf;
   return { ask: false, value: order(local) > order(remote) ? local : remote };
 }
-
-const characterPart = (key: string) => key.split('|', 2).join('|');
 
 export function copyTalentPlan({ id, local, remote }: Record<'id' | 'local' | 'remote', string>) {
   const mine = parsePlan(local);

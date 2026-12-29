@@ -3,7 +3,7 @@ import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { PlanQuestions } from '../src/components/PlanQuestions';
 import { AccountSync, type SaveChange, type SyncState } from '../src/lib/account-sync';
-import { isReadable, readSaves, saveId, type Save } from '../src/lib/saves';
+import { characterSaveId, isReadable, readSaves, saveId, type Save } from '../src/lib/saves';
 import {
   readCollected,
   readOwnCharacters,
@@ -32,6 +32,7 @@ const hero = (slug: string, level = 25): OwnCharacter => ({
   region: 'us', slug, name: slug, surname: 'Tester', level, characterClass: 'Shaman',
 });
 const MINE = hero('mine-tester');
+const FAVORITE = 'character:us|mine-tester';
 const SHAMAN = MINE as unknown as Character;
 const spell = (key: string, rank: number, source: SelectedSpell['source'] = 'player-reported') => ({
   key, name: key, rank, source,
@@ -56,12 +57,19 @@ class Account {
     if (this.refuse) return 'refused' as const;
     const id = saveId({ kind, key });
     if ((this.saves.get(id)?.value ?? null) !== expected) return 'stale' as const;
+    const owner = characterSaveId(id);
+    if (id !== owner && value !== null && !this.saves.has(owner)) return 'stale' as const;
+    if (id === owner && value === null)
+      for (const other of [...this.saves.keys()])
+        if (characterSaveId(other) === id) this.saves.delete(other);
     if (value === null) this.saves.delete(id);
     else this.saves.set(id, { kind, key, value });
     return 'stored' as const;
   }
 
   snapshot = () => [...this.saves.values()];
+  value = (id: string) => this.saves.get(id)?.value ?? '';
+  ids = () => [...this.saves.keys()].filter((id) => id !== FAVORITE);
 }
 
 class Device {
@@ -111,6 +119,11 @@ class Device {
     }
   }
 
+  favorite() {
+    this.use(() => writeOwnCharacters([MINE]));
+    return this;
+  }
+
   change(run: () => void) {
     this.use(() => {
       run();
@@ -128,7 +141,11 @@ class Device {
     this.use(() => readSelection(SHAMAN).map(({ key, rank, source }) => `${key} ${rank} ${source}`).sort());
   playstyle = () => this.use(() => readPlaystyle(MINE));
   guide = () => this.use(() => readPlan(MINE));
-  saved = () => this.use(() => [...readSaves().values].sort());
+  saved = () =>
+    this.use(() => {
+      const { values } = readSaves();
+      return [...values].filter(([id]) => values.has(characterSaveId(id))).sort();
+    });
   receive = () => this.use(() => this.sync.receive(this.account.snapshot()));
   deliver = () => this.requests.splice(0).forEach((request) => request());
 }
@@ -156,12 +173,11 @@ test('a plan made on one device appears on the other and follows its changes', a
   mac.change(() => writeTalentPlan(MINE, '', plan(1, 1, 2)));
   await settle(phone, mac);
   assert.deepEqual(phone.plan(), [1, 1, 2]);
-  phone.change(() => {
-    writeTalentPlan(MINE, '', null);
-    writeOwnCharacters([]);
-  });
+  phone.change(() => writeTalentPlan(MINE, '', null));
   await settle(phone, mac);
   assert.equal(mac.plan(), null);
+  phone.change(() => writeOwnCharacters([]));
+  await settle(phone, mac);
   assert.deepEqual(mac.characters(), []);
   assert.equal(account.saves.size, 0);
   assert.deepEqual(mac.state, { saving: false, failed: false, questions: [] });
@@ -179,10 +195,61 @@ test('the first sign-in joins what each device already had', async () => {
   assert.equal(mac.use(() => readOwnCharacters()[1].level), 30);
 });
 
+test('only what belongs to a favorite reaches the account', async () => {
+  const account = new Account();
+  const phone = new Device(account), mac = new Device(account);
+  phone.change(() => {
+    writeTalentPlan(MINE, '', plan(1));
+    writePlan(MINE, guidePlan(1000, { done: [0] }));
+    writeCollected(MINE, [10]);
+  });
+  await settle(phone, mac);
+  assert.equal(account.saves.size, 0);
+  assert.deepEqual([phone.plan(), mac.plan()], [[1], null]);
+  assert.deepEqual(phone.state, { saving: false, failed: false, questions: [] });
+  phone.change(() => writeOwnCharacters([MINE]));
+  await settle(phone, mac);
+  assert.deepEqual(mac.characters(), ['mine-tester']);
+  assert.deepEqual([mac.plan(), mac.collected(), mac.guide()?.done], [[1], [10], [0]]);
+});
+
+test('removing a favorite empties the account and leaves every device its plans', async () => {
+  const account = new Account();
+  const phone = new Device(account).favorite(), mac = new Device(account);
+  phone.change(() => writeTalentPlan(MINE, '', plan(1)));
+  await settle(phone, mac);
+  mac.change(() => writeOwnCharacters([]));
+  await settle(phone, mac);
+  assert.equal(account.saves.size, 0);
+  assert.deepEqual([phone.characters(), mac.characters()], [[], []]);
+  assert.deepEqual([phone.plan(), mac.plan()], [[1], [1]]);
+  phone.change(() => writeTalentPlan(MINE, '', null));
+  await settle(phone, mac);
+  assert.deepEqual(mac.plan(), [1]);
+  mac.change(() => writeOwnCharacters([MINE]));
+  await settle(phone, mac);
+  assert.deepEqual([phone.plan(), mac.plan()], [[1], [1]]);
+});
+
+test('a favorite removed elsewhere while it changed here comes back with its plans', async () => {
+  const account = new Account();
+  const phone = new Device(account).favorite(), mac = new Device(account);
+  phone.change(() => writeTalentPlan(MINE, '', plan(1)));
+  await settle(phone, mac);
+  phone.change(() => writeOwnCharacters([]));
+  await settle(phone);
+  phone.change(() => writeTalentPlan(MINE, '', null));
+  mac.change(() => writeOwnCharacters([hero('mine-tester', 26)]));
+  await settle(mac);
+  await settle(phone, mac);
+  assert.deepEqual([phone.characters(), mac.characters()], [['mine-tester'], ['mine-tester']]);
+  assert.deepEqual([phone.plan(), mac.plan()], [[1], [1]]);
+});
+
 for (const [keep, expected] of [['local', [2]], ['remote', [1]]] as const)
   test(`two different plans wait for the player, who keeps the ${keep} one`, async () => {
     const account = new Account();
-    const phone = new Device(account), mac = new Device(account);
+    const phone = new Device(account).favorite(), mac = new Device(account).favorite();
     phone.change(() => writeTalentPlan(MINE, '', plan(1)));
     mac.change(() => writeTalentPlan(MINE, '', plan(2)));
     await settle(phone);
@@ -197,7 +264,7 @@ for (const [keep, expected] of [['local', [2]], ['remote', [1]]] as const)
 
 test('keeping both plans turns the one on this device into another plan', async () => {
   const account = new Account();
-  const phone = new Device(account), mac = new Device(account);
+  const phone = new Device(account).favorite(), mac = new Device(account).favorite();
   phone.change(() => writeTalentPlan(MINE, '', plan(1)));
   mac.change(() => writeTalentPlan(MINE, '', plan(2)));
   await settle(phone);
@@ -212,7 +279,7 @@ test('keeping both plans turns the one on this device into another plan', async 
 
 test('several plans of one character and the followed one travel on their own', async () => {
   const account = new Account();
-  const phone = new Device(account), mac = new Device(account);
+  const phone = new Device(account).favorite(), mac = new Device(account).favorite();
   phone.change(() => {
     writeTalentPlan(MINE, '', plan(1));
     writeTalentPlan(MINE, 'pvp', { ...plan(2), name: 'PvP' });
@@ -234,25 +301,25 @@ test('several plans of one character and the followed one travel on their own', 
   });
   await settle(phone, mac);
   assert.deepEqual(phone.plans(), [[null, [1, 1]]]);
-  assert.deepEqual([...account.saves.keys()], ['talentPlan:us|mine-tester']);
+  assert.deepEqual(account.ids(), ['talentPlan:us|mine-tester']);
 });
 
 test('changing a plan again before the first save returns asks nothing', async () => {
   const account = new Account();
-  const phone = new Device(account);
+  const phone = new Device(account).favorite();
   phone.receive();
   phone.change(() => writeTalentPlan(MINE, '', plan(1)));
   phone.change(() => writeTalentPlan(MINE, '', plan(1, 1)));
-  assert.equal(phone.requests.length, 1);
+  assert.equal(phone.requests.length, 2);
   assert.equal(phone.state.saving, true);
   await settle(phone);
-  assert.deepEqual(JSON.parse(account.snapshot()[0].value).order, [1, 1]);
+  assert.deepEqual(JSON.parse(account.value('talentPlan:us|mine-tester')).order, [1, 1]);
   assert.deepEqual(phone.state, { saving: false, failed: false, questions: [] });
 });
 
 test('closing the page right after a save asks nothing on return', async () => {
   const account = new Account();
-  const phone = new Device(account);
+  const phone = new Device(account).favorite();
   phone.receive();
   phone.change(() => writeTalentPlan(MINE, '', plan(1)));
   phone.use(() => writeTalentPlan(MINE, '', plan(1, 1)));
@@ -260,12 +327,12 @@ test('closing the page right after a save asks nothing on return', async () => {
   phone.reopen();
   await settle(phone);
   assert.deepEqual(phone.state.questions, []);
-  assert.deepEqual(JSON.parse(account.snapshot()[0].value).order, [1, 1]);
+  assert.deepEqual(JSON.parse(account.value('talentPlan:us|mine-tester')).order, [1, 1]);
 });
 
 test('an edit survives the plan being deleted elsewhere', async () => {
   const account = new Account();
-  const phone = new Device(account), mac = new Device(account);
+  const phone = new Device(account).favorite(), mac = new Device(account).favorite();
   phone.change(() => writeTalentPlan(MINE, '', plan(1)));
   await settle(phone, mac);
   phone.change(() => writeTalentPlan(MINE, '', null));
@@ -278,7 +345,7 @@ test('an edit survives the plan being deleted elsewhere', async () => {
 test('a refused save keeps the plan on the device and says so', async () => {
   const account = new Account();
   account.refuse = true;
-  const phone = new Device(account);
+  const phone = new Device(account).favorite();
   phone.receive();
   phone.change(() => writeTalentPlan(MINE, '', plan(1)));
   await settle(phone);
@@ -287,25 +354,25 @@ test('a refused save keeps the plan on the device and says so', async () => {
   account.refuse = false;
   await settle(phone);
   assert.equal(phone.state.failed, false);
-  assert.equal(account.saves.size, 1);
+  assert.deepEqual(account.ids(), ['talentPlan:us|mine-tester']);
 });
 
 test('another account on the same device never deletes what is there', async () => {
-  const phone = new Device(new Account());
+  const phone = new Device(new Account()).favorite();
   phone.change(() => writeTalentPlan(MINE, '', plan(1)));
   await settle(phone);
   phone.account = new Account();
   phone.reopen({ id: 'account-2' });
   await settle(phone);
   assert.deepEqual(phone.plan(), [1]);
-  assert.equal(phone.account.saves.size, 1);
+  assert.deepEqual(phone.account.ids(), ['talentPlan:us|mine-tester']);
 });
 
 test('unreadable saves are left alone on both sides', async () => {
   const account = new Account();
   const id = { kind: 'talentPlan', key: 'us|mine-tester' } as const;
   account.saves.set(saveId(id), { ...id, value: '{"start":"newer"}' });
-  const phone = new Device(account);
+  const phone = new Device(account).favorite();
   phone.change(() => writeTalentPlan(MINE, '', plan(1)));
   await settle(phone);
   assert.deepEqual(phone.plan(), [1]);
@@ -315,7 +382,7 @@ test('unreadable saves are left alone on both sides', async () => {
 
 test('loot collected on two devices adds up, and a removal reaches both', async () => {
   const account = new Account();
-  const phone = new Device(account), mac = new Device(account);
+  const phone = new Device(account).favorite(), mac = new Device(account).favorite();
   phone.change(() => writeCollected(MINE, [10, 20]));
   mac.change(() => writeCollected(MINE, [30, 20]));
   await settle(phone, mac);
@@ -327,12 +394,12 @@ test('loot collected on two devices adds up, and a removal reaches both', async 
   phone.change(() => writeCollected(MINE, []));
   await settle(phone, mac);
   assert.deepEqual(mac.collected(), []);
-  assert.equal(account.saves.size, 0);
+  assert.deepEqual(account.ids(), []);
 });
 
 test('unmarking the last drop keeps what another device just collected', async () => {
   const account = new Account();
-  const phone = new Device(account), mac = new Device(account);
+  const phone = new Device(account).favorite(), mac = new Device(account).favorite();
   phone.change(() => writeCollected(MINE, [10]));
   await settle(phone, mac);
   phone.change(() => writeCollected(MINE, []));
@@ -343,7 +410,7 @@ test('unmarking the last drop keeps what another device just collected', async (
 
 test('steps marked on two devices add up without sending the guide again', async () => {
   const account = new Account();
-  const phone = new Device(account), mac = new Device(account);
+  const phone = new Device(account).favorite(), mac = new Device(account).favorite();
   phone.change(() => writePlan(MINE, guidePlan(1000)));
   await settle(phone, mac);
   assert.deepEqual(mac.guide()?.guide, guidePlan(1000).guide);
@@ -365,7 +432,7 @@ test('steps marked on two devices add up without sending the guide again', async
 
 test('the newest guide plan wins and starts without the progress of the old one', async () => {
   const account = new Account();
-  const phone = new Device(account), mac = new Device(account);
+  const phone = new Device(account).favorite(), mac = new Device(account).favorite();
   phone.change(() => writePlan(MINE, guidePlan(1000, { done: [0, 1] })));
   await settle(phone, mac);
   assert.deepEqual(mac.guide()?.done, [0, 1]);
@@ -376,8 +443,8 @@ test('the newest guide plan wins and starts without the progress of the old one'
     assert.equal(device.guide()?.savedAt, 2000);
     assert.deepEqual(device.guide()?.done, []);
   }
-  assert.deepEqual([...account.saves.keys()], ['guidePlan:us|mine-tester']);
-  const tablet = new Device(account);
+  assert.deepEqual(account.ids(), ['guidePlan:us|mine-tester']);
+  const tablet = new Device(account).favorite();
   tablet.change(() => writePlan(MINE, guidePlan(1500, { done: [4] })));
   await settle(tablet, phone, mac);
   assert.equal(tablet.guide()?.savedAt, 2000);
@@ -386,7 +453,7 @@ test('the newest guide plan wins and starts without the progress of the old one'
 
 test('the playstyle follows the account, and going back to the talents does too', async () => {
   const account = new Account();
-  const phone = new Device(account), mac = new Device(account);
+  const phone = new Device(account).favorite(), mac = new Device(account).favorite();
   phone.change(() => writePlaystyle(MINE, 'tank'));
   mac.change(() => writePlaystyle(MINE, 'healer'));
   await settle(phone);
@@ -395,12 +462,12 @@ test('the playstyle follows the account, and going back to the talents does too'
   mac.change(() => writePlaystyle(MINE, null));
   await settle(phone, mac);
   assert.equal(phone.playstyle(), null);
-  assert.equal(account.saves.size, 0);
+  assert.deepEqual(account.ids(), []);
 });
 
 test('confirmed spells add up while assumed ones stay on their device', async () => {
   const account = new Account();
-  const phone = new Device(account), mac = new Device(account);
+  const phone = new Device(account).favorite(), mac = new Device(account).favorite();
   phone.change(() => writeSelection(SHAMAN, [spell('rebirth', 1), spell('totem', 2, 'level-suggestion')]));
   mac.change(() => writeSelection(SHAMAN, [spell('shock', 3), spell('rebirth', 2, 'level-suggestion')]));
   await settle(phone, mac);
@@ -417,7 +484,7 @@ test('confirmed spells add up while assumed ones stay on their device', async ()
 
 test('changing only the assumed spells sends nothing', async () => {
   const account = new Account();
-  const phone = new Device(account);
+  const phone = new Device(account).favorite();
   phone.change(() => writeSelection(SHAMAN, [spell('shock', 3)]));
   await settle(phone);
   phone.change(() => writeSelection(SHAMAN, [spell('totem', 1, 'level-suggestion'), spell('shock', 3)]));

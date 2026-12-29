@@ -1,7 +1,7 @@
 import { getAuthUserId } from '@convex-dev/auth/server';
 import { v } from 'convex/values';
 import type { Doc } from './_generated/dataModel';
-import { mutation, query, type QueryCtx } from './_generated/server';
+import { mutation, query, type MutationCtx, type QueryCtx } from './_generated/server';
 import { saveKind } from './schema';
 
 type SaveKind = Doc<'saves'>['kind'];
@@ -33,6 +33,27 @@ async function savesOf(ctx: QueryCtx, userId: Doc<'users'>['_id'], kind: SaveKin
     .withIndex('by_user', (q) => q.eq('userId', userId).eq('kind', kind))
     .collect();
   return rows.map(({ key, value }) => ({ kind, key, value }));
+}
+
+const characterKeyOf = (key: string) => key.split('|', 2).join('|');
+
+const saveAt = (ctx: QueryCtx, userId: Doc<'users'>['_id'], kind: SaveKind, key: string) =>
+  ctx.db
+    .query('saves')
+    .withIndex('by_user', (q) => q.eq('userId', userId).eq('kind', kind).eq('key', key))
+    .unique();
+
+async function forgetCharacter(ctx: MutationCtx, userId: Doc<'users'>['_id'], character: string) {
+  for (const kind of [...FREQUENT_KINDS, 'guidePlan'] as const) {
+    const rows = await ctx.db
+      .query('saves')
+      .withIndex('by_user', (q) =>
+        q.eq('userId', userId).eq('kind', kind).gte('key', character).lt('key', `${character}}`),
+      )
+      .collect();
+    for (const row of rows)
+      if (characterKeyOf(row.key) === character) await ctx.db.delete(row._id);
+  }
 }
 
 export const mine = query({
@@ -72,12 +93,16 @@ export const replace = mutation({
     if (!userId) return 'signed-out';
     if (key.length > MAX_KEY_LENGTH || (value?.length ?? 0) > LIMITS[kind].length)
       return 'refused';
-    const saved = await ctx.db
-      .query('saves')
-      .withIndex('by_user', (q) => q.eq('userId', userId).eq('kind', kind).eq('key', key))
-      .unique();
+    const saved = await saveAt(ctx, userId, kind, key);
     if ((saved?.value ?? null) !== expected) return 'stale';
-    if (saved && value === null) await ctx.db.delete(saved._id);
+    if (
+      kind !== 'character' &&
+      value !== null &&
+      !(await saveAt(ctx, userId, 'character', characterKeyOf(key)))
+    )
+      return 'stale';
+    if (kind === 'character' && value === null) await forgetCharacter(ctx, userId, key);
+    else if (saved && value === null) await ctx.db.delete(saved._id);
     else if (saved && value !== null) await ctx.db.patch(saved._id, { value });
     else if (value !== null) {
       const rows = await ctx.db

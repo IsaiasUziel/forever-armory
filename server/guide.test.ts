@@ -70,8 +70,8 @@ test('the plan language changes the prompt, the sources, and the cache key', () 
   assert.match(guidePromptFor('es'), /Latin American Spanish/);
   assert.match(guidePromptFor('en'), /clear English/);
   assert.notEqual(
-    guideCacheKey(request, character, 'm'),
-    guideCacheKey({ ...request, language: 'es' }, character, 'm'),
+    guideCacheKey(request, character, 'm', 'visitor'),
+    guideCacheKey({ ...request, language: 'es' }, character, 'm', 'visitor'),
   );
   const raw = {
     summary: 's', missingInformation: [],
