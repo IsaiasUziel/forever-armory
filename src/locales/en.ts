@@ -478,6 +478,7 @@ export const en = {
     inLog: 'In your quest log',
     ways: {
       quest: (name: string) => `Quest: ${name}`,
+      questIn: (dungeon: string) => `Takes place in ${dungeon}`,
       questGroup: {
         dungeon: 'Takes place in a dungeon',
         elite: 'Needs a group',

@@ -66,8 +66,10 @@ function stopOf(way: Way | undefined, catalog: GearCatalog): Omit<GoalStop, 'goa
   if (!way) return { kind: 'unknown', place: null };
   const { source } = way;
   switch (source.kind) {
-    case 'quest':
-      return { kind: 'quest', place: way.area ?? catalog.quests[source.quest].zone ?? null };
+    case 'quest': {
+      const { dungeon, zone } = catalog.quests[source.quest];
+      return { kind: 'quest', place: dungeon ?? way.area ?? zone ?? null };
+    }
     case 'dungeon':
       return { kind: 'dungeon', place: catalog.dungeons[source.dungeon].name };
     case 'raid':

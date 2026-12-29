@@ -490,6 +490,7 @@ export const es: Messages = {
     inLog: 'En tu registro',
     ways: {
       quest: (name) => `Misión: ${name}`,
+      questIn: (dungeon) => `Se hace en ${dungeon}`,
       questGroup: {
         dungeon: 'Se hace en una mazmorra',
         elite: 'Pide un grupo',
