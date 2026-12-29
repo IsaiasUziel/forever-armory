@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { computedSteps } from '../shared/computed-steps';
 import { playstylesFor } from '../shared/playstyles';
 import { spellCatalogFor } from '../shared/spell-catalog';
 import { normalizeSpellSelections, suggestSpellSelections } from '../shared/spell-selections';
@@ -193,6 +194,39 @@ test('a paladin whose talents deal Holy damage trains as a Shockadin for every g
     assert.ok(!coreTrainingTargets(plan).has('paladin-flash-of-light'));
   }
   assert.equal(trainingPrioritiesFor(shockadin, 'dungeons', spells, 'holy').build, 'Holy');
+});
+
+test('damage paladins with Seal of Command use it instead of Seal of Righteousness', () => {
+  const plan = (branch: string, ...names: string[]) => {
+    const talents = names.map((name) => ({ id: null, name, rank: 1, maxRank: 1 }));
+    const character = {
+      ...holyCharacter,
+      specialization: {
+        ...holyCharacter.specialization!, branches: [{ name: branch, spentPoints: 31, talents }],
+      },
+    };
+    const read = trainingPrioritiesFor(character, 'leveling', spells);
+    return {
+      build: read.build, talentSpells: read.talentSpells,
+      righteousness: coreTrainingTargets(read).has('paladin-seal-of-righteousness'),
+      step: computedSteps(character, 'leveling', 'es').find(({ id }) => id === 'training')!.action,
+    };
+  };
+  const check = (read: ReturnType<typeof plan>, build: string, command: boolean) => {
+    const advice = 'Usa Seal of Command en lugar de Seal of Righteousness.';
+    assert.equal(read.build, build);
+    assert.deepEqual(
+      read.talentSpells,
+      command ? [{ name: 'Seal of Command', replaces: 'Seal of Righteousness' }] : [],
+    );
+    assert.equal(read.righteousness, !command);
+    assert.equal(read.step.nextStep.includes(advice), command);
+    assert.equal(read.step.groups![0].entries[0].name === 'Seal of Command', command);
+  };
+  check(plan('Holy', 'Improved Seals', 'Seal of Command'), 'Shockadin', true);
+  check(plan('Holy', 'Improved Seals'), 'Shockadin', false);
+  check(plan('Retribution', 'Seal of Command'), 'Retribution', true);
+  check(plan('Retribution', 'Seal of Command', 'Unsealed Wrath'), 'Retribution', false);
 });
 
 test('smite priests and fire warlocks train their own damage spells', () => {

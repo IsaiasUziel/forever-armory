@@ -297,6 +297,7 @@ export interface SpellTrainingPlan {
   build: string | null;
   goal: Goal;
   note: string;
+  talentSpells: { name: string; replaces: string }[];
   spells: SpellTrainingPriority[];
 }
 

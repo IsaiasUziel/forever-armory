@@ -40,6 +40,7 @@ export function trainingPrioritiesFor(
     build: branch ?? character.specialization?.name ?? null,
     goal,
     note: 'No training priorities apply: the character has no single leading talent branch with a reference policy.',
+    talentSpells: [],
     spells: [],
   };
 
@@ -47,9 +48,14 @@ export function trainingPrioritiesFor(
   const learned = new Set(
     character.specialization?.branches.flatMap(({ talents }) => talents.map(({ name }) => name)),
   );
+  const fromTalents = Object.entries(build.talentSpells ?? {}).filter(
+    ([talent, { unless }]) => learned.has(talent) && !learned.has(unless),
+  );
+  const replaced = new Map(fromTalents.map(([, { replaces, reason }]) => [replaces, reason]));
   const core: Tools = Object.fromEntries(
     Object.entries({ ...policy.core, ...build.core, ...build.goals[goal === 'raids' ? 'dungeons' : goal] })
-      .filter(([key]) => !build.needsTalent?.[key] || learned.has(build.needsTalent[key])),
+      .filter(([key]) =>
+        !replaced.has(key) && (!build.needsTalent?.[key] || learned.has(build.needsTalent[key]))),
   );
   const byKey = new Map(spells.map((spell) => [spell.key, spell]));
   const priorities: SpellTrainingPriority[] = spells.map((spell) => {
@@ -65,7 +71,7 @@ export function trainingPrioritiesFor(
       priority,
       reason: superseded
         ? `${superseded} already does this at your level. You do not need more ranks of this spell.`
-        : core[key] ?? build.defer?.[key] ?? policy.situational?.[key] ?? '',
+        : core[key] ?? replaced.get(key) ?? build.defer?.[key] ?? policy.situational?.[key] ?? '',
       suggestedRank: maxRank ? (policy.firstRankOnly?.includes(key) ? spell.ranks[0].rank : maxRank.rank) : null,
     };
   });
@@ -74,6 +80,9 @@ export function trainingPrioritiesFor(
     build: branch,
     goal,
     note: `${branch} ${character.class} priorities are heuristics from Forever class guides, simulator rotations, and the Forever spell list, not a shopping list. Learned ranks, trainer prices, quest prerequisites, and exact savings are unknown. Spellbook tabs do not restrict what you should learn.`,
+    talentSpells: fromTalents.map(([name, { replaces }]) => ({
+      name, replaces: byKey.get(prefix + replaces)?.name ?? replaces,
+    })),
     spells: priorities,
   };
 }

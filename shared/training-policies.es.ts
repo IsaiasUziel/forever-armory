@@ -1079,6 +1079,8 @@ export const POLICY_ES: Record<string, string> = {
     'Un hechizo de daño en área. No es para este rol.',
   'Mana for long fights.':
     'Maná para combates largos.',
+  'Your Seal of Command talent takes its place. Its Judgement hits harder.':
+    'Tu talento Seal of Command ocupa su lugar. Su Judgement pega más fuerte.',
 };
 
 const COVERED = /^(.+) already does this at your level\./;

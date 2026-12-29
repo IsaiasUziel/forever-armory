@@ -103,6 +103,9 @@ const text = {
     rank: (name: string, rank: number) => `${name} rank ${rank}`,
     training: (ranks: string) =>
       `Look in your spellbook for these ranks, newest first: ${ranks}. If one is missing, ask your class trainer.`,
+    talentSpell: ({ name, replaces }: { name: string; replaces: string }) =>
+      `Use ${name} instead of ${replaces}. You have it from your talents. Ask your class trainer if there are more ranks.`,
+    fromTalents: 'from your talents',
     upcomingRank: (name: string, rank: number, level: number) =>
       `${name} rank ${rank} (level ${level})`,
     upcoming: (ranks: string) => `Not available yet: ${ranks}.`,
@@ -219,6 +222,9 @@ const text = {
     rank: (name: string, rank: number) => `${name} rango ${rank}`,
     training: (ranks: string) =>
       `Busca estos rangos en tu libro de hechizos, del más reciente al más antiguo: ${ranks}. Si falta alguno, consulta al instructor de tu clase.`,
+    talentSpell: ({ name, replaces }: { name: string; replaces: string }) =>
+      `Usa ${name} en lugar de ${replaces}. Lo tienes por tus talentos. Pregunta al instructor de tu clase si hay más rangos.`,
+    fromTalents: 'por tus talentos',
     upcomingRank: (name: string, rank: number, level: number) =>
       `${name} rango ${rank} (nivel ${level})`,
     upcoming: (ranks: string) => `Todavía no disponibles: ${ranks}.`,
@@ -439,6 +445,7 @@ function trainingStep(
       reason: t.trainingReason(plan.build),
       nextStep: [
         t.training(checks.map(({ name, rank }) => t.rank(name, rank)).join(', ')),
+        ...plan.talentSpells.map(t.talentSpell),
         upcoming && t.upcoming(upcoming),
       ]
         .filter(Boolean)
@@ -450,9 +457,12 @@ function trainingStep(
       groups: listed(
         {
           title: t.spellsGroup,
-          entries: checks.map(({ key, icon, name, rank }) => ({
-            name, icon, detail: t.rankOnly(rank), spell: { key, rank },
-          })),
+          entries: [
+            ...plan.talentSpells.map(({ name }) => ({ name, detail: t.fromTalents })),
+            ...checks.map(({ key, icon, name, rank }) => ({
+              name, icon, detail: t.rankOnly(rank), spell: { key, rank },
+            })),
+          ],
         },
         {
           title: t.upcomingGroup,
