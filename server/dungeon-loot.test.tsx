@@ -22,6 +22,7 @@ import { STAT_KEYS, weaponSpeed, wornStats, type StatKey } from '../shared/item-
 import data from '../shared/loot-catalog.json';
 import { lootEquipment } from '../shared/loot-equipment';
 import { nextUpgrade } from '../shared/loot-outlook';
+import type { ItemStats } from '../shared/item-stats';
 import { likelyPlaystyle, plannedPlaystyle, playstylesFor, worth } from '../shared/playstyles';
 import type { Character, EquipmentItem } from '../shared/types';
 import { withWeaponPower } from '../shared/weapon-power';
@@ -286,6 +287,16 @@ test('the talents tell the role a branch hides', () => {
   assert.equal(planned('Paladin', ['Holy', 18, { 'Improved Seals': 3, Illumination: 5 }], ['Retribution', 13, seals]), 'shockadin');
   assert.equal(planned('Paladin', ['Holy', 32, { Illumination: 5, 'Holy Power': 5, 'Holy Shock': 1 }], ['Retribution', 12, seals]), 'holy');
   assert.equal(planned('Paladin', ['Holy', 5, { 'Divine Strength': 5 }]), 'holy');
+  const both = { 'Improved Seals': 3, Illumination: 5, 'Oath of Light': 1 };
+  assert.equal(planned('Paladin', ['Holy', 18, both], ['Retribution', 13, seals]), 'hybrid');
+  const heals = { ...both, 'Improved Seals': 5, 'Holy Conduit': 1, 'Healing Light': 3, 'Infusion of Light': 2, 'Boundless Light': 2 };
+  const strikes = { ...seals, 'Seal of Command': 1, 'Sacred Arbiter': 1 };
+  assert.equal(planned('Paladin', ['Holy', 28, heals], ['Retribution', 23, { ...strikes, Vengeance: 3 }]), 'hybrid');
+  assert.equal(planned('Paladin', ['Holy', 31, { ...heals, "Light's Vigil": 1 }], ['Retribution', 20, strikes]), 'hybrid');
+  assert.equal(planned('Paladin', ['Holy', 31, { ...both, 'Holy Power': 5, 'Healing Light': 3, 'Boundless Light': 2, "Light's Vigil": 1 }], ['Retribution', 5, {}]), 'holy');
+  assert.equal(planned('Paladin', ['Holy', 23, { 'Improved Seals': 5, 'Infusion of Light': 1, 'Oath of Light': 1 }], ['Retribution', 22, seals]), 'shockadin');
+  assert.equal(planned('Paladin', ['Holy', 24, { ...both, 'Holy Shock': 1 }], ['Retribution', 27, seals]), 'hybrid');
+  assert.equal(planned('Paladin', ['Holy', 12, both], ['Retribution', 27, seals]), 'retribution');
   assert.equal(planned('Paladin', ['Holy', 21, { 'Holy Shock': 1 }], ['Retribution', 30, seals]), 'shockadin');
   assert.equal(planned('Paladin', ['Holy', 12, { 'Improved Seals': 5 }], ['Retribution', 34, seals]), 'retribution');
   assert.equal(planned('Druid', ['Feral Combat', 30, { 'Shredding Attacks': 3 }]), 'cat');
@@ -572,6 +583,18 @@ test('Enhancement and Retribution gain from intellect and spell damage', () => {
   for (const [characterClass, id] of [['Shaman', 'enhancement'], ['Paladin', 'retribution']])
     assert.ok(worth(caster, style(characterClass, id), 'CHEST') > worth({ strength: 10 }, style(characterClass, id), 'CHEST'), id);
   assert.ok(worth(caster, style('Warrior', 'damage'), 'CHEST') === 0);
+});
+
+test('a hybrid paladin values healing and weapon stats, each less than a specialist', () => {
+  const value = (id: string, stats: ItemStats) => worth(stats, style('Paladin', id), 'CHEST');
+  for (const [stats, specialist, other] of [
+    [{ healing: 20 }, 'holy', 'shockadin'], [{ strength: 20 }, 'shockadin', 'holy'],
+  ] as const) {
+    assert.equal(value(other, stats), 0);
+    assert.equal(value('hybrid', stats), value(specialist, stats) / 2);
+  }
+  const spellPower = { spellDamage: 20, healing: 20 };
+  assert.equal(value('hybrid', spellPower), value('holy', spellPower));
 });
 
 test('the playstyle starts from the leading talent branch', () => {

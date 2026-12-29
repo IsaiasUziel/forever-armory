@@ -91,6 +91,8 @@ const COLLECTED_TOPIC =
 const QUEST_LOG_TOPIC =
   /(active|current|pending) quests|quest log|misiones (activas|actuales|pendientes|en curso)|registro de misiones/i;
 
+const BUILD_NAMES_ES: Record<string, string> = { Hybrid: 'Híbrido' };
+
 const text = {
   en: {
     talentsTitle: (points: number) =>
@@ -229,7 +231,7 @@ const text = {
       `${name} rango ${rank} (nivel ${level})`,
     upcoming: (ranks: string) => `Todavía no disponibles: ${ranks}.`,
     trainingReason: (build: string) =>
-      `Son los rangos principales de ${build} para tu nivel, según la referencia de hechizos de Forever.`,
+      `Son los rangos principales de ${BUILD_NAMES_ES[build] ?? build} para tu nivel, según la referencia de hechizos de Forever.`,
     questsTitle: (count: number, zone: string) =>
       count === 1 ? `Completa tu misión de ${zone}` : `Avanza tus ${count} misiones de ${zone}`,
     dungeonTitle: (count: number, dungeon: string) =>

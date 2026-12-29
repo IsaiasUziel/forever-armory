@@ -273,6 +273,28 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
         defer: { ...paladinTank, 'concentration-aura': 'Protects long casts. It helps little in melee.' },
         talentSpells: sealOfCommand,
       },
+      Hybrid: {
+        core: {
+          'holy-light': 'Your large heal. Keep its newest rank, and use lower ones to save mana.',
+          'flash-of-light': 'A fast heal for small or urgent damage. Use it together with Holy Light.',
+          'blessing-of-wisdom': 'Gives you mana while you heal, so you rest less.',
+          'lay-on-hands': 'Emergency heal.',
+          'divine-protection': 'Protects you for a few seconds so you can heal. You cannot attack meanwhile.',
+          purify: 'Removes poisons and diseases from yourself or allies.',
+          cleanse: 'Removes poison, disease and magic effects.',
+          'seal-of-righteousness': 'Adds Holy damage to your weapon swings.',
+          judgement: 'Releases your seal as extra damage.',
+          'holy-strike': 'Your direct instant melee attack.',
+          'hammer-of-wrath': 'Finishes low-health enemies.',
+        },
+        goals: {
+          leveling: { 'retribution-aura': 'Damages enemies that hit you.' },
+          dungeons: { 'blessing-of-kings': "Raises your group's attributes by 10%.", redemption: `${RESURRECT} Check its class quest.` },
+          pvp: { 'hammer-of-justice': 'Stuns an opponent so you can heal or help an ally.', 'blessing-of-freedom': 'Escapes roots and slows.', 'blessing-of-protection': 'Protects an ally from physical attacks, but they cannot attack either.', 'divine-shield': 'You are immune to all damage for a few seconds.' },
+        },
+        defer: paladinTank,
+        talentSpells: sealOfCommand,
+      },
       Shockadin: {
         core: {
           'seal-of-righteousness': 'Adds Holy damage to your weapon swings.',
