@@ -521,6 +521,8 @@ export function DungeonLoot({
           collected={collected}
           character={character}
           onOpen={setOpened}
+          goals={goals}
+          onGoals={onGoals}
         >
           <h4 className="group-title">{t.dungeons.suited}</h4>
           {suited.length ? (

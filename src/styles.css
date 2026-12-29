@@ -3808,6 +3808,10 @@ footer {
   width: 32px;
   height: 32px;
 }
+.sheet-drop .goal-toggle {
+  flex: none;
+  margin: 0 -4px 0 -9px;
+}
 .sheet-drop small {
   display: block;
 }

@@ -20,12 +20,14 @@ import type { Playstyle } from '../../shared/playstyles';
 import { usefulRewards, type UsefulReward } from '../../shared/quest-rewards';
 import type { Character, EquipmentItem } from '../../shared/types';
 import { useI18n } from '../i18n';
+import { GoalToggle, type GoalMarks } from './GoalToggle';
 import { useItemTooltip } from './ItemTooltip';
 
 interface ItemContext {
   character: Character;
   sets: Record<string, LootSet>;
   onOpen: (item: EquipmentItem) => void;
+  marks?: GoalMarks;
 }
 
 interface QuestWithRewards extends QuestLead {
@@ -40,6 +42,7 @@ function Piece({
   character,
   sets,
   onOpen,
+  marks,
   isReward = false,
   options,
 }: ItemContext & { drop: RatedDrop; isReward?: boolean; options?: number }) {
@@ -48,6 +51,7 @@ function Piece({
   const { anchor, triggerProps, tooltip } = useItemTooltip(item, 'right', onOpen);
   return (
     <li className={`sheet-drop quality-${item.quality.toLowerCase()}`}>
+      {marks && <GoalToggle rating={drop} character={character} {...marks} />}
       <span className="item-icon" ref={anchor}>
         <img
           src={item.icon}
@@ -157,8 +161,10 @@ export function DungeonSheet({
   collected,
   character,
   onOpen,
+  goals,
+  onGoals,
   children,
-}: Pick<ItemContext, 'character' | 'onOpen'> & {
+}: Pick<ItemContext, 'character' | 'onOpen'> & GoalMarks & {
   review: DungeonReview;
   catalog: DungeonCatalog;
   loot: LootCatalog;
@@ -185,7 +191,7 @@ export function DungeonSheet({
     };
   }, [dungeon, catalog, character, loot, style, collected]);
   const drops = { character, onOpen, sets: loot.sets };
-  const rewards = { character, onOpen, sets: catalog.sets };
+  const rewards = { character, onOpen, sets: catalog.sets, marks: { goals, onGoals } };
   const { place, bosses } = catalog.dungeons[dungeon.id];
   const { active, ready, later, experience } = quests;
   const unknownRewards = [...active, ...ready, ...later].filter(

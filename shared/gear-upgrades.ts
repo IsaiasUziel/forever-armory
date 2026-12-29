@@ -182,6 +182,7 @@ export function waysTo(
   item: GearItem,
   catalog: Pick<GearCatalog, 'quests' | 'dungeons'>,
   player: Player,
+  levelsAhead = LEVELS_AHEAD,
 ): Way[] {
   if (!isOpenTo(item.faction, player) || !hasSkill(item, player)) return [];
   return item.sources
@@ -189,7 +190,7 @@ export function waysTo(
       const way = wayOf(source, item, catalog, player);
       if (!way) return [];
       const fromLevel = Math.max(way.fromLevel ?? 0, item.requiredLevel);
-      if (fromLevel > player.level + LEVELS_AHEAD) return [];
+      if (fromLevel > player.level + levelsAhead) return [];
       if (fromLevel <= player.level) return [{ ...way, fromLevel: null }];
       return way.group === 'luck' ? [] : [{ ...way, group: 'later', fromLevel }];
     })
@@ -241,7 +242,8 @@ export function upgradeOf(
 ): Upgrade | null {
   const item = catalog.items[id];
   if (!item) return null;
-  return rateGear(id, item, waysTo(item, catalog, character), catalog, character, style, slot);
+  const ways = waysTo(item, catalog, character, Infinity);
+  return rateGear(id, item, ways, catalog, character, style, slot);
 }
 
 const biggestGainFirst = (a: Upgrade, b: Upgrade) =>
