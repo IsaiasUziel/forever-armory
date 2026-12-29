@@ -286,6 +286,7 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
           judgement: 'Releases your seal as extra damage.',
           'holy-strike': 'Your direct instant melee attack.',
           'hammer-of-wrath': 'Finishes low-health enemies.',
+          consecration: 'Damage on packs when mana allows.',
         },
         goals: {
           leveling: { 'retribution-aura': 'Damages enemies that hit you.' },

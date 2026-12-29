@@ -201,7 +201,7 @@ test('a hybrid paladin trains heals and attacks for every goal', () => {
     const plan = trainingPrioritiesFor(holyCharacter, goal, spells, 'hybrid');
     const targets = coreTrainingTargets(plan);
     assert.equal(plan.build, 'Hybrid');
-    for (const key of ['holy-light', 'flash-of-light', 'holy-strike', 'judgement'])
+    for (const key of ['holy-light', 'flash-of-light', 'holy-strike', 'judgement', 'consecration'])
       assert.ok(targets.has(`paladin-${key}`), `${goal} ${key}`);
     assert.equal(targets.has('paladin-redemption'), goal !== 'leveling');
     assert.equal(targets.has('paladin-retribution-aura'), goal === 'leveling');
