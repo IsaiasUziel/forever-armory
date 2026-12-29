@@ -32,6 +32,8 @@ const character = {
   race: 'Troll',
   faction: 'Horde',
   media: { avatar: 'https://render.worldofwarcraft.com/a.jpg' },
+  professions: [],
+  equipment: [{ id: 0, slot: 'CHEST', enchantments: [] }],
 } as unknown as Character;
 
 const blizzard = {
@@ -111,6 +113,7 @@ test('a looked-up character is stored and counted once per visitor', async () =>
       `${base}/api/character?region=eu&name=S%C3%B6nna&surname=Vuorioinen`,
     );
     assert.equal(lookup.status, 200);
+    assert.deepEqual((await lookup.json()).weakSlots, ['HEAD', 'NECK', 'SHOULDER']);
     assert.equal(saved.size, 1);
     const first = await post(base, target);
     assert.equal(first.status, 202);

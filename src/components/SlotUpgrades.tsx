@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, LoaderCircle, RefreshCw, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Bookmark, ChevronDown, LoaderCircle, RefreshCw, X } from 'lucide-react';
 import { dropSource } from '../../shared/dungeon-loot';
+import { goalId, toggleGoal } from '../../shared/gear-goals';
 import {
   comingFrom,
   GEAR_GROUPS,
+  gearFile,
   inGroup,
   reviewSlot,
   SOURCE_FAMILIES,
@@ -17,7 +19,7 @@ import { likelyPlaystyle, playstylesFor, type Playstyle } from '../../shared/pla
 import type { Character } from '../../shared/types';
 import { gameText, useI18n } from '../i18n';
 import { dataDate } from '../lib/dates';
-import { useGearCatalog } from '../lib/use-gear-catalog';
+import { useGearCatalogs } from '../lib/use-gear-catalog';
 import { ItemIcon, mainGains, merged, useStatText } from './GearStats';
 import { ItemTooltipBody } from './ItemTooltip';
 
@@ -62,7 +64,7 @@ function useWayText({ quests, dungeons }: GearCatalog) {
         return text.pvp;
     }
   };
-  const facts = ({ source, group, inLog, after }: Way, plain: boolean): string[] => {
+  const facts = ({ source, group, inLog, area, after }: Way, plain: boolean): string[] => {
     switch (source.kind) {
       case 'quest': {
         const quest = quests[source.quest];
@@ -70,8 +72,8 @@ function useWayText({ quests, dungeons }: GearCatalog) {
         return [
           ...(!inLog
             ? [quest.giver ? sheet.starts(place) : sheet.noStart]
-            : quest.zone
-              ? [quest.zone]
+            : area
+              ? [area]
               : []),
           ...(after ? [after === quest.name ? sheet.afterPart : sheet.after(after)] : []),
           ...(quest.group ? [text.questGroup[quest.group]] : []),
@@ -105,7 +107,20 @@ function useWayText({ quests, dungeons }: GearCatalog) {
 const isPlain = ({ rating: { piece } }: Upgrade) =>
   piece.quality === 'COMMON' || piece.quality === 'UNCOMMON';
 
-function UpgradeRow({ upgrade, catalog, character, style }: ListProps & { upgrade: Upgrade }) {
+export function UpgradeRow({
+  upgrade,
+  catalog,
+  character,
+  style,
+  control,
+  footer,
+  place,
+}: ListProps & {
+  upgrade: Upgrade;
+  control: ReactNode;
+  footer?: ReactNode;
+  place?: string | null;
+}) {
   const { t } = useI18n();
   const statText = useStatText();
   const { title, facts } = useWayText(catalog);
@@ -116,9 +131,15 @@ function UpgradeRow({ upgrade, catalog, character, style }: ListProps & { upgrad
     () => lootEquipment(rating, catalog.sets, character),
     [rating, catalog, character],
   );
+  const way = first ? title(first) : t.goals.noWay;
+  const source =
+    place === undefined
+      ? way
+      : [t.slots[rating.slot], ...(way === place ? [] : [way])].join(' · ');
   const gains = verdict === 'check' ? [] : mainGains(rating, style);
   return (
-    <li className={`upgrade-row quality-${piece.quality.toLowerCase()}`}>
+    <li className={`loot-row quality-${piece.quality.toLowerCase()}`}>
+      {control}
       <details className="loot-piece">
         <summary>
           <span className="loot-peek">
@@ -128,9 +149,9 @@ function UpgradeRow({ upgrade, catalog, character, style }: ListProps & { upgrad
                 {piece.name}
               </span>
               <small>
-                {title(first)}
-                {first.inLog && <span className="loot-level">{t.upgrades.inLog}</span>}
-                {first.fromLevel !== null && (
+                {source}
+                {first?.inLog && <span className="loot-level">{t.upgrades.inLog}</span>}
+                {first && first.fromLevel !== null && (
                   <span className="loot-level">{t.dungeons.fromLevel(first.fromLevel)}</span>
                 )}
               </small>
@@ -145,7 +166,7 @@ function UpgradeRow({ upgrade, catalog, character, style }: ListProps & { upgrad
         </summary>
         <div className="loot-body">
           <div className="upgrade-ways">
-            <h4>{t.upgrades.gets}</h4>
+            {ways.length > 0 && <h4>{t.upgrades.gets}</h4>}
             <ul>
               {ways.map((way, index) => (
                 <li key={index}>
@@ -173,6 +194,7 @@ function UpgradeRow({ upgrade, catalog, character, style }: ListProps & { upgrad
             {capped.length > 0 && (
               <p>{t.dungeons.capped(capped.map((key) => t.dungeons.stats[key]))}</p>
             )}
+            {footer}
           </div>
           <div className="upgrade-card" lang="en">
             <ItemTooltipBody item={item} />
@@ -183,17 +205,54 @@ function UpgradeRow({ upgrade, catalog, character, style }: ListProps & { upgrad
   );
 }
 
-function Rows({ upgrades, ...props }: ListProps & { upgrades: Upgrade[] }) {
+interface Goals {
+  goals: string[];
+  onGoals: (goals: string[]) => void;
+}
+
+function GoalToggle({
+  upgrade: { rating },
+  character,
+  goals,
+  onGoals,
+}: Goals & { upgrade: Upgrade; character: Character }) {
+  const { t } = useI18n();
+  const id = goalId(rating.slot, rating.item);
+  const isGoal = goals.includes(id);
+  return (
+    <button
+      className="icon-button goal-toggle"
+      aria-pressed={isGoal}
+      aria-label={`${t.goals.add}: ${rating.piece.name}`}
+      title={isGoal ? t.goals.remove : t.goals.add}
+      onClick={() => onGoals(toggleGoal(goals, id, character))}
+    >
+      <Bookmark size={18} fill={isGoal ? 'currentColor' : 'none'} />
+    </button>
+  );
+}
+
+function Rows({ upgrades, goals, onGoals, ...props }: ListProps & Goals & { upgrades: Upgrade[] }) {
+  const { character } = props;
   return (
     <ul className="loot-list">
       {upgrades.map((upgrade) => (
-        <UpgradeRow key={upgrade.rating.item} upgrade={upgrade} {...props} />
+        <UpgradeRow
+          key={upgrade.rating.item}
+          upgrade={upgrade}
+          control={<GoalToggle {...{ upgrade, character, goals, onGoals }} />}
+          {...props}
+        />
       ))}
     </ul>
   );
 }
 
-function Group({ title, upgrades, ...props }: ListProps & { title: string; upgrades: Upgrade[] }) {
+function Group({
+  title,
+  upgrades,
+  ...props
+}: ListProps & Goals & { title: string; upgrades: Upgrade[] }) {
   const { t } = useI18n();
   const first = upgrades.slice(0, upgrades.length === FIRST_ROWS + 1 ? undefined : FIRST_ROWS);
   const rest = upgrades.slice(first.length, MOST_ROWS);
@@ -217,7 +276,7 @@ export function SlotUpgradeList({
   slot,
   collected,
   ...props
-}: ListProps & { slot: string; collected: ReadonlySet<number> }) {
+}: ListProps & Goals & { slot: string; collected: ReadonlySet<number> }) {
   const { t, lang } = useI18n();
   const { catalog, character, style } = props;
   const [family, setFamily] = useState<SourceFamily | null>(null);
@@ -231,6 +290,11 @@ export function SlotUpgradeList({
   return (
     <>
       <p className="muted">{t.upgrades.basis(style.name[lang])}</p>
+      {upgrades.length > 0 && (
+        <p className="muted">
+          <Bookmark size={14} aria-hidden="true" /> {t.goals.markHint}
+        </p>
+      )}
       {families.length > 1 && (
         <div className="upgrade-filter" role="group" aria-label={t.upgrades.filter}>
           {[null, ...families].map((entry) => (
@@ -282,8 +346,10 @@ export function SlotUpgrades({
   character,
   playstyle,
   collected,
+  goals,
+  onGoals,
   onClose,
-}: {
+}: Goals & {
   slot: string | null;
   character: Character;
   playstyle: string | null;
@@ -292,7 +358,9 @@ export function SlotUpgrades({
 }) {
   const { t } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
-  const { catalog, failed, retry } = useGearCatalog(slot);
+  const file = slot ? gearFile(slot) : undefined;
+  const { catalogs, failed, retry } = useGearCatalogs(file ? [file] : []);
+  const catalog = file && catalogs?.get(file);
   const worn = character.equipment.find((item) => item.slot === slot);
   const style =
     playstylesFor(character.class).find(({ id }) => id === playstyle) ??
@@ -353,6 +421,8 @@ export function SlotUpgrades({
               character={character}
               style={style}
               collected={collected}
+              goals={goals}
+              onGoals={onGoals}
             />
           ) : (
             <p className="muted" role="status">

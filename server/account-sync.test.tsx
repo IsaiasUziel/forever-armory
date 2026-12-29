@@ -6,6 +6,7 @@ import { AccountSync, type SaveChange, type SyncState } from '../src/lib/account
 import { characterSaveId, isReadable, readSaves, saveId, type Save } from '../src/lib/saves';
 import {
   readCollected,
+  readGoals,
   readOwnCharacters,
   readPlan,
   readPlaystyle,
@@ -13,6 +14,7 @@ import {
   readFollowedPlan,
   readTalentPlansOf,
   writeCollected,
+  writeGoals,
   writeOwnCharacters,
   writeFollowedPlan,
   writePlan,
@@ -137,6 +139,7 @@ class Device {
   followed = () => this.use(() => readFollowedPlan(MINE));
   characters = () => this.use(() => readOwnCharacters().map(({ slug }) => slug));
   collected = () => this.use(() => readCollected(MINE));
+  goals = () => this.use(() => readGoals(MINE));
   spells = () =>
     this.use(() => readSelection(SHAMAN).map(({ key, rank, source }) => `${key} ${rank} ${source}`).sort());
   playstyle = () => this.use(() => readPlaystyle(MINE));
@@ -395,6 +398,22 @@ test('loot collected on two devices adds up, and a removal reaches both', async 
   await settle(phone, mac);
   assert.deepEqual(mac.collected(), []);
   assert.deepEqual(account.ids(), []);
+});
+
+test('gear goals from two devices add up, and a removal reaches both', async () => {
+  const account = new Account();
+  const [phone, mac] = [new Device(account).favorite(), new Device(account)];
+  phone.change(() => writeGoals(SHAMAN, ['HEAD:10']));
+  await settle(phone, mac);
+  assert.deepEqual(mac.goals(), ['HEAD:10']);
+  phone.change(() => writeGoals(SHAMAN, ['HEAD:10', 'LEGS:20']));
+  mac.change(() => writeGoals(SHAMAN, ['FINGER_2:30']));
+  await settle(phone, mac);
+  assert.deepEqual(phone.goals(), mac.goals());
+  assert.deepEqual([...mac.goals()].sort(), ['FINGER_2:30', 'LEGS:20']);
+  mac.change(() => writeGoals(SHAMAN, []));
+  await settle(phone, mac);
+  assert.deepEqual([phone.goals(), account.ids()], [[], []]);
 });
 
 test('unmarking the last drop keeps what another device just collected', async () => {

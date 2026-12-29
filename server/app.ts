@@ -18,6 +18,7 @@ import {
   type LimitRule,
   type LimitStatus,
 } from './rate-limit';
+import { weakSlots } from '../shared/gear-catalog';
 import { convexPersistence, type Persistence } from './persistence';
 import { runtimeStore } from './shared-store';
 import {
@@ -159,7 +160,7 @@ export function createApp(
           'Cache-Control',
           'public, max-age=0, s-maxage=60, stale-while-revalidate=60',
         );
-      res.json(character);
+      res.json({ ...character, weakSlots: weakSlots(character) });
     },
   );
   const searchBody = express.json({ limit: '1kb' });

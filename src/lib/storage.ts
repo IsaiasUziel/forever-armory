@@ -1,4 +1,5 @@
 import { REGIONS } from '../../shared/character-path';
+import { isGoal, MAX_GOALS } from '../../shared/gear-goals';
 import type {
   Character,
   Goal,
@@ -315,6 +316,29 @@ export const writeCollected = (
   character: Pick<Character, 'region' | 'slug'>,
   items: Iterable<number>,
 ) => writeCollectedAt(characterKey(character), items);
+
+const GOALS_KEY = 'forever-armory.gear-goals.v1';
+
+export function readAllGoals(): Record<string, string[]> {
+  const parsed = read(GOALS_KEY);
+  if (!parsed || typeof parsed !== 'object') return {};
+  return Object.fromEntries(
+    Object.entries(parsed).flatMap(([key, goals]) =>
+      Array.isArray(goals) ? [[key, goals.filter(isGoal).slice(0, MAX_GOALS)]] : [],
+    ),
+  );
+}
+
+export const readGoals = (character: Pick<Character, 'region' | 'slug'>): string[] =>
+  readAllGoals()[characterKey(character)] ?? [];
+
+export function writeGoalsAt(key: string, goals: string[]) {
+  const { [key]: _previous, ...others } = readAllGoals();
+  write(GOALS_KEY, goals.length ? { ...others, [key]: goals } : others);
+}
+
+export const writeGoals = (character: Pick<Character, 'region' | 'slug'>, goals: string[]) =>
+  writeGoalsAt(characterKey(character), goals);
 
 const FOLLOWED_PLANS_KEY = 'forever-armory.followed-plans.v1';
 

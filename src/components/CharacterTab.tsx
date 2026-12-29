@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import {
   ArrowRight,
   ChevronDown,
+  ChevronsUp,
   Compass,
   Crosshair,
   Dumbbell,
@@ -35,6 +36,7 @@ import type { NextTalents } from '../../shared/talent-plan';
 import { leadBranch } from '../lib/talents';
 import { useLongPress } from '../lib/use-long-press';
 import { CharacterViewer } from './CharacterViewer';
+import { GearGoals, type GoalsProps } from './GearGoals';
 import { ItemDialog } from './ItemDialog';
 import { canHover, useItemTooltip, type TooltipSide } from './ItemTooltip';
 import { Link } from './Link';
@@ -55,6 +57,12 @@ function weaponSlots(character: Character): string[] {
       .filter((slot) => !known.has(slot)),
   ];
 }
+
+const WeakMark = () => (
+  <span className="weak-mark" aria-hidden="true">
+    <ChevronsUp size={14} strokeWidth={3} />
+  </span>
+);
 
 export function GearSlot({
   slot,
@@ -81,6 +89,7 @@ export function GearSlot({
   const enchantment = item?.enchantments?.[0];
   const { anchor, triggerProps, tooltip } = useItemTooltip(item, side, select);
   const searchable = gearFile(slot) !== undefined && !usedByTwoHander;
+  const isWeak = searchable && character.weakSlots?.includes(slot);
   const { held, pressProps } = useLongPress(() => searchable && upgrade(slot));
   return (
     <>
@@ -99,7 +108,9 @@ export function GearSlot({
           upgrade(slot);
         }}
         disabled={!item && !searchable}
-        aria-label={`${label}: ${item?.name ?? emptyText}${enchantment ? `. ${enchantment}` : ''}`}
+        aria-label={[`${label}: ${item?.name ?? emptyText}`, enchantment, isWeak && t.character.weakSlot]
+          .filter(Boolean)
+          .join('. ')}
       >
         <span className="item-icon" ref={anchor}>
           {!item && emptySlotArt(slot) ? (
@@ -121,6 +132,7 @@ export function GearSlot({
             <Shield size={18} />
           )}
         </span>
+        {isWeak && <WeakMark />}
         <span className="item-copy">
           <small>{label}</small>
           <span className="item-name">{item?.name ?? emptyText}</span>
@@ -291,6 +303,9 @@ export function CharacterTab({
   changes,
   onDismissChanges,
   collected,
+  goals,
+  onCollected,
+  onGoals,
 }: {
   character: Character;
   playstyle: string | null;
@@ -298,8 +313,7 @@ export function CharacterTab({
   talents: NextTalents | null;
   changes: VisitChanges | null;
   onDismissChanges: () => void;
-  collected: ReadonlySet<number>;
-}) {
+} & GoalsProps) {
   const { t } = useI18n();
   const [selected, setSelected] = useState<EquipmentItem | null>(null);
   const [searched, setSearched] = useState<string | null>(null);
@@ -342,8 +356,21 @@ export function CharacterTab({
         <p className="hint inspect-hint">
           <span className="hint-hover">{t.character.inspectHover}</span>
           <span className="hint-touch">{t.character.inspect}</span>
+          {character.weakSlots?.length ? (
+            <span className="weak-legend">
+              <WeakMark /> {t.character.weakSlot}
+            </span>
+          ) : null}
         </p>
       </section>
+      <GearGoals
+        character={character}
+        playstyle={playstyle}
+        goals={goals}
+        collected={collected}
+        onGoals={onGoals}
+        onCollected={onCollected}
+      />
       <div className="character-details">
         <Stats character={character} />
         <SpecCard character={character} playstyle={playstyle} talents={talents} />
@@ -369,6 +396,8 @@ export function CharacterTab({
         character={character}
         playstyle={playstyle}
         collected={collected}
+        goals={goals}
+        onGoals={onGoals}
         onClose={() => setSearched(null)}
       />
     </>

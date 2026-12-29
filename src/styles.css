@@ -1078,6 +1078,33 @@ footer {
   width: auto;
   max-width: 260px;
 }
+.gear-slot {
+  position: relative;
+}
+.weak-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #17130b;
+}
+.gear-slot .weak-mark {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+}
+.gear-right .gear-slot .weak-mark {
+  right: -5px;
+  left: auto;
+}
+.weak-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 14px;
+}
 .inspect-hint {
   margin-top: 10px;
   text-align: center;
@@ -3489,6 +3516,10 @@ footer {
     flex-direction: row;
     text-align: left;
   }
+  .gear-right .gear-slot .weak-mark {
+    right: auto;
+    left: -5px;
+  }
   .gear-slot {
     gap: 9px;
   }
@@ -4034,11 +4065,21 @@ footer {
   font-size: 16px;
   font-weight: 600;
 }
-.upgrade-row {
-  border-bottom: 1px solid var(--line);
+.goal-toggle {
+  margin-top: 10px;
+  color: var(--muted);
 }
-.disclosure .upgrade-row + .upgrade-row {
-  margin-top: 0;
+.goal-toggle[aria-pressed='true'] {
+  color: var(--gold);
+}
+.gear-goals {
+  margin-top: 20px;
+}
+.gear-goals h2 {
+  font-size: 25px;
+}
+.upgrade-ways .button {
+  justify-self: start;
 }
 .upgrade-ways {
   display: grid;
@@ -4071,7 +4112,7 @@ footer {
   color: var(--muted);
   font-size: 13px;
 }
-.item-dialog .upgrade-card .item-tip-body {
+.loot-row .upgrade-card .item-tip-body {
   margin: 0;
   padding: 10px 12px;
   border: 1px solid #5d6a86;
@@ -4100,9 +4141,6 @@ footer {
   .loot-body {
     margin-left: -44px;
     padding-right: 0;
-  }
-  .upgrade-row .loot-body {
-    margin-left: 0;
   }
   .upgrade-dialog {
     padding: 20px 16px;

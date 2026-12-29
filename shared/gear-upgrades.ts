@@ -60,6 +60,7 @@ export interface Way {
   group: GearGroup;
   fromLevel: number | null;
   inLog?: boolean;
+  area?: string;
   after?: string;
 }
 
@@ -122,7 +123,8 @@ function questWay(
   if (quest.classes && !quest.classes.includes(player.class)) return null;
   const done = new Set(player.completedQuests?.map(({ id }) => id));
   if (done.has(source.quest)) return null;
-  const inLog = player.questsInProgress.some(({ id }) => id === source.quest);
+  const active = player.questsInProgress.find(({ id }) => id === source.quest);
+  const inLog = active !== undefined;
   const after = inLog || quest.after?.ids.some((id) => done.has(id)) ? undefined : quest.after?.name;
   const hard = quest.group || after || quest.level > player.level + LEVELS_ABOVE_QUEST;
   return {
@@ -130,6 +132,7 @@ function questWay(
     group: hard ? 'effort' : 'easy',
     fromLevel: inLog ? null : Math.max(quest.minLevel, quest.level - HARDEST_QUEST_ABOVE),
     ...(inLog ? { inLog } : {}),
+    ...(active?.area ? { area: active.area } : {}),
     ...(after ? { after } : {}),
   };
 }
@@ -216,6 +219,31 @@ function bestVariant(
   };
 }
 
+function rateGear(
+  id: number,
+  item: GearItem,
+  ways: Way[],
+  { suffixes }: GearCatalog,
+  character: Character,
+  style: Playstyle,
+  slot: string,
+): Upgrade {
+  const { piece, suffix } = bestVariant(item, suffixes, style, slot);
+  return { rating: rate({ item: id, bosses: [] }, piece, character, style, slot), ways, suffix };
+}
+
+export function upgradeOf(
+  catalog: GearCatalog,
+  character: Character,
+  style: Playstyle,
+  slot: string,
+  id: number,
+): Upgrade | null {
+  const item = catalog.items[id];
+  if (!item) return null;
+  return rateGear(id, item, waysTo(item, catalog, character), catalog, character, style, slot);
+}
+
 const biggestGainFirst = (a: Upgrade, b: Upgrade) =>
   b.rating.gain - a.rating.gain || a.rating.piece.name.localeCompare(b.rating.piece.name);
 const strongestFirst = (a: Upgrade, b: Upgrade) =>
@@ -237,10 +265,10 @@ export function reviewSlot(
     if (!ways.length) continue;
     const level = Math.max(character.level, ways[0].fromLevel ?? 0);
     if (!canUse(item, { class: character.class, level })) continue;
-    const { piece, suffix } = bestVariant(item, catalog.suffixes, style, slot);
-    const rating = rate({ item: Number(id), bosses: [] }, piece, character, style, slot);
-    if (isSuited(rating) && rating.gain >= LEAST_GAIN) upgrades.push({ rating, ways, suffix });
-    else if (rating.verdict === 'check' && piece.effects) unrated.push({ rating, ways, suffix });
+    const upgrade = rateGear(Number(id), item, ways, catalog, character, style, slot);
+    const { rating } = upgrade;
+    if (isSuited(rating) && rating.gain >= LEAST_GAIN) upgrades.push(upgrade);
+    else if (rating.verdict === 'check' && rating.piece.effects) unrated.push(upgrade);
   }
   return { upgrades: upgrades.sort(biggestGainFirst), unrated: unrated.sort(strongestFirst) };
 }
