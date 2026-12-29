@@ -7,6 +7,7 @@ export interface BuildPolicy {
   goals: Record<Exclude<Goal, 'raids'>, Tools>;
   defer?: Tools;
   needsTalent?: Record<string, string>;
+  talentSpells?: Record<string, { replaces: string; reason: string; unless: string }>;
 }
 
 export interface ClassPolicy {
@@ -28,6 +29,13 @@ const warriorShield: Tools = {
   'challenging-shout': 'Makes all nearby enemies attack you for a few seconds.',
   'mocking-blow': 'Makes an enemy attack you. Leave it for later if you deal damage.',
   'sunder-armor': 'Useful for threat and groups. Buy your damage attacks first.',
+};
+const sealOfCommand: BuildPolicy['talentSpells'] = {
+  'Seal of Command': {
+    replaces: 'seal-of-righteousness',
+    reason: 'Your Seal of Command talent takes its place. Its Judgement hits harder.',
+    unless: 'Unsealed Wrath',
+  },
 };
 const paladinTank: Tools = {
   'righteous-fury': 'Raises your threat. Only tanks need it.',
@@ -263,6 +271,7 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
           pvp: { 'hammer-of-justice': 'Stuns the target while you do your strongest damage.', 'blessing-of-freedom': 'Escapes roots and slows.', 'divine-shield': 'You are immune to all damage for a few seconds.', purify: 'Removes poisons and diseases.', cleanse: 'Removes magic effects too.' },
         },
         defer: { ...paladinTank, 'concentration-aura': 'Protects long casts. It helps little in melee.' },
+        talentSpells: sealOfCommand,
       },
       Shockadin: {
         core: {
@@ -280,6 +289,7 @@ export const TRAINING_POLICIES: Record<string, ClassPolicy> = {
           pvp: { 'hammer-of-justice': 'Stuns the target while you do your strongest damage.', 'blessing-of-freedom': 'Escapes roots and slows.', 'divine-shield': 'You are immune to all damage for a few seconds.', purify: 'Removes poisons and diseases.', cleanse: 'Removes magic effects too.' },
         },
         defer: paladinTank,
+        talentSpells: sealOfCommand,
       },
     },
   },

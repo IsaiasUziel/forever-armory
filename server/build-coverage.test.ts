@@ -201,6 +201,12 @@ test('every training reason has a Spanish text', () => {
       ...Object.values(policy.builds).flatMap((build) => [build.core, build.defer, ...Object.values(build.goals)]),
     ]).flatMap((entry) => Object.values(entry ?? {})),
   );
+  for (const { builds } of Object.values(TRAINING_POLICIES))
+    for (const { talentSpells = {} } of Object.values(builds))
+      for (const { reason } of Object.values(talentSpells)) {
+        assert.ok(POLICY_ES[reason], reason);
+        used.add(reason);
+      }
   assert.deepEqual(Object.keys(POLICY_ES).filter((reason) => !used.has(reason)), []);
   assert.match(policyReasonEs('Cleanse already does this at your level. Stop.'), /^Cleanse ya hace esto/);
   assert.equal(policyReasonEs('New line'), 'New line');
