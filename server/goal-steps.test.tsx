@@ -195,6 +195,26 @@ test('the model can neither bury the goals nor repeat them', () => {
   );
 });
 
+test('a tip that names goals only in its text is dropped, unless it can answer a question', () => {
+  const tip = {
+    ...written('Collect your pieces from two dungeons', 'route'),
+    nextStep: 'Reach level 30 and get the later helm.',
+  };
+  const other = { ...written('Repair your armor'), nextStep: 'Visit a vendor.' };
+  const kept = (steps: ReturnType<typeof stepsFor>, answersQuestion: boolean, dismissed = false) =>
+    reviewGuide(
+      { summary: 'Summary', missingInformation: [], actions: [tip, other], computedSteps: {} },
+      'model', hero(), '', 'en', dismissed ? stepsFor([]) : steps, false,
+      dismissed ? steps.filter(({ id }) => id === 'gear-goals') : [], [], answersQuestion,
+    ).guide.actions.filter(({ computed }) => !computed).map(({ title }) => title);
+  for (const items of [[6], [2, 6]]) {
+    assert.deepEqual(kept(stepsFor(items), false), [other.title]);
+    assert.deepEqual(kept(stepsFor(items), false, true), [other.title]);
+    assert.deepEqual(kept(stepsFor(items), true), [tip.title, other.title]);
+  }
+  assert.deepEqual(kept(stepsFor([1]), false), [tip.title, other.title]);
+});
+
 const request = (extra: Partial<GuideRequest> = {}): GuideRequest => ({
   character: { region: 'us', name: 'Test', surname: 'Hero' }, goal: 'dungeons', spellRanks: [],
   location: '', budgetGold: null, question: '', language: 'en', ...extra,

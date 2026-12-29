@@ -75,7 +75,7 @@ export type ComputedStepId =
 
 export interface ComputedStep {
   id: ComputedStepId;
-  covers: (action: Pick<GuideAction, 'title' | 'category'>) => boolean;
+  covers: (tip: Pick<GuideAction, 'title' | 'category'> & { nextStep?: string }) => boolean;
   settles: RegExp | null;
   leads?: true;
   keepsPriority?: true;
@@ -792,10 +792,13 @@ const listGoals = (listing: { goal: GearGoal; details: string[] }[], language: L
   );
 
 function aboutGoals(goals: GearGoal[]): ComputedStep['covers'] {
-  const names = goals.map(({ upgrade }) => upgrade.rating.piece.name.toLowerCase());
-  return ({ title, category }) =>
-    (category === 'gear' || category === 'route') &&
-    names.some((name) => title.toLowerCase().includes(name));
+  const names = goals.map(({ upgrade: { rating, suffix } }) =>
+    rating.piece.name.replace(suffix ? ` ${suffix}` : '', '').toLowerCase(),
+  );
+  return ({ title, category, nextStep = '' }) => {
+    const said = `${title} ${nextStep}`.toLowerCase();
+    return (category === 'gear' || category === 'route') && names.some((name) => said.includes(name));
+  };
 }
 
 function laterGoalStep(

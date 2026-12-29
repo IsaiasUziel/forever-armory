@@ -102,6 +102,15 @@ function stepsFor(
 
 const sameTitle = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
+const isCovered = (
+  { title, category, nextStep }: GuideAction,
+  steps: ComputedStep[],
+  answersQuestion: boolean,
+) =>
+  steps.some(({ covers }) =>
+    covers(answersQuestion ? { title, category } : { title, category, nextStep }),
+  );
+
 function withComputedSteps(
   written: GuideAction[],
   steps: ComputedStep[],
@@ -123,7 +132,7 @@ function withComputedSteps(
         : {}),
     };
   });
-  const uncovered = written.filter((action) => !steps.some(({ covers }) => covers(action)));
+  const uncovered = written.filter((action) => !isCovered(action, steps, answersQuestion));
   const zone = explained.find(({ stepId }) => stepId === 'quests');
   const own =
     zone && !answersQuestion
@@ -200,7 +209,7 @@ export function reviewGuide(
   const useful = written.filter(
     (action) =>
       !(withoutTalents && action.category === 'talents') &&
-      !dismissed.some(({ covers }) => covers(action)) &&
+      !isCovered(action, dismissed, answersQuestion) &&
       (answersQuestion || !teachesListedSpell(action, [...steps, ...dismissed])) &&
       !decidedTips.some((title) => sameTitle(title, action.title)),
   );
