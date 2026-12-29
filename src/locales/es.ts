@@ -451,8 +451,11 @@ export const es: Messages = {
     far: 'Otros niveles',
     picks: 'Las más útiles ahora',
     slots: (count: number) => (count === 1 ? 'mejora 1 espacio' : `mejora ${count} espacios`),
-    suited: (dungeon: string) => `Lo que te sirve de ${dungeon}`,
-    order: 'Primero lo que más mejora tu equipo.',
+    suited: 'Lo mejor para ti',
+    markHint: 'Marca las piezas que ya tienes.',
+    showMore: (count) => `Ver ${count} mejoras más`,
+    details: 'Detalles del objeto',
+    about: 'Sobre estos datos',
     outlook: {
       until: (level: number) => `Te sirve hasta el nivel ${level}`,
       then: 'Después:',
@@ -460,11 +463,14 @@ export const es: Messages = {
       sameLevel: 'A ese nivel ya hay algo mejor:',
       here: 'en esta mazmorra',
       none: 'No conocemos nada claramente mejor',
-      scope: 'Para estimar cuánto te dura cada pieza usamos solo el botín de las mazmorras.',
-      note: 'Cuando estimamos cuánto te dura una pieza, no contamos recompensas de misiones, objetos fabricados ni la casa de subastas.',
     },
     sheet: {
       quests: 'Tus misiones allí',
+      counts: {
+        active: (count) => `${count} en tu registro`,
+        ready: (count) => (count === 1 ? '1 disponible' : `${count} disponibles`),
+        later: (count) => `${count} para más adelante`,
+      },
       active: (count) => `En tu registro (${count})`,
       ready: (count) => `Ya puedes recogerlas (${count})`,
       later: (count) => (count === 1 ? '1 misión para más adelante' : `${count} misiones para más adelante`),
@@ -494,13 +500,12 @@ export const es: Messages = {
         city: 'La entrada está dentro de una ciudad de la facción contraria.',
         zone: 'La entrada está en una zona de la facción contraria, así que viaja con tu grupo.',
       },
-      note: 'Las misiones, las recompensas y los jefes vienen de WCLBox, una referencia comunitaria de Forever, y de los archivos del juego. Pueden cambiar en la partida. Solo mostramos las recompensas que mejoran tu equipo.',
     },
     noneSuited: 'Nada de aquí mejora con claridad lo que llevas para este estilo.',
     openTitle: 'Tus otros espacios vacíos',
     openNone: 'Nada que te sirva en el botín conocido',
     others: (count: number) =>
-      count === 1 ? '1 pieza más que puedes usar' : `${count} piezas más que puedes usar`,
+      count === 1 ? 'Otra pieza que puedes usar' : `Otras ${count} piezas que puedes usar`,
     wearing: 'Llevas',
     change: 'Cambio si la reemplazas',
     capped: (stats) =>
@@ -544,7 +549,16 @@ export const es: Messages = {
     advice: {
       equip: 'Equípala, mejora lo que llevas', covered: 'Ya recogiste algo parecido o mejor',
     },
-    note: 'El botín es el de WoW Forever, según las referencias comunitarias wowsims y WCLBox. Todavía no se conocen las probabilidades de caída en Forever. Cada sugerencia suma los atributos que valora tu estilo, con pesos aproximados. El golpe que pasa del tope contra jefes de banda (8% para ataques, 17% para hechizos) y la defensa que sobra cuando ya no pueden darte críticos cuentan poco o nada. El arma de la mano izquierda cuenta por el 30% de su daño. No cuenta efectos especiales, encantamientos ni bonos de conjunto.',
+    notes: [
+      'Primero va lo que más mejora tu equipo. Cada fila nombra las mejoras que más valora tu estilo.',
+      'El botín es el de WoW Forever, según las referencias comunitarias wowsims y WCLBox. Todavía no se conocen las probabilidades de caída en Forever.',
+      'Cada sugerencia suma los atributos que valora tu estilo, con pesos aproximados.',
+      'El golpe que pasa del tope contra jefes de banda (8% para ataques, 17% para hechizos) cuenta poco o nada. Lo mismo pasa con la defensa que sobra cuando ya no pueden darte críticos.',
+      'El arma de la mano izquierda cuenta por el 30% de su daño.',
+      'No contamos efectos especiales, encantamientos ni bonos de conjunto.',
+      'Estimamos cuánto te dura una pieza solo con el botín de las mazmorras. No contamos recompensas de misiones, objetos fabricados ni la casa de subastas.',
+      'Las misiones, las recompensas y los jefes vienen de WCLBox y de los archivos del juego. Pueden cambiar en la partida. Solo mostramos las recompensas que mejoran tu equipo.',
+    ],
   },
   quests: {
     title: 'Registro de misiones',
@@ -586,7 +600,9 @@ export const es: Messages = {
     notConfigured: 'Los planes necesitan una clave de IA en el servidor.',
     replaceNote: 'Un plan nuevo reemplaza al guardado, menos los pasos que fijes.',
     aiNote:
-      'Una IA explica los pasos y puede añadir consejos, así que puede equivocarse. Recibe el perfil público de tu personaje y lo que escribas en "Afinar mi plan". No pongas datos personales.',
+      'Una IA escribe parte del plan con tu perfil público, así que puede equivocarse.',
+    refineNote:
+      'La IA explica los pasos y puede añadir consejos. Recibe el perfil público de tu personaje y lo que escribas aquí. No pongas datos personales.',
     emptyTitle: (name) => `${name} aún no tiene un plan`,
     emptyText:
       'Elige un objetivo y créalo. El plan queda guardado, así que puedes marcar los pasos mientras juegas.',
@@ -617,6 +633,8 @@ export const es: Messages = {
     openLoot: (dungeon) => `Ver ${dungeon}`,
     missing: '¿Qué haría más preciso este plan?',
     sources: 'Fuentes',
+    about: 'Sobre este plan',
+    andMore: (names) => `${names} y más`,
     computed: 'Calculado por la app',
     pin: 'Fijar',
     unpin: 'Dejar de fijar',

@@ -4,11 +4,28 @@ import type { Character, EquipmentItem, GuideAction, SpellCatalogResponse } from
 import { locales, useI18n } from '../i18n';
 import { dismissStep, restoreStep, togglePinned } from '../lib/plan-choices';
 import { planProgress } from '../lib/plan-progress';
+import { splitLead } from '../lib/step-line';
 import type { SavedPlan } from '../lib/storage';
 import type { NextTalents } from '../../shared/talent-plan';
 import { ItemDialog } from './ItemDialog';
 import { withPlannedTalents } from './NextTalents';
 import { PlanStep } from './PlanStep';
+
+const MAX_SUMMARY_LEAD = 140;
+
+function PlanSummary({ text }: { text: string }) {
+  const { lead, rest } = splitLead(text, MAX_SUMMARY_LEAD);
+  if (!rest) return <p className="plan-summary">{lead}</p>;
+  return (
+    <details className="plan-summary">
+      <summary>
+        <span>{lead}</span>
+        <ChevronDown size={18} aria-hidden="true" />
+      </summary>
+      <p>{rest}</p>
+    </details>
+  );
+}
 
 export function PlanView({
   plan,
@@ -125,13 +142,14 @@ export function PlanView({
         <span>{t.guide.done(done, total)}</span>
       </div>
       <div lang={plan.language}>
-        <p className="plan-summary">{guide.summary}</p>
+        <PlanSummary text={guide.summary} />
         <ol className="action-list">
           {guide.actions.map((action, index) =>
             !dismissed.includes(index) ? (
               <PlanStep
                 key={index}
                 action={shown(action)}
+                language={action.keptFrom?.language ?? plan.language}
                 character={character}
                 catalog={catalog}
                 sources={guide.sources}
@@ -185,22 +203,23 @@ export function PlanView({
           </ul>
         </details>
       )}
-      {guide.missingInformation.length > 0 && (
-        <details className="disclosure">
-          <summary>
-            {t.guide.missing} <ChevronDown size={15} />
-          </summary>
-          <ul lang={plan.language}>
-            {guide.missingInformation.map((info) => (
-              <li key={info}>{info}</li>
-            ))}
-          </ul>
-        </details>
-      )}
-      <details className="disclosure">
+      <details className="disclosure plan-about">
         <summary>
-          {t.guide.sources} <ChevronDown size={15} />
+          {t.guide.about} <ChevronDown size={15} aria-hidden="true" />
         </summary>
+        {guide.actions.some((action) => action.computed) && <p>{t.guide.computedTrust}</p>}
+        <p>{t.guide.trust}</p>
+        {guide.missingInformation.length > 0 && (
+          <>
+            <h3>{t.guide.missing}</h3>
+            <ul lang={plan.language}>
+              {guide.missingInformation.map((info) => (
+                <li key={info}>{info}</li>
+              ))}
+            </ul>
+          </>
+        )}
+        <h3>{t.guide.sources}</h3>
         <ul lang={plan.language}>
           {guide.sources.map((source) => (
             <li key={source.id}>
@@ -210,17 +229,13 @@ export function PlanView({
                 target="_blank"
                 rel="noreferrer"
               >
-                {source.title} <ExternalLink size={13} />
+                {source.title} <ExternalLink size={13} aria-hidden="true" />
               </a>{' '}
               {source.note}
             </li>
           ))}
         </ul>
       </details>
-      {guide.actions.some((action) => action.computed) && (
-        <p className="hint">{t.guide.computedTrust}</p>
-      )}
-      <p className="hint">{t.guide.trust}</p>
       <ItemDialog item={opened} onClose={() => setOpened(null)} />
     </article>
   );

@@ -24,7 +24,7 @@ The most searched list and accounts need Convex. Without it the armory works the
 4. **Guide**: choose a goal (raids replace leveling at 60) and **Build my plan**. **Refine my plan** is optional: a question, current zone, gold, and the spell ranks you have learned, grouped as Core, Situational, and Can wait. The plan follows the playstyle chosen here or in **Dungeons**, except for PvP, or else the leading talent branch; without either, no build guidance is shown. Plans are saved in the browser with their ticked steps. **Coming up** lists core ranks that unlock in the next six levels. At level 60, **Level 60 preparation** shows open raids, the Onyxia attunement, gear to prepare, PvP rank and reputations.
 5. **Professions** and **Quests**: skills, recipes, the next rank to learn, the Leatherworking route, and the active log grouped by zone.
 
-The **Dungeons** tab shows, for the chosen dungeon and playstyle, the loot the character can use, with its stats, compared with the piece worn in that slot or marked as filling an empty one. Tick **Collected** on a piece you already have: it leaves the suggestions, pieces it beats are no longer recommended, and the next plan skips it.
+The **Dungeons** tab shows, for the chosen dungeon and playstyle, the loot the character can use, best upgrades first. Open a piece to compare it with the one worn in that slot. Tick a piece you already have: it leaves the suggestions, pieces it beats are no longer recommended, and the next plan skips it.
 
 The interface and the plans are available in English and Spanish. In-game names stay in English because Blizzard data, the spell catalog, and the policies all match on it.
 
