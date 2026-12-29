@@ -23,6 +23,7 @@ export interface GoalTrip extends GoalStop {
 
 const groupOf = ({ upgrade: { ways } }: Goal): GearGroup | undefined => ways[0]?.group;
 const isReady = (goal: Goal) => groupOf(goal) === 'easy' || groupOf(goal) === 'effort';
+export const levelOf = ({ upgrade: { ways } }: Goal) => ways[0]?.fromLevel ?? 0;
 const isLucky = (goal: Goal) => groupOf(goal) === 'luck';
 
 function dungeonOf({ kind, place, goals }: GoalStop): GoalTrip['dungeon'] {
@@ -42,17 +43,18 @@ export function reviewGoals(
   character: Character,
   style: Playstyle,
   collected: number[],
-): { trip: GoalTrip | null; done: Goal[] } {
+): { trip: GoalTrip | null; later: PlacedGoal[]; done: Goal[] } {
   const { stops, done } = planGoals(goals, catalogs, character, style, new Set(collected));
   const placed = stops.flatMap(({ kind, place, goals: entries }) =>
     entries.map((goal): PlacedGoal => ({ ...goal, kind, place })),
   );
-  const reachable = placed.filter(({ upgrade }) => upgrade.ways.length);
+  const known = placed.filter(({ upgrade }) => upgrade.ways.length);
   const stop = stops.find((entry) => entry.goals.some(isReady));
   const chosen: GoalStop = stop
     ? { ...stop, goals: stop.goals.filter(isReady) }
-    : { kind: 'world', place: null, goals: reachable.filter(isLucky) };
-  if (!chosen.goals.length) return { trip: null, done };
+    : { kind: 'world', place: null, goals: known.filter(isLucky) };
+  if (!chosen.goals.length)
+    return { trip: null, later: known.sort((a, b) => levelOf(a) - levelOf(b)), done };
   const here = new Set(chosen.goals.map(({ id }) => id));
   const dungeon = dungeonOf(chosen);
   return {
@@ -60,8 +62,9 @@ export function reviewGoals(
       ...chosen,
       ...(dungeon ? { dungeon } : {}),
       isPurchase: !stop,
-      next: reachable.filter(({ id }) => !here.has(id)),
+      next: known.filter(({ id }) => !here.has(id)),
     },
+    later: [],
     done,
   };
 }

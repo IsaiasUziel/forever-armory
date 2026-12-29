@@ -24,6 +24,7 @@ import {
   goalItem,
   isForLater,
   isForSale,
+  levelOf,
   reviewGoals,
   type GearCatalogs,
   type GoalTrip,
@@ -92,6 +93,7 @@ const LISTED_DROPS = 4;
 const LISTED_QUEST_DROPS = 3;
 const LISTED_REWARDS = 3;
 const LISTED_GOALS = 4;
+const LISTED_PLACES = 3;
 const LEAST_LOOT_SLOTS = 2;
 const SPELL_TOPIC = /spell|abilit|\brank|t[oó]tem|trainer|hechizo|habilidad|\brango|entrenador|instructor/i;
 const TRAINER_TOPIC = /trainer|entrenador|instructor/i;
@@ -185,6 +187,8 @@ const text = {
     goals: (pieces: string) => `Pieces you marked: ${pieces}.`,
     goalsNext: (places: string) => `Next: ${places}.`,
     goalsReason: 'Of your gear goals, these are the easiest to get now.',
+    goalsLaterTitle: (level: number) => `Reach level ${level} for your gear goals`,
+    goalsLaterReason: 'None of your gear goals is within reach at your level.',
     goalsGroup: 'Your goals here',
     goalsNextGroup: 'Your next goals',
     goalPlaces: { world: 'auction house', pvp: 'PvP', quest: 'quests' },
@@ -334,6 +338,8 @@ const text = {
     goals: (pieces: string) => `Piezas que marcaste: ${pieces}.`,
     goalsNext: (places: string) => `Después: ${places}.`,
     goalsReason: 'De tus objetivos de equipo, son los más fáciles de conseguir ahora.',
+    goalsLaterTitle: (level: number) => `Sube a nivel ${level} para tus objetivos`,
+    goalsLaterReason: 'Con tu nivel todavía no puedes conseguir ninguno de tus objetivos.',
     goalsGroup: 'Tus objetivos aquí',
     goalsNextGroup: 'Tus siguientes objetivos',
     goalPlaces: { world: 'casa de subastas', pvp: 'JcJ', quest: 'misiones' },
@@ -768,6 +774,64 @@ function whereToGo({ kind, place }: GoalTrip, language: Language): string {
   return kind === 'pvp' || kind === 'quest' ? t.goalsAt[kind] : t.goalsAt.world;
 }
 
+function placeAndLevel(goal: PlacedGoal, language: Language): string[] {
+  const level = levelOf(goal);
+  return [goalPlace(goal, language), ...(level ? [text[language].atLevel(level)] : [])];
+}
+
+const listGoals = (listing: { goal: GearGoal; details: string[] }[], language: Language) =>
+  text[language].goals(
+    listing
+      .map(({ goal: { upgrade: { rating } }, details }) => {
+        const slot = slotLabel(rating.slot, language);
+        return details.length
+          ? text[language].reward(slot, rating.piece.name, details.join(', '))
+          : `${slot}: ${rating.piece.name}`;
+      })
+      .join('; '),
+  );
+
+function aboutGoals(goals: GearGoal[]): ComputedStep['covers'] {
+  const names = goals.map(({ upgrade }) => upgrade.rating.piece.name.toLowerCase());
+  return ({ title, category }) =>
+    (category === 'gear' || category === 'route') &&
+    names.some((name) => title.toLowerCase().includes(name));
+}
+
+function laterGoalStep(
+  goals: PlacedGoal[],
+  catalogs: GearCatalogs,
+  character: Character,
+  language: Language,
+): ComputedStep {
+  const t = text[language];
+  const listing = goals
+    .slice(0, LISTED_GOALS)
+    .map((goal) => ({ goal, details: placeAndLevel(goal, language) }));
+  return {
+    id: 'gear-goals',
+    keepsPriority: true,
+    covers: aboutGoals(goals),
+    settles: null,
+    action: action({
+      title: t.goalsLaterTitle(levelOf(goals[0])),
+      category: 'gear',
+      priority: 'low',
+      reason: t.goalsLaterReason,
+      nextStep: listGoals(listing, language),
+      evidence: 'needs-verification',
+      sourceIds: ['forever-api', 'forever-loot'],
+      groups: [{
+        title: t.goalsNextGroup,
+        entries: listing.map(({ goal, details }) =>
+          itemEntry(goalItem(goal, catalogs, character), language, details.join(' · ')),
+        ),
+      }],
+      links: [{ tab: 'character' }],
+    }),
+  };
+}
+
 function goalStep(
   trip: GoalTrip,
   extras: StepExtra[],
@@ -788,26 +852,23 @@ function goalStep(
       t.needsGroup,
     dungeon && enemyLand(dungeon, character) !== null && t.enemyZone,
   ].filter(Boolean);
-  const nextPlaces = new Set(
-    next.filter((goal) => !isForLater(goal)).map((goal) => goalPlace(goal, language)),
-  );
-  const names = [...trip.goals, ...trip.next].map(({ upgrade }) =>
-    upgrade.rating.piece.name.toLowerCase(),
-  );
+  const nextPlaces = [
+    ...new Set(
+      trip.next.filter((goal) => !isForLater(goal)).map((goal) => goalPlace(goal, language)),
+    ),
+  ];
+  const unlisted = nextPlaces.length - LISTED_PLACES;
+  const namesGoal = aboutGoals([...trip.goals, ...trip.next]);
   const isInstance = dungeon !== undefined || kind === 'raid';
   return {
     id: 'gear-goals',
     keepsPriority: true,
-    covers: ({ title, category }) => {
-      const said = title.toLowerCase();
-      return (
-        (category === 'gear' || category === 'route') &&
-        (names.some((name) => said.includes(name)) ||
-          (isInstance &&
-            (aboutDungeonLoot(title) ||
-              (said.includes(placeKey(place!)) && !ERRAND_TOPIC.test(title)))))
-      );
-    },
+    covers: (tip) =>
+      namesGoal(tip) ||
+      (isInstance &&
+        (tip.category === 'gear' || tip.category === 'route') &&
+        (aboutDungeonLoot(tip.title) ||
+          (tip.title.toLowerCase().includes(placeKey(place!)) && !ERRAND_TOPIC.test(tip.title)))),
     settles: null,
     action: action({
       title: t.goalsTitle(trip.goals.length, whereToGo(trip, language)),
@@ -815,19 +876,14 @@ function goalStep(
       priority: isPurchase ? 'medium' : 'high',
       reason: t.goalsReason,
       nextStep: [
-        t.goals(
-          here
-            .map(({ goal: { upgrade: { rating } }, details }) => {
-              const slot = slotLabel(rating.slot, language);
-              return details.length
-                ? t.reward(slot, rating.piece.name, details.join(', '))
-                : `${slot}: ${rating.piece.name}`;
-            })
-            .join('; '),
-        ),
+        listGoals(here, language),
         ...caveats,
         ...extras.map(({ sentence }) => sentence),
-        nextPlaces.size && t.goalsNext([...nextPlaces].join(', ')),
+        nextPlaces.length &&
+          t.goalsNext(
+            nextPlaces.slice(0, LISTED_PLACES).join(', ') +
+              (unlisted > 0 ? ` ${t.dropSources.more(unlisted)}` : ''),
+          ),
       ]
         .filter(Boolean)
         .join(' '),
@@ -844,14 +900,13 @@ function goalStep(
         ...extras.map(({ group }) => group),
         {
           title: t.goalsNextGroup,
-          entries: next.map((goal) => {
-            const { fromLevel } = goal.upgrade.ways[0];
-            return itemEntry(
+          entries: next.map((goal) =>
+            itemEntry(
               goalItem(goal, catalogs, character),
               language,
-              [goalPlace(goal, language), ...(fromLevel ? [t.atLevel(fromLevel)] : [])].join(' · '),
-            );
-          }),
+              placeAndLevel(goal, language).join(' · '),
+            ),
+          ),
         },
       ),
       ...(caveats.length ? { note: caveats.join(' ') } : {}),
@@ -1337,10 +1392,10 @@ export function computedSteps(
 ): ComputedStep[] {
   const { catalogs } = wanted;
   const style = plannedPlaystyle(character, playstyle) ?? likelyPlaystyle(character);
-  const { trip, done } =
+  const { trip, later, done } =
     style && wanted.goals.length
       ? reviewGoals(wanted, character, style, collected)
-      : { trip: null, done: [] };
+      : { trip: null, later: [], done: [] };
   const planned = trip
     ? [...trip.goals, ...trip.next.filter((entry) => !isForLater(entry))].map(
         ({ upgrade }) => upgrade.rating,
@@ -1349,7 +1404,11 @@ export function computedSteps(
   const plannedSlots = new Set(planned.map(({ slot }) => slot));
   const spokenFor = [...collected, ...planned.map(({ item }) => item)];
   const goalSteps = (extras: StepExtra[]) =>
-    trip ? [goalStep(trip, extras, catalogs, character, language)] : [];
+    trip
+      ? [goalStep(trip, extras, catalogs, character, language)]
+      : later.length
+        ? [laterGoalStep(later, catalogs, character, language)]
+        : [];
   const { step: equipStep, dressed } = collectedStep(
     character, language, playstyle, collected, done, catalogs,
   );
