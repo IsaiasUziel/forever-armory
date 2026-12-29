@@ -37,6 +37,18 @@ const TANK: Values = {
   strength: 0.55, agility: 0.5, hit: 0.4, crit: 0.4, attackPower: 0.25, health5: 0.1, dps: 1.2,
 };
 
+const PALADIN_HEALER: Values = { ...HEALER, intellect: 0.45, spirit: 0.1 };
+const SHOCKADIN: Values = {
+  ...SURVIVAL, spellDamage: 1, holyDamage: 1, strength: 1, agility: 0.6, intellect: 0.6,
+  attackPower: 0.45, hit: 1.1, crit: 1.2, spellCrit: 0.5, mana5: 0.3, dps: 6,
+};
+
+const halfOfEach = (one: Values, other: Values): Values =>
+  Object.fromEntries(
+    (Object.keys({ ...one, ...other }) as StatKey[])
+      .map((stat) => [stat, ((one[stat] ?? 0) + (other[stat] ?? 0)) / 2]),
+  );
+
 const style = (
   id: string, en: string, es: string, branches: string[], value: Values,
 ): Playstyle => ({ id, name: { en, es }, branches, value });
@@ -52,18 +64,29 @@ const staysInMelee = (points: TalentPoints) =>
   swingsWeapons(points) && points('Summon Hawk', 'Counterattack') > 0;
 const fightsAsBear = (points: TalentPoints) =>
   points('Lacerate', 'Natural Reaction', 'Primal Bite') > 0;
+const holyDamagePoints = (points: TalentPoints) =>
+  points(
+    'Improved Seals', 'Holy Conduit', 'Consecrated Ground', 'Improved Judgement',
+    'Sanctified Judgement', 'Seal of Command', 'Sacred Arbiter', 'Vengeance',
+    'Champion of the Light',
+  );
+const healsAllies = (points: TalentPoints) =>
+  points('Healing Light', 'Oath of Light', 'Boundless Light', 'Holy Power', "Light's Vigil");
+const holyHealingPoints = (points: TalentPoints) =>
+  healsAllies(points) + points('Spiritual Focus', 'Illumination', 'Infusion of Light');
 const dealsHolyDamage = (points: TalentPoints, branch: string) =>
   branch === 'Holy'
-    ? points(
-        'Improved Seals', 'Holy Conduit', 'Consecrated Ground', 'Improved Judgement',
-        'Sanctified Judgement', 'Seal of Command', 'Sacred Arbiter', 'Vengeance',
-        'Champion of the Light',
-      ) >
-      points(
-        'Spiritual Focus', 'Healing Light', 'Illumination', 'Infusion of Light', 'Oath of Light',
-        'Boundless Light', 'Holy Power', "Light's Vigil",
-      )
+    ? holyDamagePoints(points) > holyHealingPoints(points)
     : points('Holy Shock') > 0;
+const healsAndDealsHolyDamage = (points: TalentPoints, branch: string) => {
+  const damage = holyDamagePoints(points);
+  const healing = holyHealingPoints(points);
+  return (
+    healsAllies(points) > 0 &&
+    Math.min(damage, healing) * 2 > Math.max(damage, healing) &&
+    (branch === 'Holy' || points('Holy Shock') > 0)
+  );
+};
 
 const smitesEnemies = (points: TalentPoints) =>
   points('Power in Light', 'Holy Precision', 'Searing Light') >
@@ -83,15 +106,17 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
     shieldTank(TANK),
   ],
   Paladin: [
-    style('holy', 'Holy healer', 'Sanador Holy', ['Holy'], {
-      ...HEALER, intellect: 0.45, spirit: 0.1,
-    }),
+    style('holy', 'Holy healer', 'Sanador Holy', ['Holy'], PALADIN_HEALER),
+    {
+      ...style('hybrid', 'Hybrid (healing and damage)', 'Híbrido (curación y daño)',
+        ['Holy', 'Retribution'], halfOfEach(PALADIN_HEALER, SHOCKADIN)),
+      strikes: 0.7,
+      fits: healsAndDealsHolyDamage,
+      trainsAs: ['Hybrid'],
+    },
     {
       ...style('shockadin', 'Shockadin (Holy damage)', 'Shockadin (daño Holy)',
-        ['Holy', 'Retribution'], {
-          ...SURVIVAL, spellDamage: 1, holyDamage: 1, strength: 1, agility: 0.6, intellect: 0.6,
-          attackPower: 0.45, hit: 1.1, crit: 1.2, spellCrit: 0.5, mana5: 0.3, dps: 6,
-        }),
+        ['Holy', 'Retribution'], SHOCKADIN),
       strikes: 0.7,
       fits: dealsHolyDamage,
       trainsAs: ['Shockadin'],

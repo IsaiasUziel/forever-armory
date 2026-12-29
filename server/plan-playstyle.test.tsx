@@ -32,7 +32,7 @@ const selected = (html: string) => /<option[^>]* selected="">([^<]*)/.exec(html)
 test('the plan form offers every playstyle and starts from the talents', () => {
   const html = form(paladin, null);
   assert.equal(selected(html), 'From your talents: Holy healer');
-  for (const name of ['Holy healer', 'Shockadin (Holy damage)', 'Retribution', 'Tank'])
+  for (const name of ['Holy healer', 'Hybrid (healing and damage)', 'Shockadin (Holy damage)', 'Retribution', 'Tank'])
     assert.ok(html.includes(`>${name}</option>`), name);
   assert.equal(selected(form(paladin, 'tank')), 'Tank');
   assert.equal(selected(form(paladin, 'unknown')), 'From your talents: Holy healer');

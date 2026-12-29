@@ -196,6 +196,21 @@ test('a paladin whose talents deal Holy damage trains as a Shockadin for every g
   assert.equal(trainingPrioritiesFor(shockadin, 'dungeons', spells, 'holy').build, 'Holy');
 });
 
+test('a hybrid paladin trains heals and attacks for every goal', () => {
+  for (const goal of ['leveling', 'dungeons', 'raids'] as const) {
+    const plan = trainingPrioritiesFor(holyCharacter, goal, spells, 'hybrid');
+    const targets = coreTrainingTargets(plan);
+    assert.equal(plan.build, 'Hybrid');
+    for (const key of ['holy-light', 'flash-of-light', 'holy-strike', 'judgement', 'consecration'])
+      assert.ok(targets.has(`paladin-${key}`), `${goal} ${key}`);
+    assert.equal(targets.has('paladin-redemption'), goal !== 'leveling');
+    assert.equal(targets.has('paladin-retribution-aura'), goal === 'leveling');
+  }
+  const [step] = computedSteps(holyCharacter, 'leveling', 'es', [], 'hybrid')
+    .filter(({ id }) => id === 'training');
+  assert.match(step.action.reason, /de Híbrido para tu nivel/);
+});
+
 test('damage paladins with Seal of Command use it instead of Seal of Righteousness', () => {
   const plan = (branch: string, ...names: string[]) => {
     const talents = names.map((name) => ({ id: null, name, rank: 1, maxRank: 1 }));
@@ -225,6 +240,7 @@ test('damage paladins with Seal of Command use it instead of Seal of Righteousne
   };
   check(plan('Holy', 'Improved Seals', 'Seal of Command'), 'Shockadin', true);
   check(plan('Holy', 'Improved Seals'), 'Shockadin', false);
+  check(plan('Holy', 'Seal of Command', 'Oath of Light'), 'Hybrid', true);
   check(plan('Retribution', 'Seal of Command'), 'Retribution', true);
   check(plan('Retribution', 'Seal of Command', 'Unsealed Wrath'), 'Retribution', false);
 });
