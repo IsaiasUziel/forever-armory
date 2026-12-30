@@ -23,7 +23,7 @@ import {
   type Tab,
 } from '../shared/character-path';
 import { distinctPlaystyle } from '../shared/playstyles';
-import type { AppStatus, Character, Language, SelectedSpell, TopSearch } from '../shared/types';
+import type { AppStatus, Character, Language, SelectedSpell } from '../shared/types';
 import { Account } from './components/Account';
 import { CharacterTab } from './components/CharacterTab';
 import { CopyLinkButton } from './components/CopyLinkButton';
@@ -44,9 +44,10 @@ import { nextTalents, type TalentPlan } from '../shared/talent-plan';
 import { followedEntry, planName, withPlan, type PlanEntry } from './lib/talent-plans';
 import { isSignedInHere } from './lib/account-session';
 import { useTalentTrees } from './lib/use-talent-trees';
-import { publishTopSearches } from './lib/use-top-searches';
+import { countSearch } from './lib/use-top-searches';
 import {
   characterKey,
+  isFavorite,
   ownCharacter,
   readCollected,
   readGoals,
@@ -141,22 +142,6 @@ function SaveButton({
       <span>{saved ? t.mine.saved : t.mine.short}</span>
     </button>
   );
-}
-
-function countSearch(character: Character) {
-  void request<{ counted: boolean; characters?: TopSearch[] }>('/api/searches', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      region: character.region,
-      name: character.name,
-      surname: character.surname,
-    }),
-  })
-    .then(({ data }) => {
-      if (data.characters) publishTopSearches(data.characters);
-    })
-    .catch(() => undefined);
 }
 
 function Loading() {
@@ -272,12 +257,10 @@ export default function App() {
         path && sameCharacter(path, data) ? planLinkIn(window.location) : null;
       const refreshed = shown.current !== null && sameCharacter(shown.current, data);
       setSharedPlan((previous) => linked ?? (refreshed ? previous : null));
-      countSearch(data);
+      void countSearch(data);
       setSearchOpen(false);
       const visited = ownCharacter(data);
-      const saved = readOwnCharacters().some(
-        (entry) => characterKey(entry) === characterKey(visited),
-      );
+      const saved = isFavorite(data);
       if (saved) changeOwn((previous) => [visited, ...without(previous, visited)]);
       setChanges(saved ? recordVisit(data) : null);
       const entry: RecentEntry = {

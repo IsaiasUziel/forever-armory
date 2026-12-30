@@ -117,6 +117,9 @@ export function readOwnCharacters(): OwnCharacter[] {
 export const writeOwnCharacters = (characters: OwnCharacter[]) =>
   write(OWN_KEY, characters);
 
+export const isFavorite = (character: Pick<Character, 'region' | 'slug'>) =>
+  readOwnCharacters().some((entry) => characterKey(entry) === characterKey(character));
+
 const SPELLS_KEY = 'forever-armory.spells.v1';
 type StoredSelections = Record<string, SelectedSpell[]>;
 export const MAX_SPELLS = 60;
