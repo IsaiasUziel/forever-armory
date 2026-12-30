@@ -157,7 +157,7 @@ const text = {
       count === 1 ? 'The loot improves 1 more slot.' : `The loot improves ${count} more slots.`,
     enemyZone: 'The entrance is in a zone of the opposing faction, so travel with your group.',
     lootTab: 'In the Dungeons tab of this app you can see every drop, mark the ones you already have, and change the playstyle.',
-    lootReason: 'Of the dungeons at your level, none improves more slots with its known loot.',
+    lootReason: 'Of the dungeons at your level, none improves more slots with the loot of its named enemies.',
     questLoot: (dungeon: string, style: string, drops: string) =>
       `${dungeon} also drops gear for your playstyle, ${style}: ${drops}.`,
     rewardsTitle: (count: number, dungeon: string) =>
@@ -309,7 +309,7 @@ const text = {
     lootTab:
       'En la pestaña Mazmorras de esta app puedes ver todo el botín, marcar lo que ya tienes y cambiar el estilo de juego.',
     lootReason:
-      'Entre las mazmorras de tu nivel, ninguna mejora más espacios con el botín que se conoce.',
+      'Entre las mazmorras de tu nivel, ninguna mejora más espacios con el botín de sus enemigos con nombre.',
     questLoot: (dungeon: string, style: string, drops: string) =>
       `${dungeon} también suelta equipo para tu estilo de juego, ${style}: ${drops}.`,
     rewardsTitle: (count: number, dungeon: string) =>

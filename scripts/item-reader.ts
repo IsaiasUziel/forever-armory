@@ -17,7 +17,9 @@ export const SITE = 'https://wowforever.wclbox.com';
 export const TABLES = 'https://wago.tools/db2';
 const ITEMS = `${SITE}/api/open/v1/items`;
 const REQUEST_GAP_MS = 125;
+const RETRY_GAP_MS = 1000;
 const ATTEMPTS = 4;
+const READERS = 8;
 const QUALITIES: LootItem['quality'][] = [
   'POOR', 'COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY',
 ];
@@ -36,8 +38,16 @@ interface SiteItem {
   tooltipEn: string[];
 }
 
+let lastTurn = Promise.resolve();
+
+function nextTurn(): Promise<void> {
+  lastTurn = lastTurn.then(() => Bun.sleep(REQUEST_GAP_MS));
+  return lastTurn;
+}
+
 async function read<T>(url: string, attempt = 1): Promise<T | null> {
-  await Bun.sleep(REQUEST_GAP_MS * attempt ** 2);
+  if (attempt > 1) await Bun.sleep(RETRY_GAP_MS * (attempt - 1));
+  await nextTurn();
   const response = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
   if (response.status === 404) return null;
   if (response.ok) return (await response.json()) as T;
@@ -49,6 +59,18 @@ export async function need<T>(url: string): Promise<T> {
   const value = await read<T>(url);
   if (value === null) throw new Error(`${url} -> HTTP 404`);
   return value;
+}
+
+export async function readEach<T>(
+  values: Iterable<T>,
+  task: (value: T) => Promise<unknown>,
+): Promise<void> {
+  const waiting = [...values];
+  const reader = async () => {
+    for (let value = waiting.shift(); value !== undefined; value = waiting.shift())
+      await task(value);
+  };
+  await Promise.all(Array.from({ length: READERS }, reader));
 }
 
 type Rule = [RegExp, ...StatKey[]];

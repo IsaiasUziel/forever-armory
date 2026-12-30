@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { readDungeonDrops, type KnownLoot } from './dungeon-drops';
-import { need, openItemReader, SITE } from './item-reader';
+import { need, openItemReader, readEach, SITE } from './item-reader';
 import type { Dungeon } from '../shared/dungeon-loot';
 
 const DUNGEON_NAMES: Record<string, string> = {
@@ -43,8 +43,9 @@ for (const id of Object.keys(listed.d)) {
   });
 }
 
-const { dropsOf, unplaced } = await readDungeonDrops(known);
+const dropsOf = await readDungeonDrops(known);
 const { items, keep, readSets, unread } = await openItemReader();
+await readEach(new Set(known.flatMap(({ id }) => dropsOf(id).map(({ item }) => item))), keep);
 const dungeons: Dungeon[] = [];
 for (const { id, name, levels } of known) {
   const drops: Dungeon['drops'] = [];
@@ -72,4 +73,3 @@ console.log(
   `Wrote ${target} (Forever ${build}): ${dungeons.length} dungeons, ${Object.keys(items).length} items, ${Object.keys(sets).length} sets`,
 );
 if (unread.size) console.warn(`Tooltip lines left out:\n${[...unread].join('\n')}`);
-if (unplaced.length) console.warn(`Drops without a known wing left out:\n${unplaced.join('\n')}`);

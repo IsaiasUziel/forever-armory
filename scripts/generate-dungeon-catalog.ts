@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { need, openItemReader, SITE, TABLES } from './item-reader';
+import { need, openItemReader, readEach, SITE, TABLES } from './item-reader';
 import { readQuest, type SiteQuest } from './quest-reader';
 import {
   isPartOf,
@@ -20,7 +20,8 @@ const UNNAMED_SOURCE = 'Trash mobs';
 const ENCOUNTERS_LISTED_BY_MEMBER = new Set(['The Lost Dwarves', 'The Vault']);
 const LEAST_BOSS_ITEMS = 3;
 const NOT_BOSSES = new Set([
-  'Balcony Minibosses', 'Dark Coffer', 'Tribute', "Sothos and Jarien's Heirlooms",
+  'Balcony Minibosses', 'Relic Coffer', 'Secret Safe', 'Tribute',
+  "Sothos and Jarien's Heirlooms",
 ]);
 const BOSS_NAMES: Record<string, string> = {
   Geilhast: 'Gelihast',
@@ -28,6 +29,10 @@ const BOSS_NAMES: Record<string, string> = {
   'Ras Frostwhisperer': 'Ras Frostwhisper',
   'Handler Ashka': 'War Handler Ashka',
   'Overseer Mugg': 'Overlord Mugg',
+  Infurnus: 'Magmatus',
+  'The Butcher': 'The Baron',
+  'Deathless Guardians': 'Deathless Marrow',
+  'Ravasaur Hunters': "Izha'Rel and Tor'Rel",
 };
 const PLACES: Record<string, string> = {
   'hall-of-thanes': 'Ironforge',
@@ -162,18 +167,18 @@ async function readRewards({
 }
 
 const quests: Record<string, SheetQuest> = {};
-for (const id of new Set(Object.values(dungeons).flatMap((sheet) => sheet.quests))) {
+await readEach(new Set(Object.values(dungeons).flatMap((sheet) => sheet.quests)), async (id) => {
   const quest = await need<SiteQuest>(`${data}/renwu/q/${id}.json`);
   if (!quest.l || quest.l > LEVEL_CAP) {
     for (const sheet of Object.values(dungeons))
       sheet.quests = sheet.quests.filter((entry) => entry !== id);
-    continue;
+    return;
   }
   quests[id] = {
     ...readQuest(quest, quest.l),
     ...(await readRewards(quest)),
   };
-}
+});
 
 const target = join(import.meta.dir, '..', 'shared', 'dungeon-catalog.json');
 await writeFile(
@@ -193,3 +198,10 @@ console.log(
   `Wrote ${target} (Forever ${build}): ${Object.keys(dungeons).length} dungeons, ${Object.keys(quests).length} quests, ${Object.keys(items).length} rewards`,
 );
 if (unread.size) console.warn(`Tooltip lines left out:\n${[...unread].join('\n')}`);
+const empty = loot.dungeons.flatMap(({ id, name, drops }) => {
+  const sources = new Set(drops.flatMap(({ bosses }) => bosses));
+  return dungeons[id].bosses
+    .filter((boss) => !sources.has(boss.name))
+    .map((boss) => `${boss.name} in ${name}`);
+});
+if (empty.length) console.warn(`Bosses without loot, maybe under another name:\n${empty.join('\n')}`);

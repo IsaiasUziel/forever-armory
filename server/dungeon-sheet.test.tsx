@@ -124,6 +124,15 @@ test('every dungeon has a sheet with its bosses and only known quests', () => {
   }
 });
 
+test('no boss appears under the internal name of the game files', () => {
+  const internal = [
+    'Infurnus', 'The Butcher', 'Deathless Guardians', 'Ravasaur Hunters', 'Guzzler', 'Dark Coffer',
+  ];
+  const listed = Object.values(sheets.dungeons).flatMap(({ bosses }) => names(bosses));
+  const sources = loot.dungeons.flatMap(({ drops }) => drops.flatMap(({ bosses }) => bosses));
+  assert.deepEqual([...listed, ...sources].filter((name) => internal.includes(name)), []);
+});
+
 test('a wing belongs to its dungeon whatever article the name has', () => {
   assert.ok(isPartOf('Scarlet Monastery Library', 'Scarlet Monastery'));
   assert.ok(isPartOf("Shaper's Terrace", "The Shaper's Terrace"));

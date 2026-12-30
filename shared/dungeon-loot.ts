@@ -405,8 +405,10 @@ export function reviewDungeon(
 
 export const isWanted = ({ collected, advice }: RatedDrop) => !collected && advice === null;
 
+const isNamed = ({ bosses }: Drop) => bosses.length > 0;
+
 export const wantedNow = ({ suited }: DungeonReview): RatedDrop[] =>
-  suited.filter((drop) => drop.fromLevel === null && isWanted(drop));
+  suited.filter((drop) => drop.fromLevel === null && isWanted(drop) && isNamed(drop));
 
 export const improvedSlots = (review: DungeonReview): string[] => [
   ...new Set(wantedNow(review).map(({ slot }) => slot)),
@@ -487,11 +489,10 @@ export function slotSource(reviews: DungeonReview[], slot: string): SlotSource |
         (drop) =>
           drop.verdict === 'empty' && isWanted(drop) && slotKind(drop.slot) === slotKind(slot),
       )
-      .map(({ fromLevel }): SlotSource => ({ dungeon, fromLevel })),
+      .map((drop) => ({ dungeon, fromLevel: drop.fromLevel, named: isNamed(drop) })),
   );
-  return options.reduce<SlotSource | null>(
-    (first, option) =>
-      !first || (option.fromLevel ?? 0) < (first.fromLevel ?? 0) ? option : first,
-    null,
+  const [first] = options.sort(
+    (a, b) => Number(b.named) - Number(a.named) || (a.fromLevel ?? 0) - (b.fromLevel ?? 0),
   );
+  return first ? { dungeon: first.dungeon, fromLevel: first.fromLevel } : null;
 }
