@@ -14,7 +14,7 @@ import {
   type Way,
 } from '../../shared/gear-upgrades';
 import { lootEquipment } from '../../shared/loot-equipment';
-import { gearPlaystyle, type Playstyle } from '../../shared/playstyles';
+import { gearPlaystyle, playstyleAt, type Playstyle } from '../../shared/playstyles';
 import type { Character } from '../../shared/types';
 import { gameText, useI18n } from '../i18n';
 import { dataDate } from '../lib/dates';
@@ -140,7 +140,8 @@ export function UpgradeRow({
     place === undefined
       ? way
       : [t.slots[rating.slot], ...(way === place || first?.anyWing?.instance === place ? [] : [way])].join(' · ');
-  const gains = verdict === 'check' ? [] : mainGains(rating, style);
+  const gains =
+    verdict === 'check' ? [] : mainGains(rating, playstyleAt(style, character.level));
   return (
     <li className={`loot-row quality-${piece.quality.toLowerCase()}`}>
       {control}

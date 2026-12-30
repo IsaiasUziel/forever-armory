@@ -2,7 +2,14 @@ import { armorWeight, heaviestArmor } from './armor';
 import { reviewGear } from './endgame';
 import { addStat, weaponSpeed, wornStats, type ItemStats, type StatKey } from './item-stats';
 import { lootEquipment } from './loot-equipment';
-import { coreWorth, strikeShare, usefulDps, worth, type Playstyle } from './playstyles';
+import {
+  coreWorth,
+  playstyleAt,
+  strikeShare,
+  usefulDps,
+  worth,
+  type Playstyle,
+} from './playstyles';
 import { statCaps, type CapReader } from './stat-caps';
 import type { Character, EquipmentItem, ItemDetails } from './types';
 
@@ -214,9 +221,10 @@ export function rate(
   drop: Drop,
   piece: LootItem,
   character: Character,
-  style: Playstyle,
+  playstyle: Playstyle,
   only?: string,
 ): Rating {
+  const style = playstyleAt(playstyle, character.level);
   const worn = new Map(character.equipment.map((item) => [item.slot, item]));
   const mainHand = worn.get('MAIN_HAND');
   const usesTwoHands = mainHand?.twoHanded === true;

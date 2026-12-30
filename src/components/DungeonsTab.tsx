@@ -28,7 +28,12 @@ import { parseCharacterPath } from '../../shared/character-path';
 import { emptySlotArt } from '../../shared/game-art';
 import { lootEquipment } from '../../shared/loot-equipment';
 import { nextUpgrade } from '../../shared/loot-outlook';
-import { gearPlaystyle, playstylesFor, type Playstyle } from '../../shared/playstyles';
+import {
+  gearPlaystyle,
+  playstyleAt,
+  playstylesFor,
+  type Playstyle,
+} from '../../shared/playstyles';
 import type { Character, EquipmentItem } from '../../shared/types';
 import { useI18n } from '../i18n';
 import { dataDate } from '../lib/dates';
@@ -243,7 +248,7 @@ function LootRow({ drop }: { drop: RatedDrop }) {
     tooltip,
   } = useItemTooltip(item, 'right', open);
   const improves = (verdict === 'better' || verdict === 'empty') && !drop.advice;
-  const gains = improves ? mainGains(drop, style) : [];
+  const gains = improves ? mainGains(drop, playstyleAt(style, character.level)) : [];
   return (
     <li className={`loot-row quality-${piece.quality.toLowerCase()}`}>
       {verdict !== 'worn' && (
