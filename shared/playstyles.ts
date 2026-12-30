@@ -1,3 +1,4 @@
+import { MAX_LEVEL } from './endgame';
 import type { ItemStats, StatKey } from './item-stats';
 import type { Character, Goal, Language } from './types';
 
@@ -8,6 +9,7 @@ export interface Playstyle {
   name: Record<Language, string>;
   branches: string[];
   value: Partial<Record<StatKey, number>>;
+  hitAtMaxLevel?: number;
   usesShield?: boolean;
   rangedDps?: number;
   strikes?: number;
@@ -43,6 +45,8 @@ const SHOCKADIN: Values = {
   attackPower: 0.45, hit: 1.1, crit: 1.2, spellCrit: 0.5, mana5: 0.3, dps: 6,
 };
 
+const CASTER_HIT_AT_MAX_LEVEL = 1.2;
+
 const halfOfEach = (one: Values, other: Values): Values =>
   Object.fromEntries(
     (Object.keys({ ...one, ...other }) as StatKey[])
@@ -52,6 +56,11 @@ const halfOfEach = (one: Values, other: Values): Values =>
 const style = (
   id: string, en: string, es: string, branches: string[], value: Values,
 ): Playstyle => ({ id, name: { en, es }, branches, value });
+
+const caster = (...args: Parameters<typeof style>): Playstyle => ({
+  ...style(...args),
+  hitAtMaxLevel: CASTER_HIT_AT_MAX_LEVEL,
+});
 
 const shieldTank = (value: Values): Playstyle => ({
   ...style('tank', 'Tank', 'Tanque', ['Protection'], value),
@@ -102,14 +111,15 @@ const castsFire = (points: TalentPoints, branch: string) =>
 
 const PLAYSTYLES: Record<string, Playstyle[]> = {
   Warrior: [
-    { ...style('damage', 'Damage', 'Daño', ['Arms', 'Fury'], STRENGTH), strikes: 0.6 },
-    shieldTank(TANK),
+    { ...style('damage', 'Damage', 'Daño', ['Arms', 'Fury'], STRENGTH), hitAtMaxLevel: 2.3, strikes: 0.6 },
+    { ...shieldTank(TANK), hitAtMaxLevel: 0.6 },
   ],
   Paladin: [
     style('holy', 'Holy healer', 'Sanador Holy', ['Holy'], PALADIN_HEALER),
     {
       ...style('hybrid', 'Hybrid (healing and damage)', 'Híbrido (curación y daño)',
         ['Holy', 'Retribution'], halfOfEach(PALADIN_HEALER, SHOCKADIN)),
+      hitAtMaxLevel: 1.25,
       strikes: 0.7,
       fits: healsAndDealsHolyDamage,
       trainsAs: ['Hybrid'],
@@ -117,6 +127,7 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
     {
       ...style('shockadin', 'Shockadin (Holy damage)', 'Shockadin (daño Holy)',
         ['Holy', 'Retribution'], SHOCKADIN),
+      hitAtMaxLevel: 2.5,
       strikes: 0.7,
       fits: dealsHolyDamage,
       trainsAs: ['Shockadin'],
@@ -125,6 +136,7 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
       ...style('retribution', 'Retribution', 'Retribution', ['Retribution'], {
         ...STRENGTH, spellDamage: 0.75, holyDamage: 0.75, intellect: 0.55, crit: 1.2, dps: 7,
       }),
+      hitAtMaxLevel: 2.5,
       strikes: 0.7,
     },
     shieldTank({
@@ -139,6 +151,7 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
           ...SURVIVAL, agility: 1, attackPower: 0.4, rangedAttackPower: 0.4, hit: 0.9,
           rangedHit: 0.9, crit: 0.8, intellect: 0.4, spirit: 0.15, mana5: 0.6,
         }),
+      hitAtMaxLevel: 1.3,
       rangedDps: 5,
       rangedStrikes: 0.2,
       trainsAs: ['Marksmanship', 'Beast Mastery'],
@@ -148,6 +161,7 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
         ...SURVIVAL, agility: 1, strength: 0.4, attackPower: 0.35, rangedAttackPower: 0.1,
         hit: 1.5, crit: 1.1, intellect: 0.5, mana5: 0.2, dps: 4.2,
       }),
+      hitAtMaxLevel: 2.3,
       strikes: 0.5,
       fits: staysInMelee,
     },
@@ -156,6 +170,7 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
         ...SURVIVAL, agility: 1, strength: 0.25, attackPower: 0.2, rangedAttackPower: 0.2,
         hit: 1, rangedHit: 0.5, crit: 0.8, intellect: 0.4, mana5: 0.1, dps: 2.1,
       }),
+      hitAtMaxLevel: 1.4,
       rangedDps: 1.7,
       strikes: 1,
       rangedStrikes: 0.8,
@@ -165,6 +180,7 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
   Rogue: [
     {
       ...style('damage', 'Damage', 'Daño', ['Assassination', 'Combat', 'Subtlety'], AGILITY),
+      hitAtMaxLevel: 2.5,
       strikes: 0.5,
     },
   ],
@@ -178,12 +194,12 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
       fits: smitesEnemies,
       trainsAs: ['Smite'],
     },
-    style('shadow', 'Shadow', 'Shadow', ['Shadow', 'Shadow Magic'], {
+    caster('shadow', 'Shadow', 'Shadow', ['Shadow', 'Shadow Magic'], {
       ...CASTER, shadowDamage: 1, spirit: 0.4,
     }),
   ],
   Shaman: [
-    style('elemental', 'Elemental', 'Elemental', ['Elemental', 'Elemental Combat'], {
+    caster('elemental', 'Elemental', 'Elemental', ['Elemental', 'Elemental Combat'], {
       ...CASTER, natureDamage: 0.8, fireDamage: 0.3,
     }),
     {
@@ -191,6 +207,7 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
         ...STRENGTH, agility: 0.75, intellect: 1.1, spellDamage: 0.7, natureDamage: 0.35,
         fireDamage: 0.35, hit: 1.1, crit: 1.45, dps: 7,
       }),
+      hitAtMaxLevel: 3.5,
       strikes: 0.7,
     },
     style('restoration', 'Restoration', 'Restoration', ['Restoration'], {
@@ -198,19 +215,19 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
     }),
   ],
   Mage: [
-    style('arcane', 'Arcane', 'Arcane', ['Arcane'], { ...CASTER, arcaneDamage: 1 }),
-    style('fire', 'Fire', 'Fire', ['Fire'], { ...CASTER, fireDamage: 1 }),
-    style('frost', 'Frost', 'Frost', ['Frost'], { ...CASTER, frostDamage: 1 }),
+    caster('arcane', 'Arcane', 'Arcane', ['Arcane'], { ...CASTER, arcaneDamage: 1 }),
+    caster('fire', 'Fire', 'Fire', ['Fire'], { ...CASTER, fireDamage: 1 }),
+    caster('frost', 'Frost', 'Frost', ['Frost'], { ...CASTER, frostDamage: 1 }),
   ],
   Warlock: [
-    style('shadow', 'Shadow damage', 'Daño Shadow', ['Affliction', 'Demonology'], {
+    caster('shadow', 'Shadow damage', 'Daño Shadow', ['Affliction', 'Demonology'], {
       ...CASTER, shadowDamage: 1, stamina: 0.5, spirit: 0.15,
     }),
-    style('destruction', 'Destruction', 'Destruction', ['Destruction'], {
+    caster('destruction', 'Destruction', 'Destruction', ['Destruction'], {
       ...CASTER, shadowDamage: 0.8, fireDamage: 0.5, stamina: 0.4, spirit: 0.15,
     }),
     {
-      ...style('fire', 'Fire damage', 'Daño Fire', ['Demonology', 'Destruction'], {
+      ...caster('fire', 'Fire damage', 'Daño Fire', ['Demonology', 'Destruction'], {
         ...CASTER, fireDamage: 0.8, shadowDamage: 0.2, stamina: 0.4, spirit: 0.15,
       }),
       fits: castsFire,
@@ -218,7 +235,7 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
     },
   ],
   Druid: [
-    style('balance', 'Balance', 'Balance', ['Balance'], {
+    caster('balance', 'Balance', 'Balance', ['Balance'], {
       ...CASTER, natureDamage: 0.5, arcaneDamage: 0.5,
     }),
     style('cat', 'Feral (cat)', 'Feral (gato)', ['Feral Combat'], {
@@ -297,6 +314,26 @@ export function distinctPlaystyle(
 ): Playstyle | undefined {
   const style = plannedPlaystyle(character, picked);
   return style?.fits && style;
+}
+
+const HIT_GROWS_FROM_LEVEL = 40;
+
+export function playstyleAt(style: Playstyle, level: number): Playstyle {
+  const { value, hitAtMaxLevel } = style;
+  const { hit, rangedHit } = value;
+  if (!hit || !hitAtMaxLevel || level <= HIT_GROWS_FROM_LEVEL) return style;
+  const progress = Math.min(
+    1, (level - HIT_GROWS_FROM_LEVEL) / (MAX_LEVEL - HIT_GROWS_FROM_LEVEL),
+  );
+  const growth = 1 + progress * (hitAtMaxLevel / hit - 1);
+  return {
+    ...style,
+    value: {
+      ...value,
+      hit: hit * growth,
+      ...(rangedHit ? { rangedHit: rangedHit * growth } : {}),
+    },
+  };
 }
 
 const OFF_HAND_DAMAGE = 0.3;

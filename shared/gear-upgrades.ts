@@ -12,7 +12,7 @@ import {
 import type { SheetQuest } from './dungeon-sheet';
 import { WINGS } from './dungeon-wings';
 import { addStat, type ItemStats, type StatKey } from './item-stats';
-import { worth, type Playstyle } from './playstyles';
+import { playstyleAt, worth, type Playstyle } from './playstyles';
 import type { Character } from './types';
 
 export type GearSource =
@@ -247,7 +247,9 @@ function rateGear(
   style: Playstyle,
   slot: string,
 ): Upgrade {
-  const { piece, suffix } = bestVariant(item, suffixes, style, slot);
+  const { piece, suffix } = bestVariant(
+    item, suffixes, playstyleAt(style, character.level), slot,
+  );
   return { rating: rate({ item: id, bosses: [] }, piece, character, style, slot), ways, suffix };
 }
 

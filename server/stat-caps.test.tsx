@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { rate, type LootItem } from '../shared/dungeon-loot';
-import { playstylesFor } from '../shared/playstyles';
+import { playstyleAt, playstylesFor } from '../shared/playstyles';
 import { statCaps } from '../shared/stat-caps';
 import type { Character, EquipmentItem } from '../shared/types';
 
@@ -13,10 +13,10 @@ const worn = (slot: string, stats: string[], details?: Partial<EquipmentItem['de
       : {}),
   }) as unknown as EquipmentItem;
 const hero = (
-  characterClass: string, equipment: EquipmentItem[], talents: string[] = [],
+  characterClass: string, equipment: EquipmentItem[], talents: string[] = [], level = 60,
 ): Character =>
   ({
-    class: characterClass, level: 60, equipment,
+    class: characterClass, level, equipment,
     specialization: {
       branches: [{
         name: 'Branch', spentPoints: talents.length,
@@ -97,5 +97,34 @@ test('hit on the piece being replaced does not count against the new one', () =>
     style('Hunter', 'ranged'),
   );
   assert.deepEqual(capped, []);
-  assert.ok(Math.abs(gain - 9) < 1e-9);
+  assert.ok(Math.abs(gain - 13) < 1e-9);
+});
+
+test('hit is worth more from level 40 up to level 60', () => {
+  const hitAt = (characterClass: string, id: string, level: number) =>
+    Math.round(playstyleAt(style(characterClass, id), level).value.hit! * 100) / 100;
+  assert.deepEqual(
+    [26, 40, 50, 60].map((level) => hitAt('Shaman', 'enhancement', level)), [1.1, 1.1, 2.3, 3.5],
+  );
+  assert.equal(hitAt('Rogue', 'damage', 60), 2.5);
+  assert.equal(hitAt('Mage', 'frost', 60), 1.2);
+  for (const [characterClass, id] of [['Druid', 'cat'], ['Druid', 'bear'], ['Priest', 'smite']])
+    assert.equal(hitAt(characterClass, id, 60), style(characterClass, id).value.hit);
+});
+
+test('ranged hit grows with hit, and healers still ignore both', () => {
+  const { hit, rangedHit } = playstyleAt(style('Hunter', 'weaving'), 60).value;
+  assert.ok(Math.abs(hit! - 1.4) < 1e-9);
+  assert.ok(Math.abs(rangedHit! - 0.7) < 1e-9);
+  assert.equal(playstyleAt(style('Priest', 'healer'), 60).value.hit, undefined);
+});
+
+test('the same hit piece beats strength at level 60 but not at level 40', () => {
+  const verdict = (level: number) =>
+    rate(
+      { item: 9, bosses: [] }, helm({ hit: 10 }),
+      hero('Shaman', [worn('HEAD', ['+20 Strength'])], [], level), style('Shaman', 'enhancement'),
+    ).verdict;
+  assert.equal(verdict(40), 'worse');
+  assert.equal(verdict(60), 'better');
 });
