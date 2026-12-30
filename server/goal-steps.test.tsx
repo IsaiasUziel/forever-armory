@@ -64,7 +64,10 @@ const headCatalog: GearCatalog = {
   },
   quests: {
     7: { name: 'A Test Quest', level: 25, minLevel: 20, giver: 'Test Giver', zone: 'Wetlands' },
-    8: { name: 'An Inner Quest', level: 25, minLevel: 20, zone: 'Shadowfang Keep', group: 'dungeon' },
+    8: {
+      name: 'An Inner Quest', level: 25, minLevel: 20, giver: 'Test Giver', zone: 'Wetlands',
+      group: 'dungeon', dungeon: 'Shadowfang Keep',
+    },
   },
   dungeons: { [keep]: { name: 'Shadowfang Keep', levels: [18, 25] } },
   suffixes: {}, sets: {},
@@ -110,6 +113,15 @@ test('goals from one place share a step and the other places follow', () => {
     [['Later Helm', 'Shadowfang Keep · nivel 30'], ['Market Helm', 'casa de subastas']],
   );
   assert.deepEqual(together.links?.map(({ tab }) => tab), ['character', 'dungeons']);
+});
+
+test('a quest done in a dungeon shares the step of its drops', () => {
+  const goals = actionsOf(stepsFor([2, 7])).get('gear-goals')!;
+  assert.equal(goals.title, 'Get 2 of your gear goals in Shadowfang Keep');
+  assert.match(goals.nextStep, /Inner Helm \(An Inner Quest, starts with Test Giver in Wetlands\)/);
+  assert.match(goals.nextStep, /Keep Helm \(Test Boss\)/);
+  assert.ok(goals.sourceIds.includes('forever-quests'));
+  assert.ok(goals.links?.some(({ dungeon }) => dungeon?.id === keep));
 });
 
 test('a goal in a dungeon replaces the dungeon the app would pick', () => {

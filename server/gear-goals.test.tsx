@@ -11,8 +11,10 @@ import { playstylesFor } from '../shared/playstyles';
 import type { Character, EquipmentItem } from '../shared/types';
 import { GearSlot } from '../src/components/CharacterTab';
 import { GoalRoute } from '../src/components/GearGoals';
+import { dungeonOfQuest, sharedName } from '../scripts/quest-dungeons';
 import { SlotUpgradeList } from '../src/components/SlotUpgrades';
 import { en } from '../src/locales/en';
+import { readGearCatalogs } from './gear-catalogs';
 
 const style = playstylesFor('Shaman').find(({ id }) => id === 'elemental')!;
 const worn = (slot: string, id: number): EquipmentItem => ({
@@ -169,4 +171,25 @@ test('marks a weak slot in the armory, also for screen readers', () => {
     );
   assert.ok(render(['HEAD']).includes(`aria-label="Head: Empty. ${en.character.weakSlot}"`));
   assert.ok(!render(['LEGS']).includes('weak-mark'));
+});
+
+test('wings that share a quest go under the name they have in common', () => {
+  assert.equal(sharedName(['Test Keep']), 'Test Keep');
+  assert.equal(sharedName(['Test Keep East', 'Test Keep West']), 'Test Keep');
+  assert.equal(sharedName(['Lower Test Spire', 'Upper Test Spire']), 'Test Spire');
+  assert.equal(sharedName(['One', 'Two']), undefined);
+});
+
+test('the gear files name the dungeon of every quest the dungeon sheets list', async () => {
+  const files = await readGearCatalogs(
+    ['HEAD', 'NECK', 'SHOULDER', 'BACK', 'CHEST', 'WRIST', 'HANDS', 'WAIST', 'LEGS', 'FEET',
+      'FINGER_1', 'TRINKET_1', 'MAIN_HAND', 'RANGED'].map((slot) => goalId(slot, 1)),
+  );
+  const named = new Set<string>();
+  for (const { quests } of files.values())
+    for (const [id, { group, dungeon }] of Object.entries(quests)) {
+      assert.equal(dungeon, dungeonOfQuest(Number(id), group), id);
+      if (dungeon) named.add(id);
+    }
+  assert.ok(named.size > 150, String(named.size));
 });

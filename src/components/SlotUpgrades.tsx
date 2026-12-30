@@ -76,7 +76,11 @@ function useWayText({ quests, dungeons }: GearCatalog) {
               ? [area]
               : []),
           ...(after ? [after === quest.name ? sheet.afterPart : sheet.after(after)] : []),
-          ...(quest.group ? [text.questGroup[quest.group]] : []),
+          ...(quest.dungeon
+            ? [text.questIn(quest.dungeon)]
+            : quest.group
+              ? [text.questGroup[quest.group]]
+              : []),
           ...(source.options ? [sheet.choice(source.options)] : []),
         ];
       }

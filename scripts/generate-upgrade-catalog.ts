@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { need, openItemReader, SITE } from './item-reader';
+import { dungeonOfQuest } from './quest-dungeons';
 import { readQuest, type SiteQuest } from './quest-reader';
 import { readSimDatabase } from './sim-database';
 import { RAIDS } from '../shared/endgame';
@@ -193,7 +194,8 @@ async function readQuestSource(id: number, item: number): Promise<GearSource | n
     }
     const { experience: _, ...facts } = readQuest(quest, quest.l);
     const group = inDungeon ? 'dungeon' : QUEST_GROUPS[quest.y];
-    quests[id] = { ...facts, ...(group ? { group } : {}) };
+    const dungeon = dungeonOfQuest(id, group);
+    quests[id] = { ...facts, ...(group ? { group } : {}), ...(dungeon ? { dungeon } : {}) };
     rewardChoices.set(id, new Set(quest.choose.map(({ i }) => i)));
   }
   const choices = rewardChoices.get(id)!;

@@ -892,7 +892,13 @@ function goalStep(
         .join(' '),
       location: kind === 'crafted' || kind === 'reputation' ? null : place,
       evidence: 'needs-verification',
-      sourceIds: ['forever-api', 'forever-loot', ...(kind === 'quest' ? ['forever-quests'] : [])],
+      sourceIds: [
+        'forever-api',
+        'forever-loot',
+        ...(trip.goals.some(({ upgrade }) => upgrade.ways[0].source.kind === 'quest')
+          ? ['forever-quests']
+          : []),
+      ],
       groups: listed(
         {
           title: t.goalsGroup,

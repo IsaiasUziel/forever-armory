@@ -35,6 +35,7 @@ export interface GearItem extends LootItem {
 
 export type GearQuest = Omit<SheetQuest, 'rewards' | 'unknownReward' | 'experience'> & {
   group?: 'dungeon' | 'elite' | 'raid';
+  dungeon?: string;
 };
 
 export interface GearSuffix {
