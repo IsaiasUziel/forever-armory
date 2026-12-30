@@ -22,9 +22,13 @@ test('opening a favorite does not count as a search', async (context) => {
     else Reflect.deleteProperty(globalThis, 'localStorage');
   });
   const counted: unknown[] = [];
-  context.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
-    counted.push(JSON.parse(String(init.body)));
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (_input: Request | string | URL, init?: RequestInit) => {
+    counted.push(JSON.parse(String(init?.body)));
     return Response.json({ counted: true });
+  }) as typeof fetch;
+  context.after(() => {
+    globalThis.fetch = realFetch;
   });
   const search = (region: string, name: string) => ({ region, name, surname: 'Tester' });
 
