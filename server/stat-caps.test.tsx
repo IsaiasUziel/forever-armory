@@ -4,6 +4,7 @@ import { rate, type LootItem } from '../shared/dungeon-loot';
 import { playstyleAt, playstylesFor } from '../shared/playstyles';
 import { statCaps } from '../shared/stat-caps';
 import type { Character, EquipmentItem } from '../shared/types';
+import { mainGains } from '../src/components/GearStats';
 
 const worn = (slot: string, stats: string[], details?: Partial<EquipmentItem['details']>) =>
   ({
@@ -127,4 +128,22 @@ test('the same hit piece beats strength at level 60 but not at level 40', () => 
     ).verdict;
   assert.equal(verdict(40), 'worse');
   assert.equal(verdict(60), 'better');
+});
+
+test('the short line shows hit while it still helps and hides it once it does nothing', () => {
+  const shown = (hit: number, twoWeapons: boolean) => {
+    const rogue = hero('Rogue', [
+      worn('WRIST', []),
+      worn('CHEST', [`+${hit} Hit`]),
+      ...(twoWeapons ? [worn('OFF_HAND', [], { dps: '(40 damage per second)' })] : []),
+    ]);
+    const damage = style('Rogue', 'damage');
+    const bracers = { ...helm({ hit: 15, agility: 4, armor: 15 }), slot: 'Wrist' };
+    const rating = rate({ item: 9, bosses: [] }, bracers, rogue, damage);
+    return mainGains(rating, playstyleAt(damage, 60)).map(({ key, value }) => `${value} ${key}`);
+  };
+  assert.deepEqual(shown(0, true), ['15 hit', '4 agility']);
+  assert.deepEqual(shown(100, true), ['15 hit', '4 agility']);
+  assert.deepEqual(shown(100, false), ['4 agility', '15 armor']);
+  assert.deepEqual(shown(270, true), ['4 agility', '15 armor']);
 });
