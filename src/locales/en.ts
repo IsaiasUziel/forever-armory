@@ -129,7 +129,9 @@ export const en = {
     level: (count: number) => (count === 1 ? '1 level gained' : `${count} levels gained`),
     to: 'to',
     gear: (count: number) => (count === 1 ? '1 new item worn' : `${count} new items worn`),
-    replaced: (slot: string, item: string) => `${slot} · replaces ${item}`,
+    replaces: (item: string) => `replaces ${item}`,
+    reached: (count: number) =>
+      count === 1 ? '1 goal within reach' : `${count} goals within reach`,
     quests: (count: number) =>
       count === 1 ? '1 quest finished' : `${count} quests finished`,
     skills: 'Professions',

@@ -1,19 +1,21 @@
 import { placeKey } from './dungeon-sheet';
-import { planGoals, type Goal, type GoalStop } from './gear-goals';
-import { gearFile, type GearCatalog, type GearGroup } from './gear-upgrades';
-import { lootEquipment } from './loot-equipment';
+import {
+  placedGoals,
+  planGoals,
+  type GearCatalogs,
+  type Goal,
+  type GoalStop,
+  type PlacedGoal,
+} from './gear-goals';
+import type { GearGroup } from './gear-upgrades';
 import { dungeonNamed } from './loot-reference';
 import type { Playstyle } from './playstyles';
-import type { Character, EquipmentItem } from './types';
-
-export type GearCatalogs = ReadonlyMap<string, GearCatalog>;
+import type { Character } from './types';
 
 export interface WantedGear {
   goals: string[];
   catalogs: GearCatalogs;
 }
-
-export type PlacedGoal = Goal & Pick<GoalStop, 'kind' | 'place'>;
 
 export interface GoalTrip extends GoalStop {
   dungeon?: { id: string; name: string };
@@ -45,10 +47,7 @@ export function reviewGoals(
   collected: number[],
 ): { trip: GoalTrip | null; later: PlacedGoal[]; done: Goal[] } {
   const { stops, done } = planGoals(goals, catalogs, character, style, new Set(collected));
-  const placed = stops.flatMap(({ kind, place, goals: entries }) =>
-    entries.map((goal): PlacedGoal => ({ ...goal, kind, place })),
-  );
-  const known = placed.filter(({ upgrade }) => upgrade.ways.length);
+  const known = placedGoals(stops).filter(({ upgrade }) => upgrade.ways.length);
   const stop = stops.find((entry) => entry.goals.some(isReady));
   const chosen: GoalStop = stop
     ? { ...stop, goals: stop.goals.filter(isReady) }
@@ -71,10 +70,3 @@ export function reviewGoals(
 
 export const isForLater = (goal: Goal) => groupOf(goal) === 'later';
 export const isForSale = isLucky;
-
-export const goalItem = (
-  { upgrade: { rating } }: Goal,
-  catalogs: GearCatalogs,
-  character: Character,
-): EquipmentItem =>
-  lootEquipment(rating, catalogs.get(gearFile(rating.slot)!)!.sets, character);

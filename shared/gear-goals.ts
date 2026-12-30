@@ -7,10 +7,13 @@ import {
   type Upgrade,
   type Way,
 } from './gear-upgrades';
+import { lootEquipment } from './loot-equipment';
 import type { Playstyle } from './playstyles';
-import type { Character } from './types';
+import type { Character, EquipmentItem } from './types';
 
 export const MAX_GOALS = 100;
+
+export type GearCatalogs = ReadonlyMap<string, GearCatalog>;
 
 const GOAL = /^([A-Z_0-9]+):([1-9]\d*)$/;
 
@@ -62,6 +65,8 @@ export interface GoalStop {
   goals: Goal[];
 }
 
+export type PlacedGoal = Goal & Pick<GoalStop, 'kind' | 'place'>;
+
 function stopOf(way: Way | undefined, catalog: GearCatalog): Omit<GoalStop, 'goals'> {
   if (!way) return { kind: 'unknown', place: null };
   const { source } = way;
@@ -100,7 +105,7 @@ const easiestFirst = (a: GoalStop, b: GoalStop) =>
 
 export function planGoals(
   goals: string[],
-  catalogs: ReadonlyMap<string, GearCatalog>,
+  catalogs: GearCatalogs,
   character: Character,
   style: Playstyle,
   collected: ReadonlySet<number>,
@@ -125,3 +130,32 @@ export function planGoals(
   }
   return { stops: [...stops.values()].sort(easiestFirst), done };
 }
+
+export const placedGoals = (stops: GoalStop[]): PlacedGoal[] =>
+  stops.flatMap(({ kind, place, goals }) => goals.map((goal) => ({ ...goal, kind, place })));
+
+const isWithinReach = ({ upgrade: { ways } }: Goal) =>
+  ways.length > 0 && ways[0].group !== 'later';
+
+export function goalsReachedSince(
+  level: number,
+  goals: string[],
+  catalogs: GearCatalogs,
+  character: Character,
+  style: Playstyle,
+  collected: ReadonlySet<number>,
+): PlacedGoal[] {
+  const reachedAt = (at: number) =>
+    placedGoals(
+      planGoals(goals, catalogs, { ...character, level: at }, style, collected).stops,
+    ).filter(isWithinReach);
+  const before = new Set(reachedAt(level).map(({ id }) => id));
+  return reachedAt(character.level).filter(({ id }) => !before.has(id));
+}
+
+export const goalItem = (
+  { upgrade: { rating } }: Goal,
+  catalogs: GearCatalogs,
+  character: Character,
+): EquipmentItem =>
+  lootEquipment(rating, catalogs.get(gearFile(rating.slot)!)!.sets, character);

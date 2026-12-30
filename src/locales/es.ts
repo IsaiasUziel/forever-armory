@@ -127,7 +127,9 @@ export const es: Messages = {
     level: (count) => (count === 1 ? 'Subió 1 nivel' : `Subió ${count} niveles`),
     to: 'a',
     gear: (count) => (count === 1 ? '1 pieza nueva puesta' : `${count} piezas nuevas puestas`),
-    replaced: (slot, item) => `${slot} · en lugar de ${item}`,
+    replaces: (item) => `en lugar de ${item}`,
+    reached: (count) =>
+      count === 1 ? '1 objetivo a tu alcance' : `${count} objetivos a tu alcance`,
     quests: (count) => (count === 1 ? '1 misión terminada' : `${count} misiones terminadas`),
     skills: 'Profesiones',
     raised: (from, to) => `${from} → ${to}`,

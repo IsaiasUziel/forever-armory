@@ -5,13 +5,15 @@ import {
   openGoals,
   planGoals,
   toggleGoal,
+  type GearCatalogs,
   type Goal,
   type GoalStop,
 } from '../../shared/gear-goals';
-import { gearFile, type GearCatalog } from '../../shared/gear-upgrades';
-import { likelyPlaystyle, playstylesFor, type Playstyle } from '../../shared/playstyles';
+import { gearFile } from '../../shared/gear-upgrades';
+import { gearPlaystyle, type Playstyle } from '../../shared/playstyles';
 import type { Character } from '../../shared/types';
 import { useI18n } from '../i18n';
+import type { Messages } from '../locales/en';
 import { useGearCatalogs } from '../lib/use-gear-catalog';
 import type { GoalMarks } from './GoalToggle';
 import { UpgradeRow } from './SlotUpgrades';
@@ -22,6 +24,12 @@ export interface GoalsProps extends GoalMarks {
   onCollected: (items: ReadonlySet<number>) => void;
 }
 
+export const stopName = ({ kind, place }: Pick<GoalStop, 'kind' | 'place'>, t: Messages) =>
+  place ??
+  (kind === 'world' || kind === 'pvp' || kind === 'quest'
+    ? t.goals.stops[kind]
+    : t.goals.stops.unknown);
+
 export function GoalRoute({
   catalogs,
   style,
@@ -30,7 +38,7 @@ export function GoalRoute({
   collected,
   onGoals,
   onCollected,
-}: GoalsProps & { catalogs: ReadonlyMap<string, GearCatalog>; style: Playstyle }) {
+}: GoalsProps & { catalogs: GearCatalogs; style: Playstyle }) {
   const { t } = useI18n();
   const { stops, done } = useMemo(
     () => planGoals(goals, catalogs, character, style, collected),
@@ -79,20 +87,14 @@ export function GoalRoute({
       })}
     </ul>
   );
-  const heading = ({ kind, place }: GoalStop) =>
-    place ? (
-      <span lang="en">{place}</span>
-    ) : kind === 'world' || kind === 'pvp' || kind === 'quest' ? (
-      t.goals.stops[kind]
-    ) : (
-      t.goals.stops.unknown
-    );
   return (
     <>
       {stops.length > 0 && <p className="muted">{t.goals.hint}</p>}
       {stops.map((stop) => (
         <section className="upgrade-group" key={stop.place ?? stop.kind}>
-          <h3>{heading(stop)}</h3>
+          <h3>
+            <span lang={stop.place ? 'en' : undefined}>{stopName(stop, t)}</span>
+          </h3>
           {rows(stop.goals, stop.place)}
         </section>
       ))}
@@ -113,9 +115,7 @@ export function GearGoals({ playstyle, ...props }: GoalsProps & { playstyle: str
   const { character, goals } = props;
   const open = openGoals(goals, character);
   const { catalogs, failed, retry } = useGearCatalogs(goalFiles(open));
-  const style =
-    playstylesFor(character.class).find(({ id }) => id === playstyle) ??
-    likelyPlaystyle(character);
+  const style = gearPlaystyle(character, playstyle);
   if (!open.length || !style) return null;
   return (
     <section className="panel padded gear-goals" aria-labelledby="goals-title">

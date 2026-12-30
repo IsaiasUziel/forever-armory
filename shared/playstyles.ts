@@ -273,6 +273,12 @@ function leadingBranches({ class: characterClass, specialization }: Build): stri
 export const likelyPlaystyle = (character: Build): Playstyle | undefined =>
   styleOfBranch(character, leadingBranches(character)[0]);
 
+export const gearPlaystyle = (
+  character: Build,
+  picked?: string | null,
+): Playstyle | undefined =>
+  playstylesFor(character.class).find(({ id }) => id === picked) ?? likelyPlaystyle(character);
+
 export function plannedPlaystyle(
   character: Build,
   picked?: string | null,

@@ -118,10 +118,32 @@ test('changes can be hidden, and forgetting a character starts over', () =>
     assert.equal(recordVisit(hero({ level: 31 }), later * 5), null);
   }));
 
+test('goals the new levels put within reach say where to get them', () => {
+  const helm = { ...item('HEAD', 9), name: 'Goal Helm' };
+  const html = renderToStaticMarkup(
+    <SinceLastVisit
+      changes={compare(hero(), hero({ level: 27 }))!}
+      reached={[
+        { id: 'HEAD:9', item: helm, kind: 'dungeon', place: 'Near Dungeon' },
+        { id: 'HEAD:8', item: item('HEAD', 8), kind: 'world', place: null },
+      ]}
+      onSelect={() => undefined}
+      onDismiss={() => undefined}
+    />,
+  );
+  assert.match(html, /2 goals within reach/);
+  assert.match(html, /Goal Helm.*Head · Near Dungeon.*Head · Auction house/);
+});
+
 test('long lists are folded', () => {
   const changes = compare(hero(), hero({ completedQuests: [1, 2, 3, 4, 5, 6, 7, 8].map(quest) }));
   const html = renderToStaticMarkup(
-    <SinceLastVisit changes={changes!} onSelect={() => undefined} onDismiss={() => undefined} />,
+    <SinceLastVisit
+      changes={changes!}
+      reached={[]}
+      onSelect={() => undefined}
+      onDismiss={() => undefined}
+    />,
   );
   assert.match(html, /6 quests finished/);
   assert.match(html, /Quest 5<.*3 more.*Quest 6</);

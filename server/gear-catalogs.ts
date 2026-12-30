@@ -1,6 +1,6 @@
 import { goalFiles } from '../shared/gear-goals';
 import type { GearCatalog } from '../shared/gear-upgrades';
-import type { GearCatalogs } from '../shared/goal-trip';
+import type { GearCatalogs } from '../shared/gear-goals';
 
 const readers: Record<string, () => Promise<{ default: unknown }>> = {
   back: () => import('../shared/gear-upgrades/back.json'),

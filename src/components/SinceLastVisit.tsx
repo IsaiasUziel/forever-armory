@@ -2,18 +2,20 @@ import type { ReactNode } from 'react';
 import { ArrowRight, ChevronDown, X } from 'lucide-react';
 import type { EquipmentItem } from '../../shared/types';
 import { useI18n } from '../i18n';
+import type { ReachedGoal } from '../lib/use-reached-goals';
 import type { VisitChanges } from '../lib/visits';
+import { stopName } from './GearGoals';
 import { useItemTooltip } from './ItemTooltip';
 
 const SHORT_LIST = 3;
 
-function NewItem({
+function VisitItem({
   item,
-  replaced,
+  note,
   onSelect,
 }: {
   item: EquipmentItem;
-  replaced: string | null;
+  note?: string;
   onSelect: (item: EquipmentItem) => void;
 }) {
   const { t } = useI18n();
@@ -27,7 +29,7 @@ function NewItem({
         </span>
         <span>
           <span className={`quality-text-${item.quality.toLowerCase()}`}>{item.name}</span>
-          <small>{replaced ? t.visit.replaced(slot, replaced) : slot}</small>
+          <small>{note ? `${slot} · ${note}` : slot}</small>
         </span>
       </button>
       {tooltip}
@@ -58,10 +60,12 @@ function ChangeGroup({ title, entries }: { title: string; entries: ReactNode[] }
 
 export function SinceLastVisit({
   changes,
+  reached,
   onSelect,
   onDismiss,
 }: {
   changes: VisitChanges;
+  reached: ReachedGoal[];
   onSelect: (item: EquipmentItem) => void;
   onDismiss: () => void;
 }) {
@@ -95,9 +99,20 @@ export function SinceLastVisit({
           </section>
         )}
         <ChangeGroup
+          title={t.visit.reached(reached.length)}
+          entries={reached.map(({ id, item, ...stop }) => (
+            <VisitItem key={id} item={item} note={stopName(stop, t)} onSelect={onSelect} />
+          ))}
+        />
+        <ChangeGroup
           title={t.visit.gear(gear.length)}
           entries={gear.map(({ item, replaced }) => (
-            <NewItem key={item.slot} item={item} replaced={replaced} onSelect={onSelect} />
+            <VisitItem
+              key={item.slot}
+              item={item}
+              note={replaced ? t.visit.replaces(replaced) : undefined}
+              onSelect={onSelect}
+            />
           ))}
         />
         <ChangeGroup
