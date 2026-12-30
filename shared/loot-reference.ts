@@ -21,6 +21,9 @@ export const rankedLoot = (
   collected: number[],
 ): DungeonReview[] => reviewLoot(catalog, character, style, new Set(collected));
 
+export const dungeonWithId = (id: string): Dungeon | undefined =>
+  catalog.dungeons.find((dungeon) => dungeon.id === id);
+
 export function dungeonNamed(name: string): Dungeon | undefined {
   const wings = catalog.dungeons.filter((dungeon) => isPartOf(dungeon.name, name));
   return wings.length === 1 ? wings[0] : undefined;

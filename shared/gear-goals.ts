@@ -69,14 +69,14 @@ export type PlacedGoal = Goal & Pick<GoalStop, 'kind' | 'place'>;
 
 function stopOf(way: Way | undefined, catalog: GearCatalog): Omit<GoalStop, 'goals'> {
   if (!way) return { kind: 'unknown', place: null };
-  const { source } = way;
+  const { source, anyWing } = way;
   switch (source.kind) {
     case 'quest': {
       const { dungeon, zone } = catalog.quests[source.quest];
       return { kind: 'quest', place: dungeon ?? way.area ?? zone ?? null };
     }
     case 'dungeon':
-      return { kind: 'dungeon', place: catalog.dungeons[source.dungeon].name };
+      return { kind: 'dungeon', place: anyWing?.instance ?? catalog.dungeons[source.dungeon].name };
     case 'raid':
     case 'creature':
     case 'vendor':
@@ -103,6 +103,20 @@ const easiestFirst = (a: GoalStop, b: GoalStop) =>
   b.goals.length - a.goals.length ||
   (a.place ?? '').localeCompare(b.place ?? '');
 
+function wingToShare(
+  { upgrade }: Goal,
+  catalog: GearCatalog,
+  stops: ReadonlyMap<string, GoalStop>,
+): { stop: GoalStop; upgrade: Upgrade } | null {
+  const [{ anyWing }, ...others] = upgrade.ways;
+  for (const wing of anyWing!.wings) {
+    const stop = stops.get(stopOf(wing, catalog).place!);
+    if (stop && (wing.group !== 'later' || wing === anyWing!.wings[0]))
+      return { stop, upgrade: { ...upgrade, ways: [{ ...wing, anyWing }, ...others] } };
+  }
+  return null;
+}
+
 export function planGoals(
   goals: string[],
   catalogs: GearCatalogs,
@@ -112,6 +126,14 @@ export function planGoals(
 ): { stops: GoalStop[]; done: Goal[] } {
   const stops = new Map<string, GoalStop>();
   const done: Goal[] = [];
+  const inAnyWing: { goal: Goal; catalog: GearCatalog }[] = [];
+  const place = (goal: Goal, catalog: GearCatalog) => {
+    const where = stopOf(goal.upgrade.ways[0], catalog);
+    const key = where.place ?? where.kind;
+    const stop = stops.get(key) ?? { ...where, goals: [] };
+    stop.goals.push(goal);
+    stops.set(key, stop);
+  };
   for (const id of openGoals(goals, character)) {
     const parsed = parseGoal(id);
     const catalog = parsed && catalogs.get(gearFile(parsed.slot)!);
@@ -122,11 +144,14 @@ export function planGoals(
       done.push({ id, upgrade });
       continue;
     }
-    const { kind, place } = stopOf(upgrade.ways[0], catalog);
-    const key = place ?? kind;
-    const stop = stops.get(key) ?? { kind, place, goals: [] };
-    stop.goals.push({ id, upgrade });
-    stops.set(key, stop);
+    const goal = { id, upgrade };
+    if (upgrade.ways[0]?.anyWing) inAnyWing.push({ goal, catalog });
+    else place(goal, catalog);
+  }
+  for (const { goal, catalog } of inAnyWing) {
+    const shared = wingToShare(goal, catalog, stops);
+    if (shared) shared.stop.goals.push({ id: goal.id, upgrade: shared.upgrade });
+    else place(goal, catalog);
   }
   return { stops: [...stops.values()].sort(easiestFirst), done };
 }

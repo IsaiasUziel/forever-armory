@@ -251,6 +251,7 @@ const text = {
     dropSources: {
       several: 'several enemies', more: (count: number) => `and ${count} more`,
     },
+    anyWing: 'in any wing',
     spellsGroup: 'Look for these in your spellbook',
     upcomingGroup: 'Not available yet',
     spellsNote: 'If one is missing, ask your class trainer.',
@@ -403,6 +404,7 @@ const text = {
     dropSources: {
       several: 'varios enemigos', more: (count: number) => `y ${count} más`,
     },
+    anyWing: 'en cualquier ala',
     spellsGroup: 'Búscalos en tu libro de hechizos',
     upcomingGroup: 'Todavía no disponibles',
     spellsNote: 'Si falta alguno, consulta al instructor de tu clase.',
@@ -721,7 +723,7 @@ function lootStep(
 }
 
 function goalDetails(
-  { source, group, inLog, after }: Way,
+  { source, group, inLog, after, anyWing }: Way,
   catalogs: GearCatalogs,
   goal: GearGoal,
   language: Language,
@@ -741,7 +743,7 @@ function goalDetails(
     }
     case 'dungeon':
     case 'raid':
-      return [dropSource(source.bosses, t.dropSources)];
+      return [dropSource(source.bosses, t.dropSources), ...(anyWing ? [t.anyWing] : [])];
     case 'creature':
       return [dropSource(source.names, t.dropSources)];
     case 'vendor':

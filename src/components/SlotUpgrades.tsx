@@ -39,12 +39,12 @@ function useWayText({ quests, dungeons }: GearCatalog) {
   const { t } = useI18n();
   const { ways: text } = t.upgrades;
   const { sheet, sources } = t.dungeons;
-  const title = ({ source }: Way): string => {
+  const title = ({ source, anyWing }: Way): string => {
     switch (source.kind) {
       case 'quest':
         return text.quest(quests[source.quest].name);
       case 'dungeon':
-        return dungeons[source.dungeon].name;
+        return anyWing ? text.anyWing(anyWing.instance) : dungeons[source.dungeon].name;
       case 'raid':
         return source.place;
       case 'creature':
@@ -139,7 +139,7 @@ export function UpgradeRow({
   const source =
     place === undefined
       ? way
-      : [t.slots[rating.slot], ...(way === place ? [] : [way])].join(' · ');
+      : [t.slots[rating.slot], ...(way === place || first?.anyWing?.instance === place ? [] : [way])].join(' · ');
   const gains = verdict === 'check' ? [] : mainGains(rating, style);
   return (
     <li className={`loot-row quality-${piece.quality.toLowerCase()}`}>

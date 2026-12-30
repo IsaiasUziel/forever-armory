@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { weakSlots } from '../shared/gear-catalog';
+import { WINGS } from '../shared/dungeon-wings';
 import gearData from '../shared/gear-catalog.json';
 import {
   goalId, goalsReachedSince, isGoal, MAX_GOALS, openGoals, parseGoal, planGoals, toggleGoal,
 } from '../shared/gear-goals';
 import type { GearCatalog, GearItem, GearSource } from '../shared/gear-upgrades';
+import lootCatalog from '../shared/loot-catalog.json';
 import { playstylesFor } from '../shared/playstyles';
 import type { Character, EquipmentItem } from '../shared/types';
 import { GearSlot } from '../src/components/CharacterTab';
@@ -55,6 +57,7 @@ const catalogs = new Map<string, GearCatalog>([
     suffixes: {}, sets: {},
   }],
 ]);
+const monastery = WINGS['Scarlet Monastery'];
 const goals = [13, 11, 14, 12, 10].map((item) => goalId('HEAD', item));
 const finished = hero({ completedQuests: [{ id: 8, name: 'A Finished Quest' }] });
 const plan = (character = finished, collected = new Set<number>()) =>
@@ -71,6 +74,53 @@ test('groups the goals by place, the easiest place first', () => {
     ['world', 'Market Helm'],
     ['unknown', 'Lost Helm'],
   ]);
+});
+
+const wingCatalog: GearCatalog = {
+  ...catalogs.get('head')!,
+  items: {
+    20: piece('Any Wing Helm', monastery.map((dungeon) => ({ kind: 'dungeon', dungeon, bosses: [] })), {
+      requiredLevel: 20,
+    }),
+    21: piece('Two Wing Helm', monastery.slice(2).map((dungeon) => ({ kind: 'dungeon', dungeon, bosses: [] })), {
+      requiredLevel: 20,
+    }),
+    22: piece('Cathedral Helm', [{ kind: 'dungeon', dungeon: monastery[3], bosses: ['Test Boss'] }], {
+      requiredLevel: 20,
+    }),
+  },
+  dungeons: Object.fromEntries(
+    lootCatalog.dungeons.map(({ id, name, levels }) => [id, { name, levels: [levels[0], levels[1]] }]),
+  ),
+};
+const planWings = (level: number, ...items: number[]) =>
+  planGoals(
+    items.map((item) => goalId('HEAD', item)), new Map([['head', wingCatalog]]),
+    hero({ level }), style, new Set(),
+  );
+
+test('a piece from every wing goes under the dungeon, or with the goals of a wing within reach', () => {
+  assert.deepEqual(outline(planWings(40, 20)), [['Scarlet Monastery', 'Any Wing Helm']]);
+  assert.deepEqual(outline(planWings(40, 21)), [['Scarlet Monastery Armory', 'Two Wing Helm']]);
+  assert.deepEqual(outline(planWings(40, 20, 22)), [
+    ['Scarlet Monastery Cathedral', 'Cathedral Helm', 'Any Wing Helm'],
+  ]);
+  assert.deepEqual(outline(planWings(32, 20, 22)), [
+    ['Scarlet Monastery', 'Any Wing Helm'],
+    ['Scarlet Monastery Cathedral', 'Cathedral Helm'],
+  ]);
+  const [{ goals: [, joined] }] = planWings(40, 20, 22).stops;
+  assert.deepEqual(joined.upgrade.ways[0].source, {
+    kind: 'dungeon', dungeon: 'scarlet-monastery-cathedral', bosses: [],
+  });
+});
+
+test('every wing of the reference belongs to its dungeon', () => {
+  for (const [instance, wings] of Object.entries(WINGS))
+    assert.deepEqual(
+      lootCatalog.dungeons.filter(({ name }) => name.includes(instance)).map(({ id }) => id).sort(),
+      wings.toSorted(),
+    );
 });
 
 test('finds the goals that the levels gained put within reach', () => {
