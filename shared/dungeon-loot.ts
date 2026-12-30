@@ -80,6 +80,7 @@ export interface RatedDrop extends Drop {
   replaces: EquipmentItem[];
   changes: StatChange[];
   capped: StatKey[];
+  counted: ItemStats;
   averageHit: { next: number; current: number } | null;
   fromLevel: number | null;
 }
@@ -306,6 +307,7 @@ export function rate(
     replaces,
     changes: changesBetween(piece.stats, total(replaces.map(wornStats))),
     capped: offered.capped,
+    counted: offered.stats,
     averageHit: changesAttacks ? null : averageHits(piece, replaces, style, slot),
     fromLevel: piece.requiredLevel > character.level ? piece.requiredLevel : null,
   };

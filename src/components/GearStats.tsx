@@ -64,9 +64,17 @@ const statsBehind = ({ key, value }: ShownStat) =>
       ? Object.fromEntries([...COMMON_RESISTANCES].map((resistance) => [resistance, value]))
       : { [key]: value };
 
-export function mainGains({ changes, capped, slot }: Rating, style: Playstyle): ShownStat[] {
-  const value = (gain: ShownStat) => worth(statsBehind(gain), style, slot);
-  return merged(changes.filter((change) => change.value > 0 && !capped.includes(change.key)))
+export function mainGains(
+  { piece, changes, capped, counted, slot }: Rating,
+  style: Playstyle,
+): ShownStat[] {
+  const usefulShare = (key: ShownKey) => {
+    const stat = capped.find((entry) => entry === key);
+    return stat ? (counted[stat] ?? 0) / (piece.stats[stat] ?? 1) : 1;
+  };
+  const value = (gain: ShownStat) =>
+    worth(statsBehind(gain), style, slot) * usefulShare(gain.key);
+  return merged(changes.filter((change) => change.value > 0))
     .filter((gain) => value(gain) > 0)
     .sort((a, b) => value(b) - value(a))
     .slice(0, MAIN_GAINS);
