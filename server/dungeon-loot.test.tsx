@@ -343,6 +343,18 @@ test('dungeons at the character level with more upgrades go first', () => {
   assert.deepEqual(rankDungeons(reviews, 20).map((entry) => entry.dungeon.id), ['two', 'one', 'far']);
 });
 
+test('loot without a named enemy is shown but does not recommend a dungeon', () => {
+  const items = { 1: piece(), 2: piece({ slot: 'Legs' }) };
+  const common = { ...dungeon('common', [15, 25], []), drops: [1, 2].map((item) => ({ item, bosses: [] })) };
+  const reviews = [common, dungeon('boss', [16, 25], [1])].map((entry) =>
+    reviewDungeon(entry, items, hero(), style('Shaman', 'elemental')));
+  assert.equal(reviews[0].suited.length, 2);
+  assert.deepEqual(improvedSlots(reviews[0]), []);
+  assert.deepEqual(rankDungeons(reviews, 20).map((entry) => entry.dungeon.id), ['boss', 'common']);
+  assert.equal(slotSource(reviews, 'HEAD')?.dungeon.id, 'boss');
+  assert.equal(slotSource(reviews, 'LEGS')?.dungeon.id, 'common');
+});
+
 test('an empty slot points to the dungeon that can fill it soonest', () => {
   const items = {
     1: piece({ requiredLevel: 40 }), 2: piece({ requiredLevel: 28 }), 3: piece({ slot: 'Legs' }),
@@ -641,6 +653,13 @@ const card = (name: string, equipment: EquipmentItem[] = []) => {
     { item: Number(id), piece: item, slot: 'HEAD' }, catalog.sets, { equipment },
   );
 };
+
+test('every wing lists the drops of its common enemies', () => {
+  const winged = /^Scarlet Monastery|^Dire Maul (East|West)|^Stratholme|Blackrock Spire$/;
+  const wings = catalog.dungeons.filter(({ name }) => winged.test(name));
+  assert.equal(wings.length, 10);
+  for (const { name, drops } of wings) assert.ok(drops.some(({ bosses }) => !bosses.length), name);
+});
 
 test('a drop has the same tooltip as a worn piece', () => {
   const html = renderToStaticMarkup(<ItemTooltipBody item={card("Rhahk'Zor's Hammer")} />)

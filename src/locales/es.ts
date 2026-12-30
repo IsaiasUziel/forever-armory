@@ -628,6 +628,7 @@ export const es: Messages = {
     notes: [
       'Primero va lo que más mejora tu equipo. Cada fila nombra las mejoras que más valora tu estilo.',
       'El botín es el de WoW Forever, según las referencias comunitarias wowsims y WCLBox. Todavía no se conocen las probabilidades de caída en Forever.',
+      'Para recomendar una mazmorra contamos solo el botín de jefes y enemigos con nombre. En las que tienen alas, el ala del botín de los enemigos comunes es aproximada.',
       'Cada sugerencia suma los atributos que valora tu estilo, con pesos aproximados.',
       'El golpe que pasa del tope contra jefes de banda (8% para ataques, 17% para hechizos) cuenta poco o nada. Lo mismo pasa con la defensa que sobra cuando ya no pueden darte críticos.',
       'El arma de la mano izquierda cuenta por el 30% de su daño.',

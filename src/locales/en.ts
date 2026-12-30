@@ -616,6 +616,7 @@ export const en = {
     notes: [
       'The biggest upgrades come first. Each row names the gains your playstyle values most.',
       'This is WoW Forever loot, taken from the wowsims and WCLBox community references. Forever drop chances are not known yet.',
+      'To recommend a dungeon we count only the loot of bosses and named enemies. In dungeons with wings, the wing of common enemy drops is approximate.',
       'Each suggestion adds up the stats your playstyle values, with approximate weights.',
       'Hit past the cap against raid bosses (8% for attacks, 17% for spells) counts for less or nothing. So does Defense past the point where they cannot crit you.',
       'An off-hand weapon counts for 30% of its damage.',

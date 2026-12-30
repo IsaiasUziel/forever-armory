@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { need, openItemReader, SITE } from './item-reader';
+import { need, openItemReader, readEach, SITE } from './item-reader';
 import { dungeonOfQuest } from './quest-dungeons';
 import { readQuest, type SiteQuest } from './quest-reader';
 import { readSimDatabase } from './sim-database';
@@ -316,14 +316,14 @@ async function readPiece(item: SimItem, entry: ListedItem): Promise<LootItem | n
 
 const sets = { ...(dungeonCatalog.sets as unknown as LootCatalog['sets']), ...loot.sets };
 const files = new Map<string, Record<string, GearItem>>();
-for (const item of simItems.values()) {
+await readEach(simItems.values(), async (item) => {
   const file = FILES[item.type ?? 0];
   const entry = listed.get(item.id);
-  if (!file || !entry || item.phase > RELEASED_PHASE || item.quality < UNCOMMON) continue;
+  if (!file || !entry || item.phase > RELEASED_PHASE || item.quality < UNCOMMON) return;
   const sources = await readSources(item);
-  if (!sources.length) continue;
+  if (!sources.length) return;
   const read = await readPiece(item, entry);
-  if (!read) continue;
+  if (!read) return;
   const { set, ...piece } = read;
   const faction = FACTIONS[item.factionRestriction ?? 0];
   const options = item.randomSuffixOptions?.filter((id) => suffixes.has(id)) ?? [];
@@ -337,7 +337,7 @@ for (const item of simItems.values()) {
     ...(options.length && budget ? { suffixes: options, budget } : {}),
   };
   files.set(file, items);
-}
+});
 
 function used<T>(all: Record<string, T>, ids: Iterable<string | number>): Record<string, T> {
   return Object.fromEntries([...new Set(ids)].flatMap((id) => (all[id] ? [[id, all[id]]] : [])));
