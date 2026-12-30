@@ -39,6 +39,7 @@ const piece = (name: string, sources: GearSource[], extra: Partial<GearItem> = {
 });
 const dungeonId = (name: string) => lootCatalog.dungeons.find((entry) => entry.name === name)!.id;
 const keep = dungeonId('Shadowfang Keep');
+const monastery = lootCatalog.dungeons.filter(({ name }) => name.startsWith('Scarlet Monastery'));
 const headCatalog: GearCatalog = {
   build: '1', generatedAt: '2026-12-29T00:00:00.000Z',
   items: {
@@ -61,6 +62,7 @@ const headCatalog: GearCatalog = {
     9000010: piece('Second Helm', [{ kind: 'vendor', name: 'Seller', place: 'Second Town' }]),
     9000011: piece('Third Helm', [{ kind: 'vendor', name: 'Seller', place: 'Third Town' }]),
     9000007: piece('Inner Helm', [{ kind: 'quest', quest: 8 }]),
+    9000012: piece('Wing Helm', monastery.map(({ id }) => ({ kind: 'dungeon', dungeon: id, bosses: [] }))),
   },
   quests: {
     7: { name: 'A Test Quest', level: 25, minLevel: 20, giver: 'Test Giver', zone: 'Wetlands' },
@@ -69,7 +71,12 @@ const headCatalog: GearCatalog = {
       group: 'dungeon', dungeon: 'Shadowfang Keep',
     },
   },
-  dungeons: { [keep]: { name: 'Shadowfang Keep', levels: [18, 25] } },
+  dungeons: {
+    [keep]: { name: 'Shadowfang Keep', levels: [18, 25] },
+    ...Object.fromEntries(
+      monastery.map(({ id, name, levels: [low, high] }) => [id, { name, levels: [low, high] }]),
+    ),
+  },
   suffixes: {}, sets: {},
 };
 const catalogs = new Map([['head', headCatalog], ['shoulder', headCatalog]]);
@@ -122,6 +129,20 @@ test('a quest done in a dungeon shares the step of its drops', () => {
   assert.match(goals.nextStep, /Keep Helm \(Test Boss\)/);
   assert.ok(goals.sourceIds.includes('forever-quests'));
   assert.ok(goals.links?.some(({ dungeon }) => dungeon?.id === keep));
+});
+
+test('a piece from every wing sends the player to the dungeon and links to one wing', () => {
+  const head = goalId('HEAD', 9000012);
+  const { title, nextStep, links } = actionsOf(
+    computedSteps(hero({ level: 40 }), 'dungeons', 'en', [], null, [], {
+      goals: [head], catalogs,
+    }),
+  ).get('gear-goals')!;
+  assert.equal(title, 'Get 1 of your gear goals in Scarlet Monastery');
+  assert.match(nextStep, /Wing Helm \(several enemies, in any wing\)/);
+  assert.deepEqual(links?.at(-1)?.dungeon, {
+    id: 'scarlet-monastery-graveyard', name: 'Scarlet Monastery Graveyard',
+  });
 });
 
 test('a goal in a dungeon replaces the dungeon the app would pick', () => {

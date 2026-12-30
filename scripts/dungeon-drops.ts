@@ -1,3 +1,4 @@
+import { WINGS } from '../shared/dungeon-wings';
 import { readSimDatabase, SIM_REPOSITORY } from './sim-database';
 import { TRASH_WINGS } from './trash-wings';
 
@@ -8,7 +9,7 @@ const ZONES: Record<string, string> = {
   'hall-of-thanes': 'The Hall of Thanes',
   'shapers-terrace': "The Shaper's Terrace",
 };
-const WINGED_ZONES = ['Scarlet Monastery', 'Dire Maul', 'Stratholme', 'Blackrock Spire'];
+const WINGED_ZONES = Object.keys(WINGS);
 const DIRE_MAUL_WEST_ENEMIES = [
   'Arcane Aberration', 'Arcane Torrent', 'Mana Remnant', 'Residual Monstrosity',
   'Eldreth Apparition', 'Eldreth Phantasm', 'Eldreth Spectre', 'Eldreth Spirit',

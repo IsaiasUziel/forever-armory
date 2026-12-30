@@ -486,6 +486,7 @@ export const en = {
         elite: 'Needs a group',
         raid: 'Takes place in a raid',
       },
+      anyWing: (dungeon: string) => `${dungeon}, any wing`,
       creature: (place: string) => `Enemies in ${place}`,
       world: 'Random enemy drop',
       worldHint: 'Look for it at the auction house.',

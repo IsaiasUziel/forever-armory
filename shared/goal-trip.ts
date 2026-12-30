@@ -8,7 +8,7 @@ import {
   type PlacedGoal,
 } from './gear-goals';
 import type { GearGroup } from './gear-upgrades';
-import { dungeonNamed } from './loot-reference';
+import { dungeonNamed, dungeonWithId } from './loot-reference';
 import type { Playstyle } from './playstyles';
 import type { Character } from './types';
 
@@ -33,7 +33,7 @@ function dungeonOf({ kind, place, goals }: GoalStop): GoalTrip['dungeon'] {
   const [id] = goals.flatMap(({ upgrade: { ways: [{ source }] } }) =>
     source.kind === 'dungeon' ? [source.dungeon] : [],
   );
-  if (id) return { id, name: place };
+  if (id) return { id, name: dungeonWithId(id)?.name ?? place };
   const known = dungeonNamed(place);
   return known && placeKey(known.name) === placeKey(place)
     ? { id: known.id, name: known.name }

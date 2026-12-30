@@ -10,6 +10,7 @@ import {
   type Rating,
 } from './dungeon-loot';
 import type { SheetQuest } from './dungeon-sheet';
+import { WINGS } from './dungeon-wings';
 import { addStat, type ItemStats, type StatKey } from './item-stats';
 import { worth, type Playstyle } from './playstyles';
 import type { Character } from './types';
@@ -63,6 +64,7 @@ export interface Way {
   inLog?: boolean;
   area?: string;
   after?: string;
+  anyWing?: { instance: string; wings: Way[] };
 }
 
 export interface Upgrade {
@@ -179,6 +181,20 @@ const byEase = (a: Way, b: Way) =>
   GEAR_GROUPS.indexOf(a.group) - GEAR_GROUPS.indexOf(b.group) ||
   (a.fromLevel ?? 0) - (b.fromLevel ?? 0);
 
+const isWingOf = (wings: string[], source: GearSource) =>
+  source.kind === 'dungeon' && !source.bosses.length && wings.includes(source.dungeon);
+
+function joinWings(ways: Way[], sources: GearSource[]): Way[] {
+  return Object.entries(WINGS).reduce((joined, [instance, wings]) => {
+    if (sources.filter((source) => isWingOf(wings, source)).length < wings.length) return joined;
+    const open = joined.filter(({ source }) => isWingOf(wings, source));
+    return joined.flatMap((way) => {
+      if (way === open[0]) return [{ ...way, anyWing: { instance, wings: open } }];
+      return open.includes(way) ? [] : [way];
+    });
+  }, ways);
+}
+
 export function waysTo(
   item: GearItem,
   catalog: Pick<GearCatalog, 'quests' | 'dungeons'>,
@@ -186,7 +202,7 @@ export function waysTo(
   levelsAhead = LEVELS_AHEAD,
 ): Way[] {
   if (!isOpenTo(item.faction, player) || !hasSkill(item, player)) return [];
-  return item.sources
+  const ways = item.sources
     .flatMap((source): Way[] => {
       const way = wayOf(source, item, catalog, player);
       if (!way) return [];
@@ -196,6 +212,7 @@ export function waysTo(
       return way.group === 'luck' ? [] : [{ ...way, group: 'later', fromLevel }];
     })
     .sort(byEase);
+  return joinWings(ways, item.sources);
 }
 
 function withSuffix({ shares }: GearSuffix, item: GearItem): ItemStats {

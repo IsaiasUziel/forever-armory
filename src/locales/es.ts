@@ -498,6 +498,7 @@ export const es: Messages = {
         elite: 'Pide un grupo',
         raid: 'Se hace en una banda',
       },
+      anyWing: (dungeon) => `${dungeon}, cualquier ala`,
       creature: (place) => `Enemigos de ${place}`,
       world: 'Botín de enemigos al azar',
       worldHint: 'Búscala en la casa de subastas.',

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { WINGS } from '../shared/dungeon-wings';
 import {
   comingFrom,
   GEAR_FILES,
@@ -109,6 +110,27 @@ test('counts an outgrown dungeon as easy and a coming one as later', () => {
     ['low', 'near', 'high'].map((id) => [at(id).group, at(id).fromLevel]),
     [['easy', null], ['effort', null], ['later', 48]],
   );
+});
+
+test('joins the wings of a dungeon only when common enemies drop the piece in all of them', () => {
+  const dungeons = {
+    'stratholme-main-gate': { name: 'Main Gate', levels: [38, 45] as [number, number] },
+    'stratholme-service-gate': { name: 'Service Gate', levels: [30, 35] as [number, number] },
+    near: { name: 'Near Dungeon', levels: [35, 45] as [number, number] },
+  };
+  const ways = (...sources: [string, string[]][]) =>
+    waysTo(
+      piece(sources.map(([dungeon, bosses]) => ({ kind: 'dungeon', dungeon, bosses }))),
+      catalogOf({}, { dungeons }), hero(),
+    ).map(({ source, group, anyWing }) => [
+      source.kind === 'dungeon' && source.dungeon, group, anyWing?.instance,
+    ]);
+  const [main, service] = WINGS.Stratholme;
+  assert.deepEqual(ways([main, []], ['near', []], [service, []]), [
+    [service, 'easy', 'Stratholme'], ['near', 'effort', undefined],
+  ]);
+  assert.equal(ways([main, []], [service, ['Test Boss']]).length, 2);
+  assert.deepEqual(ways([main, []]), [[main, 'effort', undefined]]);
 });
 
 test('offers crafted pieces by what the character or others can make', () => {
