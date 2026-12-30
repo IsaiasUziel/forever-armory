@@ -30,7 +30,7 @@ The interface and the plans are available in English and Spanish. In-game names 
 
 Credentials stay on the Bun server. Bun loads `.env` automatically. Live guides send the fetched character data and the context you enter to the configured OpenRouter model. With Convex configured, the server stores:
 - the public profile line of each character it finds (name, region, level, class, race, faction, avatar) and how many people searched for it;
-- for each search, a salted hash of the visitor, character, and day, so a visitor counts once a day; these are deleted after two days;
+- for each search, a salted hash of the visitor, character, and day, so a visitor counts once a day; these are deleted after two days. Opening a character saved as a favorite in that browser is not counted;
 - for each account, the Discord ID and name, the favorite characters, and for each favorite its guide and talent plans, collected loot, gear goals, playstyle and reported spells, until the player removes the favorite or deletes the account. The email Discord shares at sign-in is not kept;
 - daily totals of how often a plan failed or the server had to correct the model, by model, goal, and whether the character is level 60. They hold no character, visitor, or text, and are deleted after 180 days.
 

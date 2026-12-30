@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import type { TopSearch } from '../../shared/types';
+import type { Character, TopSearch } from '../../shared/types';
 import { request } from './api';
+import { isFavorite } from './storage';
 
-// The public list may come from a CDN copy up to a minute old. A list newer
-// than that is kept instead of being replaced by an older copy.
 const FRESH_MS = 60_000;
 
 let cached: TopSearch[] = [];
@@ -11,25 +10,38 @@ let fetchedAt = 0;
 let pending: Promise<void> | null = null;
 const listeners = new Set<(list: TopSearch[]) => void>();
 
-/** Shares a newer list with every mounted form, now and on later visits. */
-export function publishTopSearches(list: TopSearch[]) {
+function publishTopSearches(list: TopSearch[]) {
   cached = list;
   fetchedAt = Date.now();
   for (const listener of listeners) listener(list);
+}
+
+export async function countSearch(
+  character: Pick<Character, 'region' | 'slug' | 'name' | 'surname'>,
+) {
+  if (isFavorite(character)) return;
+  const { region, name, surname } = character;
+  await request<{ counted: boolean; characters?: TopSearch[] }>('/api/searches', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ region, name, surname }),
+  })
+    .then(({ data }) => {
+      if (data.characters) publishTopSearches(data.characters);
+    })
+    .catch(() => undefined);
 }
 
 function refresh() {
   if (pending || Date.now() - fetchedAt < FRESH_MS) return;
   pending = request<{ characters: TopSearch[] }>('/api/top-searches')
     .then(({ data }) => publishTopSearches(data.characters))
-    // Without the list the form still works; the next visit tries again.
     .catch(() => undefined)
     .finally(() => {
       pending = null;
     });
 }
 
-/** The most searched characters: the last known list at once, then fresher. */
 export function useTopSearches(): TopSearch[] {
   const [characters, setCharacters] = useState(cached);
   useEffect(() => {
