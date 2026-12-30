@@ -14,7 +14,7 @@ import {
   type Way,
 } from '../../shared/gear-upgrades';
 import { lootEquipment } from '../../shared/loot-equipment';
-import { likelyPlaystyle, playstylesFor, type Playstyle } from '../../shared/playstyles';
+import { gearPlaystyle, type Playstyle } from '../../shared/playstyles';
 import type { Character } from '../../shared/types';
 import { gameText, useI18n } from '../i18n';
 import { dataDate } from '../lib/dates';
@@ -342,9 +342,7 @@ export function SlotUpgrades({
   const { catalogs, failed, retry } = useGearCatalogs(file ? [file] : []);
   const catalog = file && catalogs?.get(file);
   const worn = character.equipment.find((item) => item.slot === slot);
-  const style =
-    playstylesFor(character.class).find(({ id }) => id === playstyle) ??
-    likelyPlaystyle(character);
+  const style = gearPlaystyle(character, playstyle);
   useEffect(() => {
     if (slot && !dialog.current?.open) dialog.current?.showModal();
   }, [slot]);

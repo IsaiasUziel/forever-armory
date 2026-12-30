@@ -18,17 +18,19 @@ import {
 import { questRewards, rewardItem, type RewardLead } from './dungeon-rewards';
 import { isPartOf, placeKey } from './dungeon-sheet';
 import { reviewLevelingGear, type RatedPiece } from './gear-catalog';
-import type { Goal as GearGoal } from './gear-goals';
-import { gearFile, type Way } from './gear-upgrades';
 import {
   goalItem,
+  type GearCatalogs,
+  type Goal as GearGoal,
+  type PlacedGoal,
+} from './gear-goals';
+import { gearFile, type Way } from './gear-upgrades';
+import {
   isForLater,
   isForSale,
   levelOf,
   reviewGoals,
-  type GearCatalogs,
   type GoalTrip,
-  type PlacedGoal,
   type WantedGear,
 } from './goal-trip';
 import { emptySlotArt } from './game-art';

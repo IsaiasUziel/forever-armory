@@ -22,7 +22,7 @@ import { afterChosenZone, repeatsStep, teachesListedSpell } from './plan-review'
 import { professionFacts } from './profession-claims';
 import type { SharedStore } from './rate-limit';
 import { chosenPlaystyle, distinctPlaystyle } from '../shared/playstyles';
-import type { GearCatalogs } from '../shared/goal-trip';
+import type { GearCatalogs } from '../shared/gear-goals';
 import { withQuestReference } from '../shared/quest-catalog';
 import { questExperience } from '../shared/quest-experience';
 import { spellCatalogFor } from '../shared/spell-catalog';

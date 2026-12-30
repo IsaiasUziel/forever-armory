@@ -31,6 +31,7 @@ import type { Character, EquipmentItem } from '../../shared/types';
 import { gameText, useI18n } from '../i18n';
 import { planProgress } from '../lib/plan-progress';
 import type { SavedPlan } from '../lib/storage';
+import { useReachedGoals } from '../lib/use-reached-goals';
 import type { VisitChanges } from '../lib/visits';
 import type { NextTalents } from '../../shared/talent-plan';
 import { leadBranch } from '../lib/talents';
@@ -317,6 +318,13 @@ export function CharacterTab({
   const { t } = useI18n();
   const [selected, setSelected] = useState<EquipmentItem | null>(null);
   const [searched, setSearched] = useState<string | null>(null);
+  const reached = useReachedGoals(
+    character,
+    playstyle,
+    goals,
+    collected,
+    changes?.level?.from,
+  );
   const slot = (side: TooltipSide) => (name: string) => (
     <GearSlot
       key={name}
@@ -335,6 +343,7 @@ export function CharacterTab({
       {changes && (
         <SinceLastVisit
           changes={changes}
+          reached={reached}
           onSelect={setSelected}
           onDismiss={onDismissChanges}
         />

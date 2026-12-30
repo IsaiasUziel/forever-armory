@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { weakSlots } from '../shared/gear-catalog';
 import gearData from '../shared/gear-catalog.json';
 import {
-  goalId, isGoal, MAX_GOALS, openGoals, parseGoal, planGoals, toggleGoal,
+  goalId, goalsReachedSince, isGoal, MAX_GOALS, openGoals, parseGoal, planGoals, toggleGoal,
 } from '../shared/gear-goals';
 import type { GearCatalog, GearItem, GearSource } from '../shared/gear-upgrades';
 import { playstylesFor } from '../shared/playstyles';
@@ -71,6 +71,20 @@ test('groups the goals by place, the easiest place first', () => {
     ['world', 'Market Helm'],
     ['unknown', 'Lost Helm'],
   ]);
+});
+
+test('finds the goals that the levels gained put within reach', () => {
+  const reached = (from: number, to: number, collected: number[] = [], saved = goals) =>
+    goalsReachedSince(
+      from, saved, catalogs, { ...finished, level: to }, style, new Set(collected),
+    ).map(({ upgrade, place }) => [upgrade.rating.piece.name, place]);
+  const dungeon = [['Dungeon Helm', 'Near Dungeon'], ['Second Dungeon Helm', 'Near Dungeon']];
+  assert.deepEqual(reached(31, 34), [['Quest Helm', 'Wetlands']]);
+  assert.deepEqual(reached(34, 35), dungeon);
+  assert.deepEqual(reached(29, 40), [['Quest Helm', 'Wetlands'], ...dungeon, ['Market Helm', null]]);
+  assert.deepEqual(reached(34, 35, [11]), [dungeon[1]]);
+  assert.deepEqual(reached(34, 35, [], []), []);
+  assert.deepEqual(reached(35, 45), []);
 });
 
 test('sends a quest from the log to the area where the player has it', () => {

@@ -28,7 +28,7 @@ import { parseCharacterPath } from '../../shared/character-path';
 import { emptySlotArt } from '../../shared/game-art';
 import { lootEquipment } from '../../shared/loot-equipment';
 import { nextUpgrade } from '../../shared/loot-outlook';
-import { likelyPlaystyle, playstylesFor, type Playstyle } from '../../shared/playstyles';
+import { gearPlaystyle, playstylesFor, type Playstyle } from '../../shared/playstyles';
 import type { Character, EquipmentItem } from '../../shared/types';
 import { useI18n } from '../i18n';
 import { dataDate } from '../lib/dates';
@@ -555,9 +555,7 @@ export function DungeonsTab({
   const { t } = useI18n();
   const { data, failed, retry } = useDungeonData(active);
   const { character } = props;
-  const style =
-    playstylesFor(character.class).find(({ id }) => id === playstyle) ??
-    likelyPlaystyle(character);
+  const style = gearPlaystyle(character, playstyle);
 
   if (failed)
     return (
