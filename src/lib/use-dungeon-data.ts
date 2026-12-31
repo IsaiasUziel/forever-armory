@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { LootCatalog } from '../../shared/dungeon-loot';
 import type { DungeonCatalog } from '../../shared/dungeon-sheet';
+import { withRaids } from '../../shared/raid-loot';
 
 export interface DungeonData {
   loot: LootCatalog;
@@ -22,11 +23,15 @@ export function useDungeonData(active: boolean): DungeonDataState {
     Promise.all([
       import('../../shared/loot-catalog.json'),
       import('../../shared/dungeon-catalog.json'),
+      import('../../shared/raid-catalog.json'),
     ])
-      .then(([loot, sheets]) => {
+      .then(([loot, sheets, raids]) => {
         if (current)
           setData({
-            loot: loot.default as unknown as LootCatalog,
+            loot: withRaids(
+              loot.default as unknown as LootCatalog,
+              raids.default as unknown as LootCatalog,
+            ),
             sheets: sheets.default as unknown as DungeonCatalog,
           });
       })

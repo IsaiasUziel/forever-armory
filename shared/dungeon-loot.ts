@@ -51,6 +51,7 @@ export interface Dungeon {
   id: string;
   name: string;
   levels: [number, number];
+  raid?: true;
   drops: Drop[];
 }
 
@@ -129,12 +130,18 @@ const SLOT_ORDER = [
 const SWORDS = ['One-Handed Swords', 'Two-Handed Swords'];
 const AXES = ['One-Handed Axes', 'Two-Handed Axes'];
 const MACES = ['One-Handed Maces', 'Two-Handed Maces'];
-const BOWS = ['Bow', 'Gun', 'Crossbow', 'Thrown'];
+const BOWS = ['Bow', 'Gun', 'Crossbow'];
 const CLASS_WEAPONS: Record<string, string[]> = {
-  Warrior: [...SWORDS, ...AXES, ...MACES, ...BOWS, 'Dagger', 'Fist Weapon', 'Polearm', 'Staff', 'Shield'],
+  Warrior: [
+    ...SWORDS, ...AXES, ...MACES, ...BOWS, 'Thrown', 'Dagger', 'Fist Weapon', 'Polearm', 'Staff',
+    'Shield',
+  ],
   Paladin: [...SWORDS, ...AXES, ...MACES, 'Polearm', 'Shield', 'Libram'],
   Hunter: [...SWORDS, ...AXES, ...BOWS, 'Dagger', 'Fist Weapon', 'Polearm', 'Staff'],
-  Rogue: ['One-Handed Swords', 'One-Handed Axes', 'One-Handed Maces', ...BOWS, 'Dagger', 'Fist Weapon'],
+  Rogue: [
+    'One-Handed Swords', 'One-Handed Axes', 'One-Handed Maces', ...BOWS, 'Thrown', 'Dagger',
+    'Fist Weapon',
+  ],
   Priest: ['One-Handed Maces', 'Dagger', 'Staff', 'Wand'],
   Shaman: [...AXES, ...MACES, 'Dagger', 'Fist Weapon', 'Staff', 'Shield', 'Totem'],
   Mage: ['One-Handed Swords', 'Dagger', 'Staff', 'Wand'],
@@ -446,10 +453,18 @@ export function enemyLand(
   return land && land.faction !== faction ? land.place : null;
 }
 
+export const levelRange = ({ levels }: Pick<Dungeon, 'levels'>): string =>
+  [...new Set(levels)].join('–');
+
+const raidLast = (a: Dungeon, b: Dungeon) => Number(a.raid ?? false) - Number(b.raid ?? false);
+const helps = (review: DungeonReview) => improvedSlots(review).length > 0;
+
 export function rankDungeons(reviews: DungeonReview[], level: number): DungeonReview[] {
   return [...reviews].sort(
     (a, b) =>
       Number(inReach(b.dungeon, level)) - Number(inReach(a.dungeon, level)) ||
+      Number(helps(b)) - Number(helps(a)) ||
+      raidLast(a.dungeon, b.dungeon) ||
       improvedSlots(b).length - improvedSlots(a).length ||
       a.dungeon.levels[0] - b.dungeon.levels[0],
   );
@@ -505,7 +520,10 @@ export function slotSource(reviews: DungeonReview[], slot: string): SlotSource |
       .map((drop) => ({ dungeon, fromLevel: drop.fromLevel, named: isNamed(drop) })),
   );
   const [first] = options.sort(
-    (a, b) => Number(b.named) - Number(a.named) || (a.fromLevel ?? 0) - (b.fromLevel ?? 0),
+    (a, b) =>
+      raidLast(a.dungeon, b.dungeon) ||
+      Number(b.named) - Number(a.named) ||
+      (a.fromLevel ?? 0) - (b.fromLevel ?? 0),
   );
   return first ? { dungeon: first.dungeon, fromLevel: first.fromLevel } : null;
 }

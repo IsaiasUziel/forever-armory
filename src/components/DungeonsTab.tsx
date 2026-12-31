@@ -14,12 +14,14 @@ import {
   improvedSlots,
   inReach,
   isSuited,
+  levelRange,
   mayVary,
   openSlots,
   reviewLoot,
   slotSource,
   wearCollected,
   type CollectedDrop,
+  type Dungeon,
   type DungeonReview,
   type LootCatalog,
   type LootItem,
@@ -29,6 +31,7 @@ import { parseCharacterPath } from '../../shared/character-path';
 import { emptySlotArt } from '../../shared/game-art';
 import { lootEquipment } from '../../shared/loot-equipment';
 import { nextUpgrade } from '../../shared/loot-outlook';
+import { raidReference } from '../../shared/raid-loot';
 import {
   gearPlaystyle,
   playstyleAt,
@@ -46,6 +49,7 @@ import { GoalToggle, type GoalMarks } from './GoalToggle';
 import { ItemDialog } from './ItemDialog';
 import { useItemTooltip } from './ItemTooltip';
 import { NAVIGATE_EVENT } from './Link';
+import { RaidSheet } from './RaidSheet';
 
 const QUICK_PICKS = 3;
 const BEST_PIECES = 5;
@@ -138,9 +142,11 @@ function Outlook({ drop }: { drop: RatedDrop }) {
       <p>
         {!immediate
           ? t.dungeons.outlook.until(level)
-          : drop.fromLevel === null
-            ? t.dungeons.outlook.now
-            : t.dungeons.outlook.sameLevel}
+          : dungeon.raid
+            ? t.dungeons.outlook.raid
+            : drop.fromLevel === null
+              ? t.dungeons.outlook.now
+              : t.dungeons.outlook.sameLevel}
       </p>
       <div className="loot-next">
         <p>
@@ -393,7 +399,7 @@ function EmptySlotSources({
                 <button className="text-button" onClick={() => onPick(source.dungeon.id)}>
                   {source.dungeon.name}
                   {source.fromLevel === null
-                    ? ` (${source.dungeon.levels.join('–')})`
+                    ? ` (${levelRange(source.dungeon)})`
                     : ` · ${t.dungeons.fromLevel(source.fromLevel)}`}
                   <ArrowRight size={15} aria-hidden="true" />
                 </button>
@@ -437,18 +443,28 @@ export function DungeonLoot({
   );
   const review = ranked.find(({ dungeon }) => dungeon.id === picked) ?? ranked[0];
   const { dungeon, suited, others } = review;
-  const near = ranked.filter((entry) => inReach(entry.dungeon, character.level));
-  const picks = near
-    .filter(
-      (entry) =>
-        improvedSlots(entry).length && enemyLand(entry.dungeon, character) !== 'city',
-    )
-    .slice(0, QUICK_PICKS);
+  const raids = ranked.filter((entry) => entry.dungeon.raid);
+  const near = ranked.filter(
+    (entry) => !entry.dungeon.raid && inReach(entry.dungeon, character.level),
+  );
+  const useful = (entries: DungeonReview[]) =>
+    entries
+      .filter(
+        (entry) =>
+          improvedSlots(entry).length && enemyLand(entry.dungeon, character) !== 'city',
+      )
+      .slice(0, QUICK_PICKS);
+  const shortcuts = [
+    { title: t.dungeons.picks, entries: useful(near) },
+    { title: t.dungeons.raids, entries: useful(raids) },
+  ].filter(({ entries }) => entries.length);
   const covered = new Set(suited.map(({ slot }) => slot));
   const missing = openSlots(
     wearCollected(character, catalog.items, style, collected),
   ).filter((slot) => !covered.has(slot));
-  const byLevel = [...ranked].sort((a, b) => a.dungeon.levels[0] - b.dungeon.levels[0]);
+  const byLevel = ranked
+    .filter((entry) => !entry.dungeon.raid)
+    .sort((a, b) => a.dungeon.levels[0] - b.dungeon.levels[0]);
   const openDungeon = (id: string) => {
     setPicked(id);
     heading.current?.focus();
@@ -460,11 +476,34 @@ export function DungeonLoot({
     onCollected(marked);
     setPicked(dungeon.id);
   };
+  const sizeOf = (place: Dungeon) => {
+    const raid = raidReference(place);
+    return raid ? t.dungeons.players(raid.players) : levelRange(place);
+  };
   const option = (entry: DungeonReview) => (
     <option key={entry.dungeon.id} value={entry.dungeon.id}>
-      {entry.dungeon.name} · {entry.dungeon.levels.join('–')}
+      {entry.dungeon.name} · {sizeOf(entry.dungeon)}
       {improvedSlots(entry).length > 0 && ` · ${t.dungeons.slots(improvedSlots(entry).length)}`}
     </option>
+  );
+
+  const pieces = (
+    <>
+      <h4 className="group-title">{t.dungeons.suited}</h4>
+      {suited.length ? (
+        <SuitedLoot key={dungeon.id} drops={suited} />
+      ) : (
+        <p className="muted">{t.dungeons.noneSuited}</p>
+      )}
+      {others.length > 0 && (
+        <details className="disclosure loot-more" key={`${dungeon.id}-others`}>
+          <summary>
+            {t.dungeons.others(others.length)} <ChevronDown size={15} aria-hidden="true" />
+          </summary>
+          <LootList drops={others} />
+        </details>
+      )}
+    </>
   );
 
   return (
@@ -491,6 +530,9 @@ export function DungeonLoot({
               <optgroup label={t.dungeons.far}>
                 {byLevel.filter((entry) => !near.includes(entry)).map(option)}
               </optgroup>
+              {raids.length > 0 && (
+                <optgroup label={t.dungeons.raids}>{raids.map(option)}</optgroup>
+              )}
             </select>
           </label>
           <label>
@@ -507,10 +549,10 @@ export function DungeonLoot({
             </select>
           </label>
         </div>
-        {picks.length > 0 && (
-          <div className="loot-picks" role="group" aria-label={t.dungeons.picks}>
-            <span className="muted">{t.dungeons.picks}</span>
-            {picks.map((entry) => (
+        {shortcuts.map(({ title, entries }) => (
+          <div key={title} className="loot-picks" role="group" aria-label={title}>
+            <span className="muted">{title}</span>
+            {entries.map((entry) => (
               <button
                 key={entry.dungeon.id}
                 className="button quiet"
@@ -522,33 +564,31 @@ export function DungeonLoot({
               </button>
             ))}
           </div>
+        ))}
+        {dungeon.raid ? (
+          <RaidSheet
+            review={review}
+            loot={catalog}
+            character={character}
+            onOpen={setOpened}
+          >
+            {pieces}
+          </RaidSheet>
+        ) : (
+          <DungeonSheet
+            review={review}
+            catalog={data.sheets}
+            loot={catalog}
+            style={style}
+            collected={collected}
+            character={character}
+            onOpen={setOpened}
+            goals={goals}
+            onGoals={onGoals}
+          >
+            {pieces}
+          </DungeonSheet>
         )}
-        <DungeonSheet
-          review={review}
-          catalog={data.sheets}
-          loot={catalog}
-          style={style}
-          collected={collected}
-          character={character}
-          onOpen={setOpened}
-          goals={goals}
-          onGoals={onGoals}
-        >
-          <h4 className="group-title">{t.dungeons.suited}</h4>
-          {suited.length ? (
-            <SuitedLoot key={dungeon.id} drops={suited} />
-          ) : (
-            <p className="muted">{t.dungeons.noneSuited}</p>
-          )}
-          {others.length > 0 && (
-            <details className="disclosure loot-more" key={`${dungeon.id}-others`}>
-              <summary>
-                {t.dungeons.others(others.length)} <ChevronDown size={15} aria-hidden="true" />
-              </summary>
-              <LootList drops={others} />
-            </details>
-          )}
-        </DungeonSheet>
         <EmptySlotSources slots={missing} reviews={ranked} onPick={openDungeon} />
         <CollectedList drops={collectedDrops(ranked)} onPick={openDungeon} />
       </section>

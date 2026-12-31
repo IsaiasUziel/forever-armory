@@ -155,8 +155,45 @@ function QuestList({
   );
 }
 
-export function DungeonSheet({
+export function BossList({
+  title,
+  bosses,
   review: { dungeon, suited },
+  ...items
+}: ItemContext & { title: string; bosses: SheetBoss[]; review: DungeonReview }) {
+  const { t } = useI18n();
+  const wanted = suited.filter(isWanted);
+  const listed = new Set(bosses.map(({ name }) => name));
+  const elsewhere = wanted.filter((drop) => !drop.bosses.some((boss) => listed.has(boss)));
+  const lootStatus = (boss: string) =>
+    dungeon.drops.some((drop) => drop.bosses.includes(boss))
+      ? t.dungeons.sheet.nothing
+      : t.dungeons.sheet.noLoot;
+  return (
+    <details className="disclosure sheet-part">
+      <summary>
+        <h4>{title}</h4>
+        <small>{bosses.length}</small>
+        <ChevronDown size={15} aria-hidden="true" />
+      </summary>
+      <ul className="sheet-bosses">
+        {bosses.map((boss) => (
+          <Boss
+            key={boss.name}
+            boss={boss}
+            drops={wanted.filter((drop) => drop.bosses.includes(boss.name))}
+            status={lootStatus(boss.name)}
+            {...items}
+          />
+        ))}
+        {elsewhere.length > 0 && <Boss boss={null} drops={elsewhere} {...items} />}
+      </ul>
+    </details>
+  );
+}
+
+export function DungeonSheet({
+  review,
   catalog,
   loot,
   style,
@@ -175,8 +212,9 @@ export function DungeonSheet({
   children?: ReactNode;
 }) {
   const { t, lang } = useI18n();
+  const { dungeon } = review;
   const quests = useMemo(() => {
-    const review = reviewDungeonQuests(dungeon, catalog, character);
+    const found = reviewDungeonQuests(dungeon, catalog, character);
     const collection = collectionOf(character, loot.items, style, collected);
     const withRewards = (leads: QuestLead[]) =>
       leads
@@ -186,27 +224,18 @@ export function DungeonSheet({
         }))
         .sort(usefulFirst);
     return {
-      ...review,
-      active: withRewards(review.active),
-      ready: withRewards(review.ready),
-      later: withRewards(review.later),
+      ...found,
+      active: withRewards(found.active),
+      ready: withRewards(found.ready),
+      later: withRewards(found.later),
     };
   }, [dungeon, catalog, character, loot, style, collected]);
-  const drops = { character, onOpen, sets: loot.sets };
   const rewards = { character, onOpen, sets: catalog.sets, marks: { goals, onGoals } };
   const { place, bosses } = catalog.dungeons[dungeon.id];
   const { active, ready, later, experience } = quests;
   const unknownRewards = [...active, ...ready, ...later].filter(
     ({ unknownReward }) => unknownReward,
   ).length;
-  const wanted = suited.filter(isWanted);
-  const listed = new Set(bosses.map(({ name }) => name));
-  const dropsOf = (boss: string) => wanted.filter((drop) => drop.bosses.includes(boss));
-  const elsewhere = wanted.filter((drop) => !drop.bosses.some((boss) => listed.has(boss)));
-  const lootStatus = (boss: string) =>
-    dungeon.drops.some((drop) => drop.bosses.includes(boss))
-      ? t.dungeons.sheet.nothing
-      : t.dungeons.sheet.noLoot;
   const land = enemyLand(dungeon, character);
   const counts = [
     active.length > 0 && t.dungeons.sheet.counts.active(active.length),
@@ -271,25 +300,14 @@ export function DungeonSheet({
         {!quests.historyKnown && <p className="hint">{t.dungeons.sheet.noHistory}</p>}
         {quests.sharedWithWings && <p className="hint">{t.dungeons.sheet.wings}</p>}
       </details>
-      <details className="disclosure sheet-part">
-        <summary>
-          <h4>{t.dungeons.sheet.bosses}</h4>
-          <small>{bosses.length}</small>
-          <ChevronDown size={15} aria-hidden="true" />
-        </summary>
-        <ul className="sheet-bosses">
-          {bosses.map((boss) => (
-            <Boss
-              key={boss.name}
-              boss={boss}
-              drops={dropsOf(boss.name)}
-              status={lootStatus(boss.name)}
-              {...drops}
-            />
-          ))}
-          {elsewhere.length > 0 && <Boss boss={null} drops={elsewhere} {...drops} />}
-        </ul>
-      </details>
+      <BossList
+        title={t.dungeons.sheet.bosses}
+        bosses={bosses}
+        review={review}
+        character={character}
+        sets={loot.sets}
+        onOpen={onOpen}
+      />
     </section>
   );
 }
