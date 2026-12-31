@@ -14,6 +14,7 @@ export interface ProfessionRank {
   costCopper: number;
 }
 
+const FIRST_CAP = 75;
 export const PROFESSION_RANKS: ProfessionRank[] = [
   { tier: 'Journeyman', cap: 150, requiredSkill: 50, requiredLevel: 10, costCopper: 500 },
   { tier: 'Expert', cap: 225, requiredSkill: 125, requiredLevel: 20, costCopper: 5000 },
@@ -21,6 +22,11 @@ export const PROFESSION_RANKS: ProfessionRank[] = [
 ];
 
 export const FINAL_CAP = 300;
+
+export const levelForSkill = (skill: number): number =>
+  PROFESSION_RANKS.findLast((_, index) => skill > (PROFESSION_RANKS[index - 1]?.cap ?? FIRST_CAP))
+    ?.requiredLevel ?? 1;
+
 const QUEST_SKILL = 225;
 const GATHERING = new Set(['Herbalism', 'Mining', 'Skinning']);
 

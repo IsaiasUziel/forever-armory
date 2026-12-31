@@ -511,6 +511,7 @@ export const en = {
       known: 'You know how to do it',
       trained: 'Enchanting trainers teach it',
       ask: 'Ask an enchanter',
+      skill: (skill: number) => `Needs a skill of ${skill} to make`,
       formula: (source: string) => `Formula: ${source}`,
       pieceLevel: (level: number) => `Needs a piece of item level ${level} or higher.`,
       unrated: (count: number) =>
