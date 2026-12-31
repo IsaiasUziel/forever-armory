@@ -380,8 +380,8 @@ test('Blizzard calls use server authorization, Forever namespaces, and realmless
         { name: 'Gloves', equipped: false },
       ],
       effects: [
-        { text: '(1) Set: +1 Strength.', active: true },
-        { text: '(2) Set: +2 Strength.', active: false },
+        { text: '(1) Set: +1 Strength.', active: true, pieces: 1 },
+        { text: '(2) Set: +2 Strength.', active: false, pieces: 2 },
       ],
     },
     durability: 'Durability 63 / 100',

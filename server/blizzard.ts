@@ -17,6 +17,7 @@ import type {
 import { attunementFromLog, attunementProgress, isMaxLevel } from '../shared/endgame';
 import { spellCatalogBuild, spellCatalogDate, spellCatalogFor } from '../shared/spell-catalog';
 import { withQuestReference } from '../shared/quest-catalog';
+import { piecesNeeded } from '../shared/set-bonuses';
 import { withWeaponPower } from '../shared/weapon-power';
 import { AppError } from './errors';
 
@@ -434,11 +435,14 @@ export function itemDetails(entry: EquippedEntry): ItemDetails {
               name: item.item.name ?? `Item ${item.item.id ?? ''}`.trim(),
               equipped: item.is_equipped === true,
             })),
-            effects: set.effects.map((effect) => ({
-              text: effect.display_string,
-              active:
-                effect.is_active ?? equipped >= (effect.required_count ?? Infinity),
-            })),
+            effects: set.effects.map(({ display_string, required_count, is_active }) => {
+              const pieces = required_count ?? piecesNeeded(display_string);
+              return {
+                text: display_string,
+                active: is_active ?? equipped >= (pieces ?? Infinity),
+                ...(pieces === undefined ? {} : { pieces }),
+              };
+            }),
           }
         : undefined,
     durability: text(entry.durability?.display_string),

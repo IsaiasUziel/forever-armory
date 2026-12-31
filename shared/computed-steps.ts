@@ -45,6 +45,7 @@ import { lessonText, nextRankOf, type NextRank } from './profession-ranks';
 import { professionPattern } from './profession-skill';
 import { likelyPlaystyle, plannedPlaystyle, type Playstyle } from './playstyles';
 import { reviewLevelingQuests, type ListedQuest, type QuestPlace } from './quest-catalog';
+import { lostBonuses } from './set-bonuses';
 import { slotNames } from './slot-names';
 import { spellCatalogFor } from './spell-catalog';
 import { trainersFor } from './trainers';
@@ -260,6 +261,8 @@ const text = {
     lootGroup: (style: string) => `Best drop per slot for ${style}`,
     collectedGroup: 'Collected and better than what you wear',
     collectedNote: 'If you no longer have one, clear its mark.',
+    losesSet: 'loses a set bonus',
+    losesSets: (sets: string) => `You would lose a set bonus from ${sets}.`,
     emptyGroup: 'Empty slots',
     weakGroup: 'Below rare quality',
     outdatedGroup: 'Furthest behind',
@@ -413,6 +416,8 @@ const text = {
     lootGroup: (style: string) => `Lo mejor por espacio para ${style}`,
     collectedGroup: 'Recogido y mejor que lo que llevas',
     collectedNote: 'Si ya no tienes alguna pieza, desmárcala.',
+    losesSet: 'pierdes un bono de conjunto',
+    losesSets: (sets: string) => `Perderías un bono de conjunto de ${sets}.`,
     emptyGroup: 'Espacios vacíos',
     weakGroup: 'Por debajo de calidad rara',
     outdatedGroup: 'Más atrasados',
@@ -594,7 +599,10 @@ const lootGroup = (
       itemEntry(
         lootItem(drop, character),
         language,
-        dropSource(drop.bosses, text[language].dropSources),
+        [
+          dropSource(drop.bosses, text[language].dropSources),
+          ...(drop.lostBonuses.length ? [text[language].losesSet] : []),
+        ].join(' · '),
       ),
     ),
 });
@@ -1179,6 +1187,11 @@ function collectedStep(
   if (!style || !pieces.length) return { step: [], dressed: character };
   const t = text[language];
   const names = pieces.map(({ name }) => name.toLowerCase());
+  const kept = new Set(dressed.equipment.map(({ id }) => id));
+  const lost = lostBonuses(
+    character.equipment.filter(({ id }) => !kept.has(id)), pieces.map(({ name }) => name),
+  );
+  const caveats = lost.length ? [t.losesSets(lost.map(({ set }) => set).join(', '))] : [];
   return {
     dressed,
     step: [{
@@ -1193,11 +1206,14 @@ function collectedStep(
         category: 'gear',
         priority: 'high',
         reason: t.equipReason(style.name[language]),
-        nextStep: t.equip(
-          pieces
-            .map(({ slot, name }) => `${slotLabel(slot, language)} (${name})`)
-            .join(', '),
-        ),
+        nextStep: [
+          t.equip(
+            pieces
+              .map(({ slot, name }) => `${slotLabel(slot, language)} (${name})`)
+              .join(', '),
+          ),
+          ...caveats,
+        ].join(' '),
         evidence: 'needs-verification',
         sourceIds: ['forever-api', 'forever-loot'],
         groups: [{
@@ -1212,7 +1228,7 @@ function collectedStep(
             );
           }),
         }],
-        note: t.collectedNote,
+        note: [...caveats, t.collectedNote].join(' '),
         links: [
           { tab: 'dungeons' },
           ...(pieces.some(({ id }) => goals.has(id)) ? [{ tab: 'character' as const }] : []),

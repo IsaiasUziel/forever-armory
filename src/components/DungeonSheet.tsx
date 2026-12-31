@@ -22,6 +22,7 @@ import type { Character, EquipmentItem } from '../../shared/types';
 import { useI18n } from '../i18n';
 import { GoalToggle, type GoalMarks } from './GoalToggle';
 import { useItemTooltip } from './ItemTooltip';
+import { SetLossMark } from './SetLoss';
 
 interface ItemContext {
   character: Character;
@@ -71,6 +72,7 @@ function Piece({
           {t.slots[drop.slot]}
           {drop.fromLevel !== null && ` · ${t.dungeons.fromLevel(drop.fromLevel)}`}
           {options !== undefined && ` · ${t.dungeons.sheet.choice(options)}`}
+          <SetLossMark lost={drop.lostBonuses} />
         </small>
       </span>
       {tooltip}

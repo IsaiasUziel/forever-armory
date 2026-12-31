@@ -3934,6 +3934,9 @@ footer {
   margin-left: 8px;
   color: var(--gold);
 }
+.loot-level.is-loss {
+  color: #e2a08e;
+}
 .loot-result {
   display: grid;
   align-content: start;

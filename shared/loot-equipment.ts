@@ -1,5 +1,6 @@
 import type { LootSet, RatedDrop } from './dungeon-loot';
 import { GAME_NAMES, SCHOOLS, STAT_KEYS, type ItemStats, type StatKey } from './item-stats';
+import { piecesNeeded } from './set-bonuses';
 import type { Character, EquipmentItem, ItemSetInfo, ItemStatLine } from './types';
 
 const ICONS = 'https://render.worldofwarcraft.com/classic-us/icons/56';
@@ -32,10 +33,14 @@ function setInfo(
     name,
     equipped,
     items,
-    effects: effects.map((text) => ({
-      text,
-      active: equipped >= Number(/^\((\d+)\)/.exec(text)?.[1] ?? Infinity),
-    })),
+    effects: effects.map((text) => {
+      const needed = piecesNeeded(text);
+      return {
+        text,
+        active: equipped >= (needed ?? Infinity),
+        ...(needed === undefined ? {} : { pieces: needed }),
+      };
+    }),
   };
 }
 

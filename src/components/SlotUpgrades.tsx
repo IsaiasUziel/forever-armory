@@ -15,6 +15,7 @@ import {
 } from '../../shared/gear-upgrades';
 import { lootEquipment } from '../../shared/loot-equipment';
 import { gearPlaystyle, playstyleAt, type Playstyle } from '../../shared/playstyles';
+import { lossesBeyond, lostBonuses, type LostBonus } from '../../shared/set-bonuses';
 import type { Character } from '../../shared/types';
 import { gameText, useI18n } from '../i18n';
 import { dataDate } from '../lib/dates';
@@ -22,6 +23,7 @@ import { useGearCatalogs } from '../lib/use-gear-catalog';
 import { ItemIcon, mainGains, merged, useStatText } from './GearStats';
 import { GoalToggle, type GoalMarks } from './GoalToggle';
 import { ItemTooltipBody } from './ItemTooltip';
+import { SetLossDetail, SetLossMark } from './SetLoss';
 
 const FIRST_ROWS = 3;
 const MOST_ROWS = 20;
@@ -34,6 +36,7 @@ interface ListProps {
   character: Character;
   style: Playstyle;
   fromLog?: boolean;
+  knownLoss?: LostBonus[];
 }
 
 function useWayText({ quests, dungeons }: GearCatalog) {
@@ -118,6 +121,7 @@ export function UpgradeRow({
   character,
   style,
   fromLog,
+  knownLoss = [],
   control,
   footer,
   place,
@@ -133,6 +137,7 @@ export function UpgradeRow({
   const { rating, ways, suffix } = upgrade;
   const { piece, replaces, changes, capped, averageHit, verdict } = rating;
   const [first] = ways;
+  const lost = lossesBeyond(rating.lostBonuses, knownLoss);
   const item = useMemo(
     () => lootEquipment(rating, catalog.sets, character),
     [rating, catalog, character],
@@ -163,6 +168,7 @@ export function UpgradeRow({
                 {first && first.fromLevel !== null && (
                   <span className="loot-level">{t.dungeons.fromLevel(first.fromLevel)}</span>
                 )}
+                <SetLossMark lost={lost} />
               </small>
             </span>
           </span>
@@ -203,6 +209,7 @@ export function UpgradeRow({
             {capped.length > 0 && (
               <p>{t.dungeons.capped(capped.map((key) => t.dungeons.stats[key]))}</p>
             )}
+            <SetLossDetail lost={lost} />
             {footer}
           </div>
           <div className="upgrade-card" lang="en">
@@ -266,15 +273,17 @@ export function SlotUpgradeList({
     () => reviewSlot(catalog, character, style, slot, collected),
     [catalog, character, style, slot, collected],
   );
-  const isEmpty = !character.equipment.some((item) => item.slot === slot);
+  const worn = character.equipment.find((item) => item.slot === slot);
+  const knownLoss = worn ? lostBonuses([worn], []) : [];
   const families = SOURCE_FAMILIES.filter((entry) => comingFrom(upgrades, entry).length);
   const shown = family ? comingFrom(upgrades, family) : upgrades;
   const uncertain = (family ? comingFrom(unrated, family) : unrated).slice(0, MOST_ROWS);
   return (
     <>
       <p className="muted">
-        {(isEmpty ? t.upgrades.emptyBasis : t.upgrades.basis)(style.name[lang])}
+        {(worn ? t.upgrades.basis : t.upgrades.emptyBasis)(style.name[lang])}
       </p>
+      <SetLossDetail lost={knownLoss} />
       {upgrades.length > 0 && (
         <p className="muted">
           <Bookmark size={14} aria-hidden="true" /> {t.goals.markHint}
@@ -302,6 +311,7 @@ export function SlotUpgradeList({
             key={`${family}-${entry.group}`}
             title={t.upgrades.groups[entry.group]}
             upgrades={entry.upgrades}
+            knownLoss={knownLoss}
             {...props}
           />
         ))}
@@ -310,7 +320,7 @@ export function SlotUpgradeList({
           <summary>
             {t.upgrades.unrated(uncertain.length)} <ChevronDown size={15} aria-hidden="true" />
           </summary>
-          <Rows upgrades={uncertain} {...props} />
+          <Rows upgrades={uncertain} knownLoss={knownLoss} {...props} />
         </details>
       )}
       <details className="loot-about">
