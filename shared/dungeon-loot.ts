@@ -10,6 +10,7 @@ import {
   worth,
   type Playstyle,
 } from './playstyles';
+import { lostBonuses, type LostBonus } from './set-bonuses';
 import { statCaps, type CapReader } from './stat-caps';
 import type { Character, EquipmentItem, ItemDetails } from './types';
 
@@ -81,6 +82,7 @@ export interface RatedDrop extends Drop {
   changes: StatChange[];
   capped: StatKey[];
   counted: ItemStats;
+  lostBonuses: LostBonus[];
   averageHit: { next: number; current: number } | null;
   fromLevel: number | null;
 }
@@ -308,6 +310,7 @@ export function rate(
     changes: changesBetween(piece.stats, total(replaces.map(wornStats))),
     capped: offered.capped,
     counted: offered.stats,
+    lostBonuses: lostBonuses(replaces, [piece.name]),
     averageHit: changesAttacks ? null : averageHits(piece, replaces, style, slot),
     fromLevel: piece.requiredLevel > character.level ? piece.requiredLevel : null,
   };

@@ -577,6 +577,8 @@ export const en = {
       `This would take you past the ${stats.join(' and ')} cap. What is left over counts for little or nothing.`,
     averageHit: (next: number, current: number) =>
       `Average hit: ${next}, yours is ${current}. Your main attacks depend on it.`,
+    losesSet: 'Loses a set bonus',
+    lostBonus: (set: string) => `Set bonus you would lose (${set}):`,
     fromLevel: (level: number) => `From level ${level}`,
     sources: { several: 'Several enemies', more: (count: number) => `and ${count} more` },
     needsOneHander: 'Needs a one-handed weapon',
@@ -621,7 +623,7 @@ export const en = {
       'Each suggestion adds up the stats your playstyle values, with approximate weights.',
       'Hit past the cap against raid bosses (8% for attacks, 17% for spells) counts for less or nothing. So does Defense past the point where they cannot crit you.',
       'An off-hand weapon counts for 30% of its damage.',
-      'We do not count special effects, enchantments or set bonuses.',
+      'We do not count special effects, enchantments or set bonuses, but we warn you when a swap loses a set bonus.',
       'We estimate how long a piece lasts from dungeon loot only. We leave out quest rewards, crafted items and the auction house.',
       'Quests, rewards and bosses come from WCLBox and from the game files. They can differ in game. We show only the rewards that improve your gear.',
     ],

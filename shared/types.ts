@@ -14,7 +14,7 @@ export interface ItemSetInfo {
   name: string;
   equipped: number;
   items: { name: string; equipped: boolean }[];
-  effects: { text: string; active: boolean }[];
+  effects: { text: string; active: boolean; pieces?: number }[];
 }
 
 /** What the in-game tooltip shows, in the order the game shows it. */

@@ -589,6 +589,8 @@ export const es: Messages = {
       `Con esta pieza pasas del tope de ${stats.join(' y ')}. Lo que sobra cuenta poco o nada.`,
     averageHit: (next, current) =>
       `Daño medio por golpe: ${next}, el tuyo es ${current}. Tus ataques principales dependen de él.`,
+    losesSet: 'Pierdes un bono de conjunto',
+    lostBonus: (set) => `Bono de conjunto que perderías (${set}):`,
     fromLevel: (level: number) => `Desde nivel ${level}`,
     sources: { several: 'Varios enemigos', more: (count) => `y ${count} más` },
     needsOneHander: 'Necesita un arma de una mano',
@@ -633,7 +635,7 @@ export const es: Messages = {
       'Cada sugerencia suma los atributos que valora tu estilo, con pesos aproximados.',
       'El golpe que pasa del tope contra jefes de banda (8% para ataques, 17% para hechizos) cuenta poco o nada. Lo mismo pasa con la defensa que sobra cuando ya no pueden darte críticos.',
       'El arma de la mano izquierda cuenta por el 30% de su daño.',
-      'No contamos efectos especiales, encantamientos ni bonos de conjunto.',
+      'No contamos efectos especiales, encantamientos ni bonos de conjunto, pero te avisamos si un cambio te quita un bono.',
       'Estimamos cuánto te dura una pieza solo con el botín de las mazmorras. No contamos recompensas de misiones, objetos fabricados ni la casa de subastas.',
       'Las misiones, las recompensas y los jefes vienen de WCLBox y de los archivos del juego. Pueden cambiar en la partida. Solo mostramos las recompensas que mejoran tu equipo.',
     ],

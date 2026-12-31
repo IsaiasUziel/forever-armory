@@ -13,6 +13,7 @@ import {
   enemyLand,
   improvedSlots,
   inReach,
+  isSuited,
   mayVary,
   openSlots,
   reviewLoot,
@@ -40,6 +41,7 @@ import { dataDate } from '../lib/dates';
 import { useDungeonData, type DungeonData } from '../lib/use-dungeon-data';
 import { DungeonSheet } from './DungeonSheet';
 import { ItemIcon, mainGains, merged, useStatText } from './GearStats';
+import { SetLossDetail, SetLossMark } from './SetLoss';
 import { GoalToggle, type GoalMarks } from './GoalToggle';
 import { ItemDialog } from './ItemDialog';
 import { useItemTooltip } from './ItemTooltip';
@@ -186,6 +188,7 @@ function Changes({ drop }: { drop: RatedDrop }) {
           {t.dungeons.capped(drop.capped.map((key) => t.dungeons.stats[key]))}
         </p>
       )}
+      {drop.verdict !== 'worn' && <SetLossDetail lost={drop.lostBonuses} />}
       {(drop.verdict === 'better' || drop.verdict === 'empty') &&
         drop.advice !== 'covered' && <Outlook drop={drop} />}
     </div>
@@ -248,6 +251,7 @@ function LootRow({ drop }: { drop: RatedDrop }) {
     tooltip,
   } = useItemTooltip(item, 'right', open);
   const improves = (verdict === 'better' || verdict === 'empty') && !drop.advice;
+  const warns = (isSuited(drop) || verdict === 'check') && drop.advice !== 'covered';
   const gains = improves ? mainGains(drop, playstyleAt(style, character.level)) : [];
   return (
     <li className={`loot-row quality-${piece.quality.toLowerCase()}`}>
@@ -277,6 +281,7 @@ function LootRow({ drop }: { drop: RatedDrop }) {
                 {fromLevel !== null && (
                   <span className="loot-level">{t.dungeons.fromLevel(fromLevel)}</span>
                 )}
+                {warns && <SetLossMark lost={drop.lostBonuses} />}
               </small>
             </span>
           </span>
