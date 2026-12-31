@@ -187,14 +187,56 @@ export function UpgradeGroup({
   );
 }
 
+function FilterRow({
+  filters,
+  filter,
+  onChoose,
+}: {
+  filters: UpgradeFilter[];
+  filter: UpgradeFilter | null;
+  onChoose: (filter: UpgradeFilter | null) => void;
+}) {
+  const { t } = useI18n();
+  const row = useRef<HTMLDivElement>(null);
+  const picked = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!row.current || !picked.current) return;
+    const { offsetLeft, offsetWidth } = picked.current;
+    const start = offsetLeft - row.current.offsetLeft;
+    row.current.scrollLeft = start - (row.current.clientWidth - offsetWidth) / 2;
+  }, [filter]);
+  return (
+    <div ref={row} className="upgrade-filter" role="group" aria-label={t.upgrades.filter}>
+      {[null, ...filters].map((entry) => (
+        <button
+          key={entry ?? 'all'}
+          ref={filter === entry ? picked : undefined}
+          className="button quiet"
+          aria-pressed={filter === entry}
+          onClick={() => onChoose(entry)}
+        >
+          {entry ? t.upgrades.filters[entry] : t.upgrades.all}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function SlotUpgradeList({
   slot,
   collected,
+  chosen,
+  onChoose,
   ...props
-}: ListProps & GoalMarks & { slot: string; collected: ReadonlySet<number> }) {
+}: ListProps &
+  GoalMarks & {
+    slot: string;
+    collected: ReadonlySet<number>;
+    chosen: UpgradeFilter | null;
+    onChoose: (filter: UpgradeFilter | null) => void;
+  }) {
   const { t, lang } = useI18n();
   const { catalog, character, style } = props;
-  const [filter, setFilter] = useState<UpgradeFilter | null>(null);
   const { upgrades, unrated } = useMemo(
     () => reviewSlot(catalog, character, style, slot, collected),
     [catalog, character, style, slot, collected],
@@ -202,6 +244,7 @@ export function SlotUpgradeList({
   const worn = character.equipment.find((item) => item.slot === slot);
   const knownLoss = worn ? lostBonuses([worn], []) : [];
   const filters = usefulFilters(upgrades, catalog.quests);
+  const filter = chosen && filters.includes(chosen) ? chosen : null;
   const pick = (pieces: Upgrade[]) =>
     filter ? filterUpgrades(pieces, filter, catalog.quests) : pieces;
   const shown = pick(upgrades);
@@ -218,18 +261,7 @@ export function SlotUpgradeList({
         </p>
       )}
       {filters.length > 0 && (
-        <div className="upgrade-filter" role="group" aria-label={t.upgrades.filter}>
-          {[null, ...filters].map((entry) => (
-            <button
-              key={entry ?? 'all'}
-              className="button quiet"
-              aria-pressed={filter === entry}
-              onClick={() => setFilter(entry)}
-            >
-              {entry ? t.upgrades.filters[entry] : t.upgrades.all}
-            </button>
-          ))}
-        </div>
+        <FilterRow filters={filters} filter={filter} onChoose={onChoose} />
       )}
       {!shown.length && <p className="upgrade-none">{t.upgrades.nothing}</p>}
       {GEAR_GROUPS.map((group) => ({ group, upgrades: inGroup(shown, group) }))
@@ -281,6 +313,7 @@ export function SlotUpgrades({
 }) {
   const { t } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
+  const [chosen, setChosen] = useState<UpgradeFilter | null>(null);
   const file = slot ? gearFile(slot) : undefined;
   const { catalogs, failed, retry } = useGearCatalogs(file ? [file] : []);
   const catalog = file && catalogs?.get(file);
@@ -354,6 +387,8 @@ export function SlotUpgrades({
                 character={character}
                 style={style}
                 collected={collected}
+                chosen={chosen}
+                onChoose={setChosen}
                 goals={goals}
                 onGoals={onGoals}
               />

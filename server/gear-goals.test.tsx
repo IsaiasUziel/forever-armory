@@ -192,6 +192,8 @@ test('shows the route with a tick to collect each piece and a way to remove it',
 test('shows in the slot list which pieces are goals', () => {
   const html = renderToStaticMarkup(
     <SlotUpgradeList
+      chosen={null}
+      onChoose={() => {}}
       catalog={catalogs.get('head')!}
       character={finished}
       style={style}

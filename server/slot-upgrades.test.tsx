@@ -295,6 +295,8 @@ test('shows where each piece comes from and how to get it', () => {
   };
   const html = renderToStaticMarkup(
     <SlotUpgradeList
+      chosen={null}
+      onChoose={() => {}}
       catalog={catalogOf(items)}
       character={hero()}
       style={style}
@@ -312,9 +314,36 @@ test('shows where each piece comes from and how to get it', () => {
   assert.ok(!html.includes(en.upgrades.groups.later));
 });
 
+test('keeps the chosen filter only in slots that offer it', () => {
+  const list = (chosen: UpgradeFilter) =>
+    renderToStaticMarkup(
+      <SlotUpgradeList
+        chosen={chosen}
+        onChoose={() => {}}
+        catalog={catalogOf({
+          10: piece([fromQuest], { name: 'Quest Helm' }),
+          11: piece([{ kind: 'world' }], { ...tradable, name: 'World Helm' }),
+        })}
+        character={hero()}
+        style={style}
+        slot="HEAD"
+        collected={new Set()}
+        goals={[]}
+        onGoals={() => {}}
+      />,
+    );
+  const pressed = (html: string) => /aria-pressed="true">([^<]+)/.exec(html)?.[1];
+  assert.equal(pressed(list('quest')), en.upgrades.filters.quest);
+  assert.ok(!list('quest').includes('World Helm'));
+  assert.equal(pressed(list('crafted')), en.upgrades.all);
+  assert.ok(list('crafted').includes('World Helm'));
+});
+
 test('says so when nothing known improves the slot', () => {
   const html = renderToStaticMarkup(
     <SlotUpgradeList
+      chosen={null}
+      onChoose={() => {}}
       catalog={catalogOf({})}
       character={hero()}
       style={style}
