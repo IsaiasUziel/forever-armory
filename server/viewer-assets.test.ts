@@ -55,6 +55,39 @@ test('viewer relay streams assets above the 4.5 MB buffered limit and lets the C
   }
 });
 
+test('viewer relay describes a piece from the game client only when the CDN does not list it', async () => {
+  const app = express();
+  let status = 404;
+  app.get(
+    '/{*assetPath}',
+    createViewerAssetHandler((async () =>
+      status === 200
+        ? Response.json({ listed: true })
+        : new Response(null, { status })) as unknown as typeof fetch),
+  );
+  app.use(((error, _req, res, _next) => res.status(error.status ?? 500).end()) as express.ErrorRequestHandler);
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve) => server.on('listening', resolve));
+  const address = server.address();
+  assert.ok(address && typeof address === 'object');
+  const ask = (path: string) => fetch(`http://127.0.0.1:${address.port}/${path}`);
+  try {
+    const boots = await ask('meta/armor/8/737519.json');
+    assert.equal(boots.status, 200);
+    assert.match(boots.headers.get('content-type') ?? '', /application\/json/);
+    assert.match(boots.headers.get('cache-control') ?? '', /s-maxage=86400/);
+    assert.equal((await boots.json()).Item.InventoryType, 8);
+    assert.equal((await ask('meta/armor/8/999999999.json')).status, 404);
+    assert.equal((await ask('textures/737519.webp')).status, 404);
+    status = 503;
+    assert.equal((await ask('meta/armor/8/737519.json')).status, 502);
+    status = 200;
+    assert.deepEqual(await (await ask('meta/armor/8/737519.json')).json(), { listed: true });
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
 test('game art relay serves only known tree backgrounds and slot icons', async () => {
   assert.equal(
     gameArtUrl('talents', '382.jpg'),

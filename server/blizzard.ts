@@ -18,6 +18,7 @@ import { attunementFromLog, attunementProgress, isMaxLevel } from '../shared/end
 import { spellCatalogBuild, spellCatalogDate, spellCatalogFor } from '../shared/spell-catalog';
 import { withQuestReference } from '../shared/quest-catalog';
 import { piecesNeeded } from '../shared/set-bonuses';
+import { filesToDraw, itemDisplay, type Wearer } from './model-catalog';
 import { withWeaponPower } from '../shared/weapon-power';
 import { AppError } from './errors';
 
@@ -125,6 +126,9 @@ const itemAppearancesSchema = z.object({
   appearances: z
     .array(z.object({ id: z.number().int().positive() }))
     .optional(),
+});
+const itemAppearanceSchema = z.object({
+  item_display_info_id: z.number().int().positive(),
 });
 const appearanceSchema = z.object({
   items: z
@@ -341,8 +345,6 @@ export function trustedAsset(value: string | undefined): string | undefined {
   }
 }
 
-// The bundled Wowhead model viewer reads armor metadata from
-// meta/armor/{inventorySlot}/ and everything else from meta/item/.
 const VIEWER_ARMOR_SLOTS = new Set([1, 3, 4, 5, 6, 7, 8, 9, 10, 16, 19, 20]);
 const VIEWER_SLOT_BY_EQUIPMENT: Record<string, number> = {
   HEAD: 1,
@@ -360,7 +362,12 @@ const VIEWER_SLOT_BY_EQUIPMENT: Record<string, number> = {
   OFF_HAND: 22,
 };
 
-// Robes are chest items whose model lives in the viewer's robe slot (20).
+const VIEWER_FILES = 'https://wow.zamimg.com/modelviewer/live';
+const MAX_VIEWER_FILES = 4096;
+
+const recordPath = (slot: number, displayId: number) =>
+  `meta/${VIEWER_ARMOR_SLOTS.has(slot) ? `armor/${slot}` : 'item'}/${displayId}.json`;
+
 export function viewerSlotsFor(
   slot: string,
   inventoryType?: string,
@@ -469,7 +476,7 @@ export class BlizzardClient {
   private pending = new Map<string, Promise<unknown>>();
   private active = 0;
   private waiting: (() => void)[] = [];
-  private catalogCache = new Map<
+  private viewerFiles = new Map<
     string,
     { value: boolean | undefined; expiresAt: number }
   >();
@@ -525,16 +532,14 @@ export class BlizzardClient {
     }
   }
 
-  private async requestNamespace(
+  async request(
     region: Region,
     path: string,
-    namespace: string,
-    ttlMs: number,
+    namespace: 'profile' | 'static' = 'profile',
+    ttlMs = namespace === 'static' ? STATIC_TTL_MS : 60000,
   ): Promise<unknown> {
     const url = new URL(`https://${region}.api.blizzard.com${path}`);
-    url.searchParams.set('namespace', namespace);
-    // The UI, spell catalog, talent policy, and customization table all match
-    // on English names; a localized profile would silently disable them.
+    url.searchParams.set('namespace', `${namespace}-forever-${region}`);
     url.searchParams.set('locale', 'en_US');
     const key = url.href;
     const cached = this.cache.get(key);
@@ -632,110 +637,33 @@ export class BlizzardClient {
     return value;
   }
 
-  async request(
+  private async itemDisplayFromApi(
     region: Region,
-    path: string,
-    namespace: 'profile' | 'static' = 'profile',
-    ttlMs = namespace === 'static' ? STATIC_TTL_MS : 60000,
-  ): Promise<unknown> {
-    return this.requestNamespace(
-      region,
-      path,
-      `${namespace}-forever-${region}`,
-      ttlMs,
-    );
-  }
-
-  // Retail static data keeps classic item appearances that Forever static data
-  // still hides. Callers must verify the item identity before trusting it.
-  private requestRetailStatic(
-    region: Region,
-    path: string,
-  ): Promise<unknown> {
-    return this.requestNamespace(region, path, `static-${region}`, STATIC_TTL_MS);
-  }
-
-  private async displayInfoForAppearance(
-    region: Region,
-    appearanceId: number,
-    source: 'forever' | 'retail' = 'forever',
+    itemId: number,
+    listed: number | undefined,
   ): Promise<number | undefined> {
     try {
-      const data = z
-        .object({ item_display_info_id: z.number().int().positive() })
-        .parse(
-          source === 'retail'
-            ? await this.requestRetailStatic(
-                region,
-                `/data/wow/item-appearance/${appearanceId}`,
-              )
-            : await this.request(
-                region,
-                `/data/wow/item-appearance/${appearanceId}`,
-                'static',
-              ),
-        );
-      return data.item_display_info_id;
+      const appearanceId =
+        listed ??
+        itemAppearancesSchema.parse(
+          await this.request(region, `/data/wow/item/${itemId}`, 'static'),
+        ).appearances?.[0]?.id;
+      if (!appearanceId) return undefined;
+      return itemAppearanceSchema.parse(
+        await this.request(region, `/data/wow/item-appearance/${appearanceId}`, 'static'),
+      ).item_display_info_id;
     } catch {
       return undefined;
     }
   }
 
-  private async retailAppearanceIds(
-    region: Region,
-    itemId: number,
-    icon: string | undefined,
-  ): Promise<number[]> {
-    const iconFile = icon?.split('/').pop();
-    if (!iconFile) return [];
-    const media = assetsSchema.parse(
-      await this.requestRetailStatic(
-        region,
-        `/data/wow/media/item/${itemId}`,
-      ),
-    );
-    const retailIconFile = media.assets
-      .find((asset) => asset.key === 'icon')
-      ?.value.split('/')
-      .pop();
-    if (!retailIconFile || retailIconFile !== iconFile) return [];
-    const item = itemAppearancesSchema.parse(
-      await this.requestRetailStatic(region, `/data/wow/item/${itemId}`),
-    );
-    return item.appearances?.map((appearance) => appearance.id) ?? [];
-  }
-
-  private async retailDisplayId(
-    region: Region,
-    itemId: number,
-    icon: string | undefined,
-  ): Promise<number | undefined> {
-    try {
-      const appearances = await this.retailAppearanceIds(region, itemId, icon);
-      // A single appearance is unambiguous. Variants are only considered when
-      // the equipped appearance has no model, so a different tint is the last
-      // resort instead of the default.
-      if (appearances.length !== 1) return undefined;
-      return this.displayInfoForAppearance(region, appearances[0], 'retail');
-    } catch {
-      return undefined;
-    }
-  }
-
-  // Verifies the display ID against the same metadata the bundled Wowhead
-  // viewer fetches. `undefined` means the catalog could not be read, so the
-  // caller must keep the ID instead of discarding a possibly valid model.
-  private async viewerModelKnown(
-    slot: number,
-    displayId: number,
-  ): Promise<boolean | undefined> {
-    const path = VIEWER_ARMOR_SLOTS.has(slot) ? `armor/${slot}` : 'item';
-    const url = `https://wow.zamimg.com/modelviewer/live/meta/${path}/${displayId}.json`;
-    const cached = this.catalogCache.get(url);
+  private async viewerFileExists(path: string): Promise<boolean | undefined> {
+    const cached = this.viewerFiles.get(path);
     if (cached && cached.expiresAt > Date.now()) return cached.value;
     let value: boolean | undefined;
     try {
-      const response = await this.fetcher(url, {
+      const response = await this.fetcher(`${VIEWER_FILES}/${path}`, {
+        method: 'HEAD',
         redirect: 'follow',
         signal: AbortSignal.timeout(4000),
       });
@@ -744,147 +672,52 @@ export class BlizzardClient {
     } catch {
       value = undefined;
     }
-    if (this.catalogCache.size >= 512)
-      this.catalogCache.delete(this.catalogCache.keys().next().value!);
-    this.catalogCache.set(url, {
+    if (this.viewerFiles.size >= MAX_VIEWER_FILES)
+      this.viewerFiles.delete(this.viewerFiles.keys().next().value!);
+    this.viewerFiles.set(path, {
       value,
       expiresAt: Date.now() + (value === undefined ? 60000 : 21600000),
     });
     return value;
   }
 
-  private async verifyModel(
+  private async modelSlot(
     slots: number[],
     displayId: number,
-  ): Promise<{ slot?: number; status: 'known' | 'unknown' | 'unavailable' }> {
-    let unknown = false;
-    let unavailable = false;
-    for (const slot of slots) {
-      const known = await this.viewerModelKnown(slot, displayId);
-      if (known === true) return { slot, status: 'known' };
-      if (known === false) unknown = true;
-      else unavailable = true;
-    }
-    return { status: unknown && !unavailable ? 'unknown' : 'unavailable' };
-  }
-
-  // Last resort for a display ID the viewer does not know: walk every
-  // appearance of the same item (Forever and icon-verified retail data) and
-  // keep the first model the viewer can actually render.
-  private async alternativeModel(
-    region: Region,
-    itemId: number,
-    icon: string | undefined,
-    slots: number[],
-    appearanceId: number | undefined,
-    exclude: number | undefined,
-  ): Promise<{ displayId: number; modelSlot: number } | undefined> {
-    if (!slots.length) return undefined;
-    const appearanceIds = new Set<number>();
-    if (appearanceId) appearanceIds.add(appearanceId);
-    try {
-      const item = itemAppearancesSchema.parse(
-        await this.request(region, `/data/wow/item/${itemId}`, 'static'),
-      );
-      for (const appearance of item.appearances ?? [])
-        appearanceIds.add(appearance.id);
-    } catch {
-      /* Forever static item coverage is incomplete. */
-    }
-    try {
-      const retail = await this.retailAppearanceIds(region, itemId, icon);
-      for (const id of retail) appearanceIds.add(id);
-    } catch {
-      /* Retail static data may reject Forever-only items. */
-    }
-    let checked = 0;
-    for (const id of appearanceIds) {
-      if (checked++ >= 10) break;
-      for (const source of ['forever', 'retail'] as const) {
-        const displayId = await this.displayInfoForAppearance(
-          region,
-          id,
-          source,
-        );
-        if (!displayId || displayId === exclude) continue;
-        const verified = await this.verifyModel(slots, displayId);
-        if (verified.status === 'known' && verified.slot !== undefined)
-          return { displayId, modelSlot: verified.slot };
-      }
-    }
-    return undefined;
+    wearer: Wearer,
+  ): Promise<number | undefined> {
+    const known = await Promise.all(
+      slots.map((slot) => this.viewerFileExists(recordPath(slot, displayId))),
+    );
+    const listed = known.indexOf(true);
+    if (listed >= 0) return slots[listed];
+    if (known.includes(undefined)) return slots[0];
+    const files = filesToDraw(displayId, wearer);
+    if (!files) return undefined;
+    const available = await Promise.all(files.map((file) => this.viewerFileExists(file)));
+    return available.includes(false) ? undefined : slots[0];
   }
 
   private async resolveItemModel(
     region: Region,
-    entry: z.infer<typeof equippedSchema>,
-    icon: string | undefined,
+    entry: EquippedEntry,
     slotAppearance:
       | { display_id?: number; item_appearance_id?: number }
       | undefined,
-  ): Promise<{
-    displayId?: number;
-    modelSlot?: number;
-    modelMissing?: boolean;
-  }> {
-    const slots = viewerSlotsFor(
-      entry.slot.type,
-      entry.inventory_type?.type,
-    );
-    let displayId = slotAppearance?.display_id;
-    const appearanceId = slotAppearance?.item_appearance_id;
-    if (!displayId && !appearanceId) {
-      try {
-        const itemData = itemAppearancesSchema.parse(
-          await this.request(region, `/data/wow/item/${entry.item.id}`, 'static'),
-        );
-        // A single appearance is unambiguous. Multiple variants need a
-        // verified modifier mapping.
-        if (itemData.appearances?.length === 1)
-          displayId = await this.displayInfoForAppearance(
-            region,
-            itemData.appearances[0].id,
-          );
-      } catch {
-        /* Static Forever item coverage is incomplete. */
-      }
-    }
-    if (!displayId && appearanceId)
-      displayId = await this.displayInfoForAppearance(region, appearanceId);
-    if (!displayId)
-      displayId = await this.retailDisplayId(region, entry.item.id, icon);
-
-    if (!displayId) {
-      const alternative = await this.alternativeModel(
-        region,
-        entry.item.id,
-        icon,
-        slots,
-        appearanceId,
-        undefined,
-      );
-      // Pieces that exist only in Forever have no model in any catalog. The
-      // viewer leaves them off, so the card names them instead.
-      return alternative ?? (slots.length ? { modelMissing: true } : {});
-    }
-    if (!slots.length) return { displayId };
-
-    const verified = await this.verifyModel(slots, displayId);
-    if (verified.status === 'known' && verified.slot !== undefined)
-      return { displayId, modelSlot: verified.slot };
-    if (verified.status === 'unavailable')
-      return { displayId, modelSlot: slots[0] };
-
-    const alternative = await this.alternativeModel(
-      region,
-      entry.item.id,
-      icon,
-      slots,
-      appearanceId,
-      displayId,
-    );
-    if (alternative) return alternative;
-    return { displayId, modelSlot: slots[0], modelMissing: true };
+    wearer: Wearer,
+  ): Promise<Pick<EquipmentItem, 'displayId' | 'modelSlot' | 'modelMissing'>> {
+    const slots = viewerSlotsFor(entry.slot.type, entry.inventory_type?.type);
+    if (!slots.length) return {};
+    const { id } = entry.item;
+    const displayId =
+      slotAppearance?.display_id ??
+      itemDisplay(id) ??
+      (await this.itemDisplayFromApi(region, id, slotAppearance?.item_appearance_id));
+    if (!displayId) return { modelMissing: true };
+    const modelSlot = await this.modelSlot(slots, displayId, wearer);
+    return modelSlot === undefined
+      ? { displayId, modelSlot: slots[0], modelMissing: true }
+      : { displayId, modelSlot };
   }
 
   private spellIcon(
@@ -1257,6 +1090,10 @@ export class BlizzardClient {
         (customization) => customization.choice.id,
       );
     }
+    const wearer: Wearer = {
+      raceId: profile.race.id ?? 0,
+      gender: profile.gender?.type === 'FEMALE' ? 1 : 0,
+    };
     const equipment: EquipmentItem[] = await Promise.all(
       (equipmentResult.status === 'fulfilled'
         ? equipmentResult.value.equipped_items
@@ -1280,12 +1117,7 @@ export class BlizzardClient {
         const slotAppearance = appearanceItems.find(
           (item) => item.slot.type === entry.slot.type,
         );
-        const model = await this.resolveItemModel(
-          region,
-          entry,
-          icon,
-          slotAppearance,
-        );
+        const model = await this.resolveItemModel(region, entry, slotAppearance, wearer);
         return withWeaponPower({
           id: entry.item.id,
           slot: entry.slot.type,

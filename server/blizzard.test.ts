@@ -143,7 +143,6 @@ test('Blizzard calls use server authorization, Forever namespaces, and realmless
       assert.equal(init?.body, 'grant_type=client_credentials');
       return json({ access_token: 'private-test-token', expires_in: 3600 });
     }
-    // The model catalog lives on Wowhead, not Blizzard: no bearer token.
     if (url.hostname === 'wow.zamimg.com') return json({});
     assert.equal(
       (init?.headers as Record<string, string>).Authorization,
@@ -154,7 +153,7 @@ test('Blizzard calls use server authorization, Forever namespaces, and realmless
       return json({
         equipped_items: [
           {
-            item: { id: 3198 },
+            item: { id: 999999 },
             name: 'Hammer',
             slot: { type: 'MAIN_HAND' },
             quality: { type: 'UNCOMMON' },
@@ -180,7 +179,7 @@ test('Blizzard calls use server authorization, Forever namespaces, and realmless
             set: {
               item_set: { name: 'Forge Regalia', id: 9 },
               items: [
-                { item: { name: 'Hammer', id: 3198 }, is_equipped: true },
+                { item: { name: 'Hammer', id: 999999 }, is_equipped: true },
                 { item: { name: 'Gloves', id: 3199 } },
               ],
               effects: [
@@ -305,11 +304,11 @@ test('Blizzard calls use server authorization, Forever namespaces, and realmless
           description: `Increases your Parry chance by ${rank}%.`,
         })),
       });
-    if (url.pathname === '/data/wow/item/3198')
+    if (url.pathname === '/data/wow/item/999999')
       return json({ appearances: [{ id: 100 }] });
     if (url.pathname === '/data/wow/item-appearance/100')
       return json({ item_display_info_id: 19645 });
-    if (url.pathname === '/data/wow/media/item/3198')
+    if (url.pathname === '/data/wow/media/item/999999')
       return json({
         assets: [
           {
@@ -418,128 +417,92 @@ test('Blizzard calls use server authorization, Forever namespaces, and realmless
   assert.ok(!JSON.stringify(character).includes('private-test-token'));
 });
 
-test('retail static data fills display IDs only when the item icon confirms identity', async () => {
-  const seen: URL[] = [];
+const wornBy = async (
+  equipped: { id: number; slot: string; name: string }[],
+  viewerFile: (path: string) => number,
+) => {
+  const asked: URL[] = [];
   const fetcher: typeof fetch = async (input) => {
     const url = new URL(String(input));
     if (url.hostname === 'oauth.battle.net')
       return json({ access_token: 'test', expires_in: 3600 });
     if (url.hostname === 'wow.zamimg.com')
-      return url.pathname === '/modelviewer/live/meta/armor/7/3083.json'
-        ? json({})
-        : json({}, 404);
-    seen.push(url);
-    const namespace = url.searchParams.get('namespace');
-    const forever = namespace === 'static-forever-us';
-    const retail = namespace === 'static-us';
+      return new Response(null, { status: viewerFile(url.pathname.replace('/modelviewer/live/', '')) });
+    asked.push(url);
     if (url.pathname.endsWith('/equipment'))
       return json({
-        equipped_items: [
-          {
-            item: { id: 6087 },
-            name: 'Chausses of Westfall',
-            slot: { type: 'LEGS' },
-            quality: { type: 'UNCOMMON' },
-            level: { value: 18 },
-            media: { id: 6087 },
-          },
-          {
-            item: { id: 279899 },
-            name: 'Catacomb Cloak',
-            slot: { type: 'BACK' },
-            quality: { type: 'UNCOMMON' },
-            level: { value: 20 },
-            media: { id: 279899 },
-          },
-        ],
+        equipped_items: equipped.map(({ id, slot, name }) => ({
+          item: { id },
+          name,
+          slot: { type: slot },
+          quality: { type: 'UNCOMMON' },
+          level: { value: 40 },
+        })),
       });
-    if (url.pathname.endsWith('/appearance'))
-      return json({ items: [], customizations: [] });
-    if (forever && url.pathname === '/data/wow/media/item/6087')
-      return json({
-        assets: [
-          {
-            key: 'icon',
-            value:
-              'https://render.worldofwarcraft.com/us/icons/56/inv_pants_03.jpg',
-          },
-        ],
-      });
-    if (forever && url.pathname === '/data/wow/media/item/279899')
-      return json({
-        assets: [
-          {
-            key: 'icon',
-            value:
-              'https://render.worldofwarcraft.com/us/icons/56/inv_misc_cape_18.jpg',
-          },
-        ],
-      });
-    if (retail && url.pathname === '/data/wow/media/item/6087')
-      return json({
-        assets: [
-          {
-            key: 'icon',
-            value:
-              'https://render.worldofwarcraft.com/us/icons/56/inv_pants_03.jpg',
-          },
-        ],
-      });
-    if (retail && url.pathname === '/data/wow/media/item/279899')
-      return json({
-        assets: [
-          {
-            key: 'icon',
-            value:
-              'https://render.worldofwarcraft.com/us/icons/56/inv_misc_cape_19.jpg',
-          },
-        ],
-      });
-    if (retail && url.pathname === '/data/wow/item/6087')
-      return json({ appearances: [{ id: 1234 }] });
-    if (retail && url.pathname === '/data/wow/item-appearance/1234')
-      return json({ item_display_info_id: 3083 });
     if (url.pathname.endsWith('thordin-stoneheart')) return json(profile);
     return json({}, 404);
   };
-  const character = await new BlizzardClient(
+  const { equipment } = await new BlizzardClient(
     { clientId: 'id', clientSecret: 'secret' },
     fetcher,
   ).character('us', 'Thordin', 'Stoneheart');
-  const legs = character.equipment.find((item) => item.slot === 'LEGS');
-  const cloak = character.equipment.find((item) => item.slot === 'BACK');
-  assert.equal(legs?.displayId, 3083);
-  assert.equal(legs?.modelSlot, 7);
-  assert.equal(
-    cloak?.displayId,
-    undefined,
-    'an icon mismatch must never borrow a retail model for a Forever-only item',
+  return { equipment, asked };
+};
+
+test('the game client tables name the model when Blizzard sends none', async () => {
+  const { equipment, asked } = await wornBy(
+    [
+      { id: 283545, slot: 'HEAD', name: 'Helm' },
+      { id: 279839, slot: 'SHOULDER', name: 'Pauldrons' },
+      { id: 279883, slot: 'WRIST', name: 'Bracers' },
+    ],
+    () => 200,
   );
-  assert.equal(
-    cloak?.modelMissing,
-    true,
-    'a visible piece with no model anywhere must be disclosed',
+  assert.deepEqual(
+    equipment.map(({ displayId, modelSlot, modelMissing }) => [displayId, modelSlot, modelMissing]),
+    [
+      [15315, 1, undefined],
+      [16111, 3, undefined],
+      [14652, 9, undefined],
+    ],
   );
-  assert.equal(legs?.modelMissing, undefined);
   assert.ok(
-    !seen.some(
-      (url) =>
-        url.searchParams.get('namespace') === 'static-us' &&
-        (url.pathname === '/data/wow/item/279899' ||
-          url.pathname === '/data/wow/item-appearance/279899'),
-    ),
-    'the mismatched item must not reach retail item data',
+    !asked.some(({ pathname }) => /\/data\/wow\/item(-appearance)?\//.test(pathname)),
+    'a piece in the tables must not cost a Blizzard call',
   );
 });
 
+test('a piece the viewer does not list is drawn when all its files exist', async () => {
+  const boots = [{ id: 273042, slot: 'FEET', name: 'Boots' }];
+  const unlisted = (path: string) => (path.startsWith('meta/') ? 404 : 200);
+  const drawn = await wornBy(boots, unlisted);
+  assert.equal(drawn.equipment[0].displayId, 737519);
+  assert.equal(drawn.equipment[0].modelSlot, 8);
+  assert.equal(drawn.equipment[0].modelMissing, undefined);
+
+  const withoutArt = await wornBy(boots, () => 404);
+  assert.equal(withoutArt.equipment[0].modelMissing, true);
+
+  const unreachable = await wornBy(boots, () => 503);
+  assert.equal(
+    unreachable.equipment[0].modelMissing,
+    undefined,
+    'an outage must not report a piece as missing',
+  );
+});
+
+test('a visible piece without any known model is flagged', async () => {
+  const { equipment } = await wornBy([{ id: 999999, slot: 'BACK', name: 'Cloak' }], () => 200);
+  assert.equal(equipment[0].displayId, undefined);
+  assert.equal(equipment[0].modelMissing, true);
+});
+
 test('robes resolve through the viewer robe slot and unrendered items are flagged', async () => {
-  const catalog: string[] = [];
   const fetcher: typeof fetch = async (input) => {
     const url = new URL(String(input));
     if (url.hostname === 'oauth.battle.net')
       return json({ access_token: 'test', expires_in: 3600 });
     if (url.hostname === 'wow.zamimg.com') {
-      catalog.push(url.pathname);
       return url.pathname === '/modelviewer/live/meta/armor/20/12699.json'
         ? json({})
         : json({}, 404);
@@ -620,11 +583,6 @@ test('robes resolve through the viewer robe slot and unrendered items are flagge
     'robes are stored in the viewer robe slot, not the chest slot',
   );
   assert.equal(robe?.modelMissing, undefined);
-  assert.ok(catalog.includes('/modelviewer/live/meta/armor/20/12699.json'));
-  assert.ok(
-    !catalog.includes('/modelviewer/live/meta/armor/5/12699.json'),
-    'a known robe must not fall back to the chest metadata',
-  );
   assert.equal(book?.displayId, 752982);
   assert.equal(book?.modelSlot, 22);
   assert.equal(
@@ -632,72 +590,6 @@ test('robes resolve through the viewer robe slot and unrendered items are flagge
     true,
     'a display ID absent from the viewer catalog must be disclosed',
   );
-});
-
-test('an unknown primary model resolves through a verified item appearance', async () => {
-  const catalog: string[] = [];
-  const fetcher: typeof fetch = async (input) => {
-    const url = new URL(String(input));
-    if (url.hostname === 'oauth.battle.net')
-      return json({ access_token: 'test', expires_in: 3600 });
-    if (url.hostname === 'wow.zamimg.com') {
-      catalog.push(url.pathname);
-      return url.pathname === '/modelviewer/live/meta/armor/5/222222.json'
-        ? json({})
-        : json({}, 404);
-    }
-    if (url.pathname.endsWith('/equipment'))
-      return json({
-        equipped_items: [
-          {
-            item: { id: 9999 },
-            name: 'Scaled Vest',
-            slot: { type: 'CHEST' },
-            inventory_type: { type: 'CHEST', name: 'Chest' },
-            quality: { type: 'UNCOMMON' },
-            level: { value: 20 },
-            media: { id: 9999 },
-          },
-        ],
-      });
-    if (url.pathname.endsWith('/appearance'))
-      return json({
-        items: [{ slot: { type: 'CHEST' }, display_id: 111111 }],
-        customizations: [],
-      });
-    if (url.pathname === '/data/wow/media/item/9999')
-      return json({
-        assets: [
-          {
-            key: 'icon',
-            value:
-              'https://render.worldofwarcraft.com/us/icons/56/inv_chest_02.jpg',
-          },
-        ],
-      });
-    if (url.pathname === '/data/wow/item/9999')
-      return json({ appearances: [{ id: 11 }, { id: 12 }] });
-    if (url.pathname === '/data/wow/item-appearance/11')
-      return json({ item_display_info_id: 111111 });
-    if (url.pathname === '/data/wow/item-appearance/12')
-      return json({ item_display_info_id: 222222 });
-    if (url.pathname.endsWith('thordin-stoneheart')) return json(profile);
-    return json({}, 404);
-  };
-  const character = await new BlizzardClient(
-    { clientId: 'id', clientSecret: 'secret' },
-    fetcher,
-  ).character('eu', 'Thordin', 'Stoneheart');
-  const vest = character.equipment.find((item) => item.slot === 'CHEST');
-  assert.equal(vest?.displayId, 222222);
-  assert.equal(vest?.modelSlot, 5);
-  assert.equal(
-    vest?.modelMissing,
-    undefined,
-    'a verified alternate appearance must not be disclosed as missing',
-  );
-  assert.ok(catalog.includes('/modelviewer/live/meta/armor/5/111111.json'));
-  assert.ok(catalog.includes('/modelviewer/live/meta/armor/5/222222.json'));
 });
 
 test('spell catalog covers every class, filters races, and excludes talents', async () => {

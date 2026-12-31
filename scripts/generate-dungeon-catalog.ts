@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { need, openItemReader, readEach, SITE, TABLES } from './item-reader';
+import { readTable } from './client-tables';
+import { need, openItemReader, readEach, SITE } from './item-reader';
 import { readQuest, type SiteQuest } from './quest-reader';
 import {
   isPartOf,
@@ -53,24 +54,10 @@ const { release } = await need<{ release: string }>(`${SITE}/site-version.json`)
 const data = `${SITE}/_shuju/${release}/en`;
 const { foreverBuild: build } = await need<{ foreverBuild: string }>(`${data}/meta.json`);
 
-async function readTable(name: string): Promise<Record<string, string>[]> {
-  const response = await fetch(`${TABLES}/${name}/csv?version=${build}`);
-  if (!response.ok) throw new Error(`${name} -> HTTP ${response.status}`);
-  const [header, ...rows] = (await response.text())
-    .trim()
-    .split(/\r?\n/)
-    .map((line) =>
-      [...line.matchAll(/("(?:[^"]|"")*"|[^,]*)(?:,|$)/g)].map(([, cell]) =>
-        cell.replace(/^"|"$/g, '').replaceAll('""', '"'),
-      ),
-    );
-  return rows.map((row) => Object.fromEntries(header.map((key, index) => [key, row[index]])));
-}
-
-const maps = (await readTable('Map')).filter(
+const maps = (await readTable('Map', build)).filter(
   ({ InstanceType }) => InstanceType === DUNGEON_INSTANCE,
 );
-const encounters = await readTable('DungeonEncounter');
+const encounters = await readTable('DungeonEncounter', build);
 
 function clientBosses(name: string): string[] {
   const matches = ({ MapName_lang: map }: Record<string, string>, dungeon: string) =>
