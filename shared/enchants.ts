@@ -3,6 +3,7 @@ import { waysTo, type GearCatalog, type GearItem, type GearSource, type Way } fr
 import { weaponSpeed, type ItemStats } from './item-stats';
 import { coreWorth, playstyleAt, usefulDps, worth, type Playstyle } from './playstyles';
 import { statCaps } from './stat-caps';
+import { levelForSkill } from './profession-ranks';
 import type { Character, EquipmentItem } from './types';
 
 export type Holding = 'weapon' | 'two-hand' | 'shield' | 'off-hand';
@@ -18,6 +19,7 @@ export interface Enchant {
   damage?: number;
   item?: number;
   trained?: boolean;
+  skill?: number;
   requiredLevel?: number;
   pieceLevel?: number;
   classes?: string[];
@@ -31,7 +33,7 @@ export interface EnchantCatalog {
   quests: GearCatalog['quests'];
 }
 
-export const ENCHANT_GROUPS = ['easy', 'effort'] as const;
+export const ENCHANT_GROUPS = ['easy', 'effort', 'later'] as const;
 export type EnchantGroup = (typeof ENCHANT_GROUPS)[number];
 
 export interface EnchantChoice {
@@ -39,6 +41,7 @@ export interface EnchantChoice {
   gain: number;
   group: EnchantGroup;
   known: boolean;
+  fromLevel: number | null;
   ways: Way[];
 }
 
@@ -50,6 +53,7 @@ export interface EnchantReview {
 }
 
 const LEAST_GAIN = 1;
+const LEVELS_AHEAD = 10;
 const ENCHANTING = 'Enchanting';
 const GATHERING = /^(Mining|Herbalism|Skinning|Fishing) \+/;
 const RANGED_WEAPONS = new Set(['Bow', 'Gun', 'Crossbow']);
@@ -67,9 +71,9 @@ function fits({ slots, holding }: Enchant, item: EquipmentItem): boolean {
   return !holding || holdingOf(item).includes(holding);
 }
 
-function pieceFor({ name, requiredLevel = 0, stats, sources }: Enchant): GearItem {
+function pieceFor({ name, stats, sources }: Enchant): GearItem {
   return {
-    name, requiredLevel, stats, sources,
+    name, stats, sources, requiredLevel: 0,
     quality: 'RARE', itemLevel: 0, slot: '', type: '', icon: '', details: {},
   };
 }
@@ -80,7 +84,6 @@ function choiceOf(
   { quests }: EnchantCatalog,
   character: Character,
 ): EnchantChoice | null {
-  if ((enchant.requiredLevel ?? 0) > character.level) return null;
   if (enchant.classes && !enchant.classes.includes(character.class)) return null;
   const [, gathering] = GATHERING.exec(enchant.text) ?? [];
   const trades = character.professions;
@@ -90,6 +93,12 @@ function choiceOf(
       name === ENCHANTING &&
       tiers.some(({ recipes }) => recipes.some((recipe) => recipe.name === enchant.name)),
   );
+  const opensAt = Math.max(
+    enchant.requiredLevel ?? 0,
+    known || !enchant.skill ? 0 : levelForSkill(enchant.skill),
+  );
+  if (opensAt > character.level + LEVELS_AHEAD) return null;
+  const fromLevel = opensAt > character.level ? opensAt : null;
   const ways = waysTo(
     pieceFor(enchant),
     { quests, dungeons: NO_DUNGEONS },
@@ -98,14 +107,19 @@ function choiceOf(
   );
   const crafted = ways.some(({ source }) => source.kind === 'crafted');
   if (!known && !enchant.trained && !ways.length) return null;
+  const easy = known || enchant.trained || (enchant.item && crafted);
   return {
-    enchant, gain, known, ways,
-    group: known || enchant.trained || (enchant.item && crafted) ? 'easy' : 'effort',
+    enchant, gain, known, fromLevel, ways,
+    group: fromLevel ? 'later' : easy ? 'easy' : 'effort',
   };
 }
 
+const isOpenNow = ({ group }: EnchantChoice) => group !== 'later';
+
 const biggestGainFirst = (a: EnchantChoice, b: EnchantChoice) =>
-  b.gain - a.gain || a.enchant.name.localeCompare(b.enchant.name);
+  b.gain - a.gain ||
+  (a.enchant.skill ?? 0) - (b.enchant.skill ?? 0) ||
+  a.enchant.name.localeCompare(b.enchant.name);
 
 export function reviewEnchants(
   catalog: EnchantCatalog,
@@ -139,16 +153,27 @@ export function reviewEnchants(
     ({ enchant }) =>
       coreWorth(given(enchant), style, item.slot) > coreWorth(before, style, item.slot),
   );
-  const useful = (forRole.length || lines.length ? forRole : better).sort(biggestGainFirst);
-  const easiest = useful.find(({ group }) => group === 'easy');
+  const useful = (choices: EnchantChoice[]) => {
+    const main = choices.filter((choice) => forRole.includes(choice));
+    return (main.length || lines.length ? main : choices).sort(biggestGainFirst);
+  };
+  const now = useful(better.filter(isOpenNow));
+  const later = useful(better.filter((choice) => !isOpenNow(choice)));
+  const easiest = now.find(({ group }) => group === 'easy');
   return {
     worn: lines[0] ?? null,
     compared,
-    choices: useful.filter(({ group, gain }) => group === 'easy' || gain > (easiest?.gain ?? 0)),
-    unrated: open.filter(({ enchant }) => !hasStats(enchant)).sort(biggestGainFirst),
+    choices: [
+      ...now.filter(({ group, gain }) => group === 'easy' || gain > (easiest?.gain ?? 0)),
+      ...later.filter(({ gain }) => gain > (now[0]?.gain ?? 0)),
+    ],
+    unrated: open
+      .filter((choice) => isOpenNow(choice) && !hasStats(choice.enchant))
+      .sort(biggestGainFirst),
   };
 }
 
 export function bestEnchant({ choices }: EnchantReview, level: number): EnchantChoice | undefined {
-  return (isMaxLevel(level) ? undefined : choices.find(({ group }) => group === 'easy')) ?? choices[0];
+  const now = choices.filter(isOpenNow);
+  return (isMaxLevel(level) ? undefined : now.find(({ group }) => group === 'easy')) ?? now[0];
 }

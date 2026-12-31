@@ -45,7 +45,7 @@ function EnchantRow({
   const { enchant: text, gets } = t.upgrades;
   const { title, facts } = useWayText({ quests: props.catalog.quests, dungeons: {} });
   const gives = useGives(props);
-  const { enchant, known, ways } = choice;
+  const { enchant, known, fromLevel, ways } = choice;
   const byItem = enchant.item !== undefined;
   const source = known
     ? text.known
@@ -64,7 +64,10 @@ function EnchantRow({
               <span className="item-name" lang="en">
                 {enchant.name}
               </span>
-              <small>{source}</small>
+              <small>
+                {source}
+                {fromLevel && <span className="loot-level">{t.dungeons.fromLevel(fromLevel)}</span>}
+              </small>
             </span>
           </span>
           <span className={`loot-gain ${rated ? 'is-better' : 'is-check'}`}>
@@ -82,6 +85,7 @@ function EnchantRow({
               <li>
                 <strong>{known ? text.known : text.ask}</strong>
                 {!known && enchant.trained && <small>{text.trained}</small>}
+                {!known && enchant.skill && <small>{text.skill(enchant.skill)}</small>}
               </li>
             )}
             {(byItem || !known) &&
@@ -89,6 +93,9 @@ function EnchantRow({
                 <li key={index}>
                   <strong>{byItem ? title(way) : text.formula(title(way))}</strong>
                   {byItem && facts(way, false).map((fact) => <small key={fact}>{fact}</small>)}
+                  {byItem && way.source.kind === 'crafted' && enchant.skill && (
+                    <small>{text.skill(enchant.skill)}</small>
+                  )}
                 </li>
               ))}
           </ul>
@@ -110,12 +117,12 @@ export function EnchantPicks(props: PicksProps) {
   );
   const { worn, compared, choices, unrated } = review;
   const best = bestEnchant(review, character.level);
-  if (!best && !unrated.length) return null;
+  if (!choices.length && !unrated.length) return null;
   return (
     <details className="disclosure enchant-picks">
       <summary>
         <Sparkles size={16} aria-hidden="true" />
-        <span>{!worn ? text.add : best && compared ? text.better : text.others}</span>
+        <span>{!best || !compared ? text.others : worn ? text.better : text.add}</span>
         {best && compared && <strong>{gives(best).join(', ')}</strong>}
         <ChevronDown size={15} aria-hidden="true" />
       </summary>

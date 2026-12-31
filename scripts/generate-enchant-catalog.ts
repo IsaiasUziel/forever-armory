@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { readTable } from './client-tables';
 import { CLASSES, openSourceReader, SIM_STATS, type SimPlaces, type SimSource } from './gear-sources';
 import { need, readEach, SITE } from './item-reader';
+import { openRecipeSkills } from './recipe-skills';
 import { readSimDatabase } from './sim-database';
 import type { Enchant, EnchantCatalog, Holding } from '../shared/enchants';
 import { addStat, RATING_PER_PERCENT, type ItemStats, type StatKey } from '../shared/item-stats';
@@ -46,6 +47,7 @@ const [main, rest, effects, spellEffects, items] = await Promise.all([
   readTable('ItemSparse', build),
 ]);
 const { quests, skippedQuests, readSources } = openSourceReader(release, main, rest);
+const skillFor = await openRecipeSkills(items);
 const effectById = new Map(effects.map((row) => [row.ID, row]));
 const effectsOfSpell = Map.groupBy(spellEffects, (row) => row.SpellID);
 const itemById = new Map(items.map((row) => [row.ID, row]));
@@ -90,6 +92,9 @@ await readEach(main.enchants, async (entry) => {
   const trained = entry.sources?.some(({ trainer }) => trainer) ?? false;
   const sources = trained ? [] : await readSources(itemId ?? 0, entry.sources);
   if (!trained && !sources.length) return;
+  const skill = skillFor(name, itemId);
+  if (!skill && (!itemId || entry.sources?.some(({ crafted }) => crafted)))
+    throw new Error(`No skill for ${name}`);
   const row = effectById.get(String(effectId))!;
   const holding = type === WEAPON ? (HOLDINGS[enchantType ?? 0] ?? 'weapon') : undefined;
   const pieceLevel = Number(row.ItemLevelMin);
@@ -105,6 +110,7 @@ await readEach(main.enchants, async (entry) => {
     ...(entry.weaponDamage ? { damage: entry.weaponDamage } : {}),
     ...(itemId ? { item: itemId } : {}),
     ...(trained ? { trained } : {}),
+    ...(skill ? { skill } : {}),
     ...(requiredLevel > 1 ? { requiredLevel } : {}),
     ...(pieceLevel ? { pieceLevel } : {}),
     ...(entry.classAllowlist?.length

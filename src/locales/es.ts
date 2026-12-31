@@ -523,6 +523,7 @@ export const es: Messages = {
       known: 'Lo sabes hacer',
       trained: 'Lo enseñan los instructores de encantamiento',
       ask: 'Pídelo a un encantador',
+      skill: (skill) => `Pide ${skill} de habilidad para hacerlo`,
       formula: (source) => `Fórmula: ${source}`,
       pieceLevel: (level) => `Pide una pieza de nivel de objeto ${level} o más.`,
       unrated: (count) =>
