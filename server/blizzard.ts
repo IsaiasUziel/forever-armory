@@ -49,14 +49,7 @@ const tooltipFields = {
   unique_equipped: z.string().optional().catch(undefined),
   item_subclass: label.optional().catch(undefined),
   is_subclass_hidden: z.boolean().optional().catch(undefined),
-  enchantments: z
-    .array(
-      shown.extend({
-        enchantment_slot: z.object({ type: z.string() }).optional().catch(undefined),
-      }),
-    )
-    .optional()
-    .catch(undefined),
+  enchantments: z.array(shown).optional().catch(undefined),
   spells: z
     .array(z.object({ description: z.string().optional() }))
     .optional()
@@ -471,17 +464,6 @@ const treeName = (tree: z.infer<typeof specTalentTreeSchema>) =>
 export interface TalentBranchNodes {
   name: string;
   nodes: number[];
-}
-
-function enchantmentsOf({
-  enchantments = [],
-}: EquippedEntry): Pick<EquipmentItem, 'enchantments' | 'temporaryEnchantments'> {
-  const textOf = ({ display_string }: (typeof enchantments)[number]) => display_string;
-  const temporary = enchantments.filter((entry) => entry.enchantment_slot?.type === 'TEMPORARY');
-  return {
-    enchantments: enchantments.map(textOf),
-    ...(temporary.length ? { temporaryEnchantments: temporary.map(textOf) } : {}),
-  };
 }
 
 export class BlizzardClient {
@@ -1152,7 +1134,9 @@ export class BlizzardClient {
           ...(entry.inventory_type?.type === 'TWOHWEAPON'
             ? { twoHanded: true }
             : {}),
-          ...enchantmentsOf(entry),
+          enchantments: (entry.enchantments ?? []).map(
+            (enchantment) => enchantment.display_string,
+          ),
           details: itemDetails(entry),
           stats: [
             ...(entry.stats ?? [])

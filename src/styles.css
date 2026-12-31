@@ -4071,6 +4071,12 @@ footer {
 .enchant-picks .upgrade-group {
   margin: 14px 0;
 }
+.enchant-picks .loot-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+.enchant-picks .loot-piece {
+  grid-column: 1;
+}
 .enchant-ways {
   padding: 6px 34px 18px 0;
 }

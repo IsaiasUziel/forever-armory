@@ -16,7 +16,7 @@ const GEAR = [
 const UNBEATABLE = ['+500 Intellect', '+500 Strength', '+500 Spell Power'];
 const gear = (change: (slot: string) => Partial<EquipmentItem> = () => ({})) =>
   GEAR.map((slot) => ({
-    slot, name: `${slot} item`, quality: 'RARE', enchantments: ['Enchanted'], stats: UNBEATABLE,
+    slot, name: `${slot} item`, quality: 'RARE', enchantments: ['Enchanted: Crusader'], stats: UNBEATABLE,
     ...change(slot),
   })) as unknown as EquipmentItem[];
 
