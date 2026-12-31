@@ -3931,7 +3931,7 @@ footer {
   font-weight: 600;
 }
 .loot-level {
-  margin-left: 8px;
+  white-space: nowrap;
   color: var(--gold);
 }
 .loot-level.is-loss {

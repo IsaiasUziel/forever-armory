@@ -49,6 +49,7 @@ import { GoalToggle, type GoalMarks } from './GoalToggle';
 import { ItemDialog } from './ItemDialog';
 import { useItemTooltip } from './ItemTooltip';
 import { NAVIGATE_EVENT } from './Link';
+import { LootNote } from './LootNote';
 import { RaidSheet } from './RaidSheet';
 
 const QUICK_PICKS = 3;
@@ -285,7 +286,7 @@ function LootRow({ drop }: { drop: RatedDrop }) {
               <small>
                 {t.slots[slot]}
                 {fromLevel !== null && (
-                  <span className="loot-level">{t.dungeons.fromLevel(fromLevel)}</span>
+                  <LootNote>{t.dungeons.fromLevel(fromLevel)}</LootNote>
                 )}
                 {warns && <SetLossMark lost={drop.lostBonuses} />}
               </small>

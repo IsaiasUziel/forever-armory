@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Bookmark, ChevronDown, LoaderCircle, RefreshCw, X } from 'lucide-react';
 import {
-  comingFrom,
+  filterUpgrades,
   GEAR_GROUPS,
   gearFile,
   inGroup,
   reviewSlot,
-  SOURCE_FAMILIES,
+  usefulFilters,
   type GearCatalog,
-  type SourceFamily,
   type Upgrade,
+  type UpgradeFilter,
 } from '../../shared/gear-upgrades';
 import { lootEquipment } from '../../shared/loot-equipment';
 import { gearPlaystyle, playstyleAt, type Playstyle } from '../../shared/playstyles';
@@ -24,6 +24,7 @@ import { EnchantPicks } from './EnchantPicks';
 import { ItemIcon, mainGains, merged, useStatText } from './GearStats';
 import { GoalToggle, type GoalMarks } from './GoalToggle';
 import { ItemTooltipBody } from './ItemTooltip';
+import { LootNote } from './LootNote';
 import { SetLossDetail, SetLossMark } from './SetLoss';
 
 const FIRST_ROWS = 3;
@@ -89,9 +90,9 @@ export function UpgradeRow({
               </span>
               <small>
                 {source}
-                {first?.inLog && !fromLog && <span className="loot-level">{t.upgrades.inLog}</span>}
+                {first?.inLog && !fromLog && <LootNote>{t.upgrades.inLog}</LootNote>}
                 {first && first.fromLevel !== null && (
-                  <span className="loot-level">{t.dungeons.fromLevel(first.fromLevel)}</span>
+                  <LootNote>{t.dungeons.fromLevel(first.fromLevel)}</LootNote>
                 )}
                 <SetLossMark lost={lost} />
               </small>
@@ -193,16 +194,18 @@ export function SlotUpgradeList({
 }: ListProps & GoalMarks & { slot: string; collected: ReadonlySet<number> }) {
   const { t, lang } = useI18n();
   const { catalog, character, style } = props;
-  const [family, setFamily] = useState<SourceFamily | null>(null);
+  const [filter, setFilter] = useState<UpgradeFilter | null>(null);
   const { upgrades, unrated } = useMemo(
     () => reviewSlot(catalog, character, style, slot, collected),
     [catalog, character, style, slot, collected],
   );
   const worn = character.equipment.find((item) => item.slot === slot);
   const knownLoss = worn ? lostBonuses([worn], []) : [];
-  const families = SOURCE_FAMILIES.filter((entry) => comingFrom(upgrades, entry).length);
-  const shown = family ? comingFrom(upgrades, family) : upgrades;
-  const uncertain = (family ? comingFrom(unrated, family) : unrated).slice(0, MOST_ROWS);
+  const filters = usefulFilters(upgrades, catalog.quests);
+  const pick = (pieces: Upgrade[]) =>
+    filter ? filterUpgrades(pieces, filter, catalog.quests) : pieces;
+  const shown = pick(upgrades);
+  const uncertain = pick(unrated).slice(0, MOST_ROWS);
   return (
     <>
       <p className="muted">
@@ -214,16 +217,16 @@ export function SlotUpgradeList({
           <Bookmark size={14} aria-hidden="true" /> {t.goals.markHint}
         </p>
       )}
-      {families.length > 1 && (
+      {filters.length > 0 && (
         <div className="upgrade-filter" role="group" aria-label={t.upgrades.filter}>
-          {[null, ...families].map((entry) => (
+          {[null, ...filters].map((entry) => (
             <button
               key={entry ?? 'all'}
               className="button quiet"
-              aria-pressed={family === entry}
-              onClick={() => setFamily(entry)}
+              aria-pressed={filter === entry}
+              onClick={() => setFilter(entry)}
             >
-              {entry ? t.upgrades.families[entry] : t.upgrades.all}
+              {entry ? t.upgrades.filters[entry] : t.upgrades.all}
             </button>
           ))}
         </div>
@@ -233,7 +236,7 @@ export function SlotUpgradeList({
         .filter((entry) => entry.upgrades.length)
         .map((entry) => (
           <UpgradeGroup
-            key={`${family}-${entry.group}`}
+            key={`${filter}-${entry.group}`}
             title={t.upgrades.groups[entry.group]}
             upgrades={entry.upgrades}
             knownLoss={knownLoss}

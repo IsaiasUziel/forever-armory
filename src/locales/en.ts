@@ -458,11 +458,11 @@ export const en = {
     close: 'Close upgrades',
     emptyBasis: (style: string) => `Ordered for ${style}.`,
     basis: (style: string) => `Compared with what you wear, for ${style}.`,
-    filter: 'Where it comes from',
+    filter: 'Filter the pieces',
     all: 'All',
-    families: {
-      quest: 'Quests', dungeon: 'Dungeons', crafted: 'Crafted',
-      goods: 'Vendors and points', drops: 'Enemies and auction',
+    filters: {
+      easy: 'Easy now', noDungeons: 'No dungeons', bought: 'Can be bought',
+      quest: 'Quests', dungeon: 'Dungeons', crafted: 'Crafted', enemies: 'Enemies',
     },
     groups: {
       easy: 'Easy to get now',

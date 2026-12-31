@@ -331,19 +331,53 @@ export function rewardsInLog(
 export const inGroup = (upgrades: Upgrade[], group: GearGroup) =>
   upgrades.filter(({ ways }) => ways[0].group === group);
 
-const FAMILIES = {
-  quest: ['quest'],
-  dungeon: ['dungeon', 'raid'],
-  crafted: ['crafted'],
-  goods: ['vendor', 'reputation', 'pvp'],
-  drops: ['creature', 'world'],
-} satisfies Record<string, SourceKind[]>;
-export type SourceFamily = keyof typeof FAMILIES;
-export const SOURCE_FAMILIES = Object.keys(FAMILIES) as SourceFamily[];
+type Quests = GearCatalog['quests'];
+type WayTest = (way: Way, piece: LootItem, quests: Quests) => boolean;
 
-export const comingFrom = (upgrades: Upgrade[], family: SourceFamily): Upgrade[] =>
+const sourceIs =
+  (...kinds: SourceKind[]): WayTest =>
+  ({ source }) =>
+    kinds.includes(source.kind);
+const isDrop = sourceIs('dungeon', 'raid');
+const isSold = sourceIs('vendor', 'reputation', 'pvp');
+
+function needsDungeon(way: Way, piece: LootItem, quests: Quests): boolean {
+  if (way.source.kind !== 'quest') return isDrop(way, piece, quests);
+  const { group } = quests[way.source.quest];
+  return group === 'dungeon' || group === 'raid';
+}
+
+const FILTERS = {
+  easy: ({ group }) => group === 'easy',
+  noDungeons: (...way) => !needsDungeon(...way),
+  bought: (way, piece, quests) =>
+    isSold(way, piece, quests) || (way.group === 'luck' && piece.details.binding !== BOUND),
+  quest: sourceIs('quest'),
+  dungeon: isDrop,
+  crafted: sourceIs('crafted'),
+  enemies: sourceIs('creature', 'world'),
+} satisfies Record<string, WayTest>;
+export type UpgradeFilter = keyof typeof FILTERS;
+const UPGRADE_FILTERS = Object.keys(FILTERS) as UpgradeFilter[];
+
+export const filterUpgrades = (
+  upgrades: Upgrade[],
+  filter: UpgradeFilter,
+  quests: Quests,
+): Upgrade[] =>
   upgrades.flatMap(({ ways, ...upgrade }) => {
-    const kinds: SourceKind[] = FAMILIES[family];
-    const matching = ways.filter(({ source }) => kinds.includes(source.kind));
+    const test: WayTest = FILTERS[filter];
+    const matching = ways.filter((way) => test(way, upgrade.rating.piece, quests));
     return matching.length ? [{ ...upgrade, ways: matching }] : [];
   });
+
+const countWays = (upgrades: Upgrade[]) =>
+  upgrades.reduce((count, { ways }) => count + ways.length, 0);
+
+export function usefulFilters(upgrades: Upgrade[], quests: Quests): UpgradeFilter[] {
+  const all = countWays(upgrades);
+  return UPGRADE_FILTERS.filter((filter) => {
+    const kept = countWays(filterUpgrades(upgrades, filter, quests));
+    return kept > 0 && kept < all;
+  });
+}

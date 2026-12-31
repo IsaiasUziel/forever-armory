@@ -470,11 +470,11 @@ export const es: Messages = {
     close: 'Cerrar las mejoras',
     emptyBasis: (style) => `Ordenado para ${style}.`,
     basis: (style) => `Comparado con lo que llevas, para ${style}.`,
-    filter: 'De dónde sale',
+    filter: 'Filtrar las piezas',
     all: 'Todo',
-    families: {
-      quest: 'Misiones', dungeon: 'Mazmorras', crafted: 'Fabricado',
-      goods: 'Vendedores y puntos', drops: 'Enemigos y subasta',
+    filters: {
+      easy: 'Fácil ahora', noDungeons: 'Sin mazmorras', bought: 'Se compra',
+      quest: 'Misiones', dungeon: 'Mazmorras', crafted: 'Fabricado', enemies: 'Enemigos',
     },
     groups: {
       easy: 'Fácil de conseguir ahora',
