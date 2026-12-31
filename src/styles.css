@@ -4196,6 +4196,17 @@ footer {
   .upgrade-dialog {
     padding: 20px 16px;
   }
+  .upgrade-filter {
+    flex-wrap: nowrap;
+    margin: 8px -16px 0;
+    padding: 4px 16px;
+    overflow-x: auto;
+    scroll-padding-inline: 16px;
+    scrollbar-width: none;
+  }
+  .upgrade-filter .button {
+    flex: none;
+  }
   .loot-picks {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
