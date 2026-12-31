@@ -2,12 +2,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { questRewardCatalog } from '../scripts/quest-rewards';
 import { WINGS } from '../shared/dungeon-wings';
 import {
   comingFrom,
   GEAR_FILES,
   inGroup,
+  QUEST_REWARDS_FILE,
   reviewSlot,
+  rewardsInLog,
   waysTo,
   type GearCatalog,
   type GearItem,
@@ -17,6 +20,7 @@ import {
 import { playstylesFor } from '../shared/playstyles';
 import type { Character, EquipmentItem } from '../shared/types';
 import { GearSlot } from '../src/components/CharacterTab';
+import { QuestGearList } from '../src/components/QuestGear';
 import { SlotUpgradeList } from '../src/components/SlotUpgrades';
 import { en } from '../src/locales/en';
 
@@ -287,4 +291,79 @@ test('lets every gear slot open its upgrades, also the empty ones', () => {
     ['HEAD', 'MAIN_HAND', 'OFF_HAND', 'SHIRT'].map(isDisabled),
     [false, false, true, true],
   );
+});
+
+const inLog = (...ids: number[]) =>
+  hero({ questsInProgress: ids.map((id) => ({ id, name: `Quest ${id}`, area: 'Wetlands' })) });
+const rewards = (items: Record<string, GearItem>, character: Character, owned?: Set<number>) =>
+  rewardsInLog(
+    catalogOf(items, { quests: { 7: quest(), 8: quest({ name: 'Another Quest' }) } }),
+    character, style, owned,
+  ).map(({ rating }) => rating.item);
+
+test('finds the active quests whose reward improves the gear, best first', () => {
+  const items = {
+    10: piece([fromQuest]),
+    11: piece([{ kind: 'quest', quest: 8 }], { slot: 'Legs', stats: { intellect: 30 } }),
+    12: piece([{ kind: 'quest', quest: 8 }], { slot: 'Feet', type: 'Plate' }),
+    13: piece([{ kind: 'quest', quest: 9 }], { slot: 'Waist' }),
+  };
+  assert.deepEqual(rewards(items, inLog(7, 8)), [11, 10]);
+  assert.deepEqual(rewards(items, inLog(7)), [10]);
+  assert.deepEqual(rewards(items, hero()), []);
+  assert.deepEqual(rewards(items, inLog(7, 8), new Set([11])), [10]);
+  const better = { ...inLog(7), equipment: [
+    worn('HEAD', { details: { lines: [{ text: '+40 Intellect' }], requirements: [], spells: [] } }),
+  ] };
+  assert.deepEqual(rewards(items, better), []);
+});
+
+test('a quest that lets you choose shows only its best piece', () => {
+  const choice: GearSource = { kind: 'quest', quest: 7, options: 2 };
+  const items = {
+    10: piece([choice]),
+    11: piece([choice], { slot: 'Legs', stats: { intellect: 30 } }),
+    12: piece([fromQuest], { slot: 'Feet' }),
+  };
+  assert.deepEqual(rewards(items, inLog(7)), [11, 12]);
+});
+
+test('a reward the character cannot wear yet comes last and says from which level', () => {
+  const items = {
+    10: piece([fromQuest]),
+    11: piece([fromQuest], { slot: 'Legs', stats: { intellect: 60 }, requiredLevel: 44 }),
+  };
+  assert.deepEqual(rewards(items, inLog(7)), [10, 11]);
+});
+
+test('the quest log names the slot and the quest of each useful reward', () => {
+  const list = (character: Character) =>
+    renderToStaticMarkup(
+      <QuestGearList
+        catalog={catalogOf({ 10: piece([fromQuest, { kind: 'world' }]) })}
+        character={character}
+        style={style}
+        collected={new Set()}
+        goals={[]}
+        onGoals={() => undefined}
+      />,
+    );
+  const html = list(inLog(7));
+  assert.ok(html.includes(en.quests.gear));
+  assert.match(html, /Head · A Test Quest/);
+  assert.match(html, /<small>Wetlands<\/small>/);
+  assert.match(html, /\+20 Intellect/);
+  assert.ok(!html.includes(en.upgrades.inLog) && !html.includes(en.upgrades.ways.world));
+  assert.equal(list(hero()), '');
+});
+
+test('the quest reward file matches the slot files', () => {
+  const read = (file: string): GearCatalog =>
+    JSON.parse(
+      readFileSync(new URL(`../shared/gear-upgrades/${file}.json`, import.meta.url), 'utf8'),
+    );
+  const { generatedAt, ...expected } = questRewardCatalog(GEAR_FILES.map(read));
+  const { generatedAt: _, ...written } = read(QUEST_REWARDS_FILE);
+  assert.deepEqual(written, JSON.parse(JSON.stringify(expected)));
+  assert.ok(Object.keys(written.items).length > 1000);
 });

@@ -73,8 +73,11 @@ test('the quest log shows experience at the character level and fills in names',
     id: 214, name: 'Red Silk Bandanas', area: 'The Deadmines', level: 17, experience: 2950,
     description: '{name}, a {race} {class} should help.',
   };
+  const questProps = {
+    active: false, playstyle: null, collected: new Set<number>(), goals: [], onGoals: () => undefined,
+  };
   const log = (level: number) =>
-    renderToStaticMarkup(<QuestsTab character={{ ...character, level, questsInProgress: [quest] }} />);
+    renderToStaticMarkup(<QuestsTab character={{ ...character, level, questsInProgress: [quest] }} {...questProps} />);
   assert.match(log(25), /about 1,475 XP/);
   assert.match(log(25), /level 17 quest, so it gives you less than its full 2,950 XP/);
   assert.match(log(25), /Uzgrim, a Dwarf Shaman should help\./);

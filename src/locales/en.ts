@@ -630,6 +630,8 @@ export const en = {
     title: 'Quest log',
     count: (count: number) => (count === 1 ? '1 active quest' : `${count} active quests`),
     none: 'Blizzard returned no quests in progress.',
+    gear: 'Rewards that improve your gear',
+    gearFailed: 'The quest rewards could not be loaded.',
     noArea: 'Zone unknown',
     xp: (xp: string) => `${xp} XP`,
     reducedXp: (xp: string) => `about ${xp} XP`,

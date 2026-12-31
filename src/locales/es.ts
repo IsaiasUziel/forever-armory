@@ -642,6 +642,8 @@ export const es: Messages = {
     title: 'Registro de misiones',
     count: (count) => (count === 1 ? '1 misión activa' : `${count} misiones activas`),
     none: 'Blizzard no devolvió misiones en curso.',
+    gear: 'Recompensas que mejoran tu equipo',
+    gearFailed: 'No se pudieron cargar las recompensas de misión.',
     noArea: 'Zona desconocida',
     xp: (xp) => `${xp} XP`,
     reducedXp: (xp) => `unos ${xp} XP`,

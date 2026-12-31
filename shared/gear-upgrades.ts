@@ -96,6 +96,7 @@ const FILES: Record<string, string> = {
 };
 export const gearFile = (slot: string): string | undefined => FILES[slot];
 export const GEAR_FILES = [...new Set(Object.values(FILES))];
+export const QUEST_REWARDS_FILE = 'quest-rewards';
 
 type Player = Pick<
   Character,
@@ -268,6 +269,7 @@ export function upgradeOf(
 
 const biggestGainFirst = (a: Upgrade, b: Upgrade) =>
   b.rating.gain - a.rating.gain || a.rating.piece.name.localeCompare(b.rating.piece.name);
+const isUpgrade = ({ rating }: Upgrade) => isSuited(rating) && rating.gain >= LEAST_GAIN;
 const strongestFirst = (a: Upgrade, b: Upgrade) =>
   b.rating.piece.itemLevel - a.rating.piece.itemLevel ||
   a.rating.piece.name.localeCompare(b.rating.piece.name);
@@ -289,10 +291,41 @@ export function reviewSlot(
     if (!canUse(item, { class: character.class, level })) continue;
     const upgrade = rateGear(Number(id), item, ways, catalog, character, style, slot);
     const { rating } = upgrade;
-    if (isSuited(rating) && rating.gain >= LEAST_GAIN) upgrades.push(upgrade);
+    if (isUpgrade(upgrade)) upgrades.push(upgrade);
     else if (rating.verdict === 'check' && rating.piece.effects) unrated.push(upgrade);
   }
   return { upgrades: upgrades.sort(biggestGainFirst), unrated: unrated.sort(strongestFirst) };
+}
+
+const wearableFirst = (a: Upgrade, b: Upgrade) =>
+  Number(a.ways[0].fromLevel !== null) - Number(b.ways[0].fromLevel !== null);
+
+export function rewardsInLog(
+  catalog: GearCatalog,
+  character: Character,
+  style: Playstyle,
+  owned: ReadonlySet<number> = new Set(),
+): Upgrade[] {
+  const active = new Set(character.questsInProgress.map(({ id }) => id));
+  const useful = Object.entries(catalog.items).flatMap(([id, item]): Upgrade[] => {
+    const isOffered = item.sources.some(
+      (source) => source.kind === 'quest' && active.has(source.quest),
+    );
+    if (!isOffered || owned.has(Number(id)) || !canUse(item, character)) return [];
+    const [best] = slotsFor(item, character)
+      .flatMap((slot) => upgradeOf(catalog, character, style, slot, Number(id)) ?? [])
+      .filter(isUpgrade)
+      .sort(biggestGainFirst);
+    const ways = best?.ways.filter(({ inLog }) => inLog) ?? [];
+    return ways.length ? [{ ...best, ways }] : [];
+  });
+  const chosen = new Set<number>();
+  return useful
+    .sort((a, b) => wearableFirst(a, b) || biggestGainFirst(a, b))
+    .filter(({ ways: [{ source }] }) => {
+      if (source.kind !== 'quest' || !source.options) return true;
+      return !chosen.has(source.quest) && chosen.add(source.quest);
+    });
 }
 
 export const inGroup = (upgrades: Upgrade[], group: GearGroup) =>

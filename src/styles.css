@@ -4071,6 +4071,9 @@ footer {
 .upgrade-group {
   margin-top: 22px;
 }
+.upgrade-group + .muted {
+  margin-top: 22px;
+}
 .upgrade-group h3 {
   font-size: 16px;
   font-weight: 600;
