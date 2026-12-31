@@ -12,6 +12,7 @@ import type { Character, EquipmentItem } from '../../shared/types';
 import { useI18n } from '../i18n';
 import { useWayText } from '../lib/use-way-text';
 import { ItemIcon, mainStats, useStatText } from './GearStats';
+import { LootNote } from './LootNote';
 
 const ICONS = 'https://render.worldofwarcraft.com/classic-us/icons/56';
 const ROWS = 3;
@@ -66,7 +67,7 @@ function EnchantRow({
               </span>
               <small>
                 {source}
-                {fromLevel && <span className="loot-level">{t.dungeons.fromLevel(fromLevel)}</span>}
+                {fromLevel && <LootNote>{t.dungeons.fromLevel(fromLevel)}</LootNote>}
               </small>
             </span>
           </span>

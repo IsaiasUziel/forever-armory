@@ -5,17 +5,19 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { questRewardCatalog } from '../scripts/quest-rewards';
 import { WINGS } from '../shared/dungeon-wings';
 import {
-  comingFrom,
+  filterUpgrades,
   GEAR_FILES,
   inGroup,
   QUEST_REWARDS_FILE,
   reviewSlot,
   rewardsInLog,
+  usefulFilters,
   waysTo,
   type GearCatalog,
   type GearItem,
   type GearQuest,
   type GearSource,
+  type UpgradeFilter,
 } from '../shared/gear-upgrades';
 import { playstylesFor } from '../shared/playstyles';
 import type { Character, EquipmentItem } from '../shared/types';
@@ -209,9 +211,54 @@ test('shows a random piece with the suffix that helps the playstyle most', () =>
 test('regroups a piece by the source that was picked', () => {
   const items = { 10: piece([{ kind: 'dungeon', dungeon: 'near', bosses: [] }, fromQuest]) };
   const { upgrades } = review(items);
+  const only = (filter: UpgradeFilter) => filterUpgrades(upgrades, filter, { 7: quest() });
   assert.equal(inGroup(upgrades, 'easy').length, 1);
-  assert.equal(inGroup(comingFrom(upgrades, 'dungeon'), 'effort').length, 1);
-  assert.equal(comingFrom(upgrades, 'crafted').length, 0);
+  assert.equal(inGroup(only('dungeon'), 'effort').length, 1);
+  assert.equal(only('crafted').length, 0);
+});
+
+test('filters pieces by what the player wants to do', () => {
+  const quests = {
+    7: quest(),
+    8: quest({ group: 'dungeon', dungeon: 'Near Dungeon' }),
+    9: quest({ group: 'raid' }),
+    10: quest({ group: 'elite' }),
+  };
+  const sources: Record<string, GearSource> = {
+    questHelm: fromQuest,
+    dungeonQuestHelm: { kind: 'quest', quest: 8 },
+    raidQuestHelm: { kind: 'quest', quest: 9 },
+    eliteHelm: { kind: 'quest', quest: 10 },
+    oldDungeonHelm: { kind: 'dungeon', dungeon: 'low', bosses: [] },
+    vendorHelm: { kind: 'vendor', name: 'Test Vendor', place: 'Loch Modan' },
+    honorHelm: { kind: 'pvp' },
+    worldHelm: { kind: 'world' },
+    craftedHelm: { kind: 'crafted', profession: 'Tailoring' },
+  };
+  const items = Object.fromEntries([
+    ...Object.entries(sources).map(([name, source], index) => [
+      index, piece([source], { name, ...(name === 'honorHelm' ? {} : tradable) }),
+    ]),
+    [20, piece([{ kind: 'world' }], { name: 'boundHelm' })],
+  ]) as Record<string, GearItem>;
+  const { upgrades } = reviewSlot(catalogOf(items, { quests }), hero(), style, 'HEAD');
+  const names = (filter: UpgradeFilter) =>
+    filterUpgrades(upgrades, filter, quests).map(({ rating }) => rating.piece.name).sort();
+  assert.deepEqual(names('easy'), ['oldDungeonHelm', 'questHelm', 'vendorHelm']);
+  assert.deepEqual(names('noDungeons'), [
+    'boundHelm', 'craftedHelm', 'eliteHelm', 'honorHelm', 'questHelm', 'vendorHelm', 'worldHelm',
+  ]);
+  assert.deepEqual(names('bought'), ['craftedHelm', 'honorHelm', 'vendorHelm', 'worldHelm']);
+  assert.deepEqual(names('enemies'), ['boundHelm', 'worldHelm']);
+});
+
+test('offers only the filters that change the list', () => {
+  const near: GearSource = { kind: 'dungeon', dungeon: 'near', bosses: [] };
+  const offered = (...sources: GearSource[]) =>
+    usefulFilters(review({ 10: piece(sources) }).upgrades, { 7: quest() });
+  assert.deepEqual(offered(fromQuest), []);
+  assert.deepEqual(offered(near), []);
+  assert.deepEqual(offered(fromQuest, near), ['easy', 'noDungeons', 'quest', 'dungeon']);
 });
 
 test('keeps the generated files complete', () => {

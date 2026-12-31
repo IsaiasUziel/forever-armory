@@ -1,5 +1,6 @@
 import type { LostBonus } from '../../shared/set-bonuses';
 import { useI18n } from '../i18n';
+import { LootNote } from './LootNote';
 
 interface Loss {
   lost: LostBonus[];
@@ -8,7 +9,7 @@ interface Loss {
 export function SetLossMark({ lost }: Loss) {
   const { t } = useI18n();
   return lost.length ? (
-    <span className="loot-level is-loss">{t.dungeons.losesSet}</span>
+    <LootNote warns>{t.dungeons.losesSet}</LootNote>
   ) : null;
 }
 
