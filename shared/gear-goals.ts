@@ -9,6 +9,7 @@ import {
 } from './gear-upgrades';
 import { lootEquipment } from './loot-equipment';
 import type { Playstyle } from './playstyles';
+import { nextStep, type QuestChains } from './quest-chains';
 import type { Character, EquipmentItem } from './types';
 
 export const MAX_GOALS = 100;
@@ -67,13 +68,18 @@ export interface GoalStop {
 
 export type PlacedGoal = Goal & Pick<GoalStop, 'kind' | 'place'>;
 
-function stopOf(way: Way | undefined, catalog: GearCatalog): Omit<GoalStop, 'goals'> {
+function stopOf(
+  way: Way | undefined,
+  catalog: GearCatalog,
+  zoneOfNextStep: (quest: number) => string | undefined,
+): Omit<GoalStop, 'goals'> {
   if (!way) return { kind: 'unknown', place: null };
   const { source, anyWing } = way;
   switch (source.kind) {
     case 'quest': {
       const { dungeon, zone } = catalog.quests[source.quest];
-      return { kind: 'quest', place: dungeon ?? way.area ?? zone ?? null };
+      const next = way.inLog ? undefined : zoneOfNextStep(source.quest);
+      return { kind: 'quest', place: next ?? dungeon ?? way.area ?? zone ?? null };
     }
     case 'dungeon':
       return { kind: 'dungeon', place: anyWing?.instance ?? catalog.dungeons[source.dungeon].name };
@@ -105,12 +111,13 @@ const easiestFirst = (a: GoalStop, b: GoalStop) =>
 
 function wingToShare(
   { upgrade }: Goal,
-  catalog: GearCatalog,
+  dungeons: GearCatalog['dungeons'],
   stops: ReadonlyMap<string, GoalStop>,
 ): { stop: GoalStop; upgrade: Upgrade } | null {
   const [{ anyWing }, ...others] = upgrade.ways;
   for (const wing of anyWing!.wings) {
-    const stop = stops.get(stopOf(wing, catalog).place!);
+    const stop =
+      wing.source.kind === 'dungeon' && stops.get(dungeons[wing.source.dungeon].name);
     if (stop && (wing.group !== 'later' || wing === anyWing!.wings[0]))
       return { stop, upgrade: { ...upgrade, ways: [{ ...wing, anyWing }, ...others] } };
   }
@@ -123,12 +130,15 @@ export function planGoals(
   character: Character,
   style: Playstyle,
   collected: ReadonlySet<number>,
+  chains: QuestChains | null = null,
 ): { stops: GoalStop[]; done: Goal[] } {
+  const zoneOfNextStep = (quest: number) =>
+    chains ? nextStep(chains, quest, character)?.zone : undefined;
   const stops = new Map<string, GoalStop>();
   const done: Goal[] = [];
   const inAnyWing: { goal: Goal; catalog: GearCatalog }[] = [];
   const place = (goal: Goal, catalog: GearCatalog) => {
-    const where = stopOf(goal.upgrade.ways[0], catalog);
+    const where = stopOf(goal.upgrade.ways[0], catalog, zoneOfNextStep);
     const key = where.place ?? where.kind;
     const stop = stops.get(key) ?? { ...where, goals: [] };
     stop.goals.push(goal);
@@ -149,7 +159,7 @@ export function planGoals(
     else place(goal, catalog);
   }
   for (const { goal, catalog } of inAnyWing) {
-    const shared = wingToShare(goal, catalog, stops);
+    const shared = wingToShare(goal, catalog.dungeons, stops);
     if (shared) shared.stop.goals.push({ id: goal.id, upgrade: shared.upgrade });
     else place(goal, catalog);
   }
@@ -169,10 +179,11 @@ export function goalsReachedSince(
   character: Character,
   style: Playstyle,
   collected: ReadonlySet<number>,
+  chains: QuestChains | null = null,
 ): PlacedGoal[] {
   const reachedAt = (at: number) =>
     placedGoals(
-      planGoals(goals, catalogs, { ...character, level: at }, style, collected).stops,
+      planGoals(goals, catalogs, { ...character, level: at }, style, collected, chains).stops,
     ).filter(isWithinReach);
   const before = new Set(reachedAt(level).map(({ id }) => id));
   return reachedAt(character.level).filter(({ id }) => !before.has(id));

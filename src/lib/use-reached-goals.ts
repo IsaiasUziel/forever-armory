@@ -9,6 +9,7 @@ import {
 import { gearPlaystyle } from '../../shared/playstyles';
 import type { Character, EquipmentItem } from '../../shared/types';
 import { useGearCatalogs } from './use-gear-catalog';
+import { useQuestChains } from './use-quest-chains';
 
 export interface ReachedGoal {
   id: string;
@@ -26,6 +27,7 @@ export function useReachedGoals(
 ): ReachedGoal[] {
   const wanted = levelBefore === undefined ? [] : openGoals(goals, character);
   const { catalogs } = useGearCatalogs(goalFiles(wanted));
+  const chains = useQuestChains(wanted.length > 0);
   const wantedKey = wanted.join();
   return useMemo(() => {
     const style = gearPlaystyle(character, playstyle);
@@ -37,11 +39,12 @@ export function useReachedGoals(
       character,
       style,
       collected,
+      chains,
     ).map((goal) => ({
       id: goal.id,
       item: goalItem(goal, catalogs, character),
       kind: goal.kind,
       place: goal.place,
     }));
-  }, [character, playstyle, wantedKey, collected, levelBefore, catalogs]);
+  }, [character, playstyle, wantedKey, collected, levelBefore, catalogs, chains]);
 }
