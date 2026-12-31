@@ -34,7 +34,7 @@ export function nextStep(
 ): NextStep | null {
   if (!player.completedQuests || !chains[quest]) return null;
   const done = new Set(player.completedQuests.map(({ id }) => id));
-  const active = new Set(player.questsInProgress.map(({ id }) => id));
+  const active = new Map(player.questsInProgress.map((quest) => [quest.id, quest]));
   const isOpen = (id: number) => {
     const { faction, races, classes } = steps[id];
     return (
@@ -54,5 +54,12 @@ export function nextStep(
   const [{ open, left }] = missing;
   const id = open.find((id) => active.has(id)) ?? open.find((id) => steps[id].giver) ?? open[0];
   const { name, giver, zone } = steps[id];
-  return { name, giver, zone, inLog: active.has(id), started: reached >= 0, left };
+  return {
+    name,
+    giver,
+    zone: active.get(id)?.area ?? zone,
+    inLog: active.has(id),
+    started: reached >= 0,
+    left,
+  };
 }

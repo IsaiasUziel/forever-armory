@@ -340,7 +340,7 @@ export function SlotUpgrades({
   const { catalogs, failed, retry } = useGearCatalogs(file ? [file] : []);
   const catalog = file && catalogs?.get(file);
   const enchants = useEnchants();
-  const chains = useQuestChains();
+  const chains = useQuestChains(slot !== null);
   const worn = character.equipment.find((item) => item.slot === slot);
   const style = gearPlaystyle(character, playstyle);
   useEffect(() => {

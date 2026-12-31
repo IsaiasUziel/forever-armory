@@ -125,7 +125,7 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
       trainsAs: ['Hybrid'],
     },
     {
-      ...style('shockadin', 'Shockadin (Holy damage)', 'Shockadin (daño Holy)',
+      ...style('shockadin', 'Shockadin (Holy damage)', 'Shockadin (daño sagrado)',
         ['Holy', 'Retribution'], SHOCKADIN),
       hitAtMaxLevel: 2.5,
       strikes: 0.7,
@@ -187,7 +187,7 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
   Priest: [
     style('healer', 'Healer', 'Sanador', ['Discipline', 'Holy'], HEALER),
     {
-      ...style('smite', 'Smite (Holy damage)', 'Smite (daño Holy)', ['Discipline', 'Holy'], {
+      ...style('smite', 'Smite (Holy damage)', 'Smite (daño sagrado)', ['Discipline', 'Holy'], {
         ...SURVIVAL, spellDamage: 1, holyDamage: 0.8, shadowDamage: 0.2, intellect: 0.6,
         spirit: 0.55, mana5: 1.45, hit: 0.4, crit: 0.3, spellCrit: 0.3,
       }),

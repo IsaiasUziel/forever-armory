@@ -3,10 +3,10 @@ import type { QuestChains } from '../../shared/quest-chains';
 
 let loaded: QuestChains | null = null;
 
-export function useQuestChains(): QuestChains | null {
+export function useQuestChains(isNeeded: boolean): QuestChains | null {
   const [chains, setChains] = useState(loaded);
   useEffect(() => {
-    if (chains) return;
+    if (chains || !isNeeded) return;
     let current = true;
     import('../../shared/quest-chains.json')
       .then(({ default: data }) => {
@@ -17,6 +17,6 @@ export function useQuestChains(): QuestChains | null {
     return () => {
       current = false;
     };
-  }, [chains]);
+  }, [chains, isNeeded]);
   return chains;
 }

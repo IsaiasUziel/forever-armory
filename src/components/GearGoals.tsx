@@ -44,8 +44,8 @@ export function GoalRoute({
 }: GoalsProps & { catalogs: GearCatalogs; style: Playstyle; chains?: QuestChains | null }) {
   const { t } = useI18n();
   const { stops, done } = useMemo(
-    () => planGoals(goals, catalogs, character, style, collected),
-    [goals, catalogs, character, style, collected],
+    () => planGoals(goals, catalogs, character, style, collected, chains),
+    [goals, catalogs, character, style, collected, chains],
   );
   const mark = (item: number, isCollected: boolean) => {
     const marked = new Set(collected);
@@ -119,7 +119,7 @@ export function GearGoals({ playstyle, ...props }: GoalsProps & { playstyle: str
   const { character, goals } = props;
   const open = openGoals(goals, character);
   const { catalogs, failed, retry } = useGearCatalogs(goalFiles(open));
-  const chains = useQuestChains();
+  const chains = useQuestChains(open.length > 0);
   const style = gearPlaystyle(character, playstyle);
   if (!open.length || !style) return null;
   return (

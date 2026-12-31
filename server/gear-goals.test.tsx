@@ -9,6 +9,7 @@ import {
 } from '../shared/gear-goals';
 import type { GearCatalog, GearItem, GearSource } from '../shared/gear-upgrades';
 import lootCatalog from '../shared/loot-catalog.json';
+import type { QuestChains } from '../shared/quest-chains';
 import { playstylesFor } from '../shared/playstyles';
 import type { Character, EquipmentItem } from '../shared/types';
 import { GearSlot } from '../src/components/CharacterTab';
@@ -60,8 +61,11 @@ const catalogs = new Map<string, GearCatalog>([
 const monastery = WINGS['Scarlet Monastery'];
 const goals = [13, 11, 14, 12, 10].map((item) => goalId('HEAD', item));
 const finished = hero({ completedQuests: [{ id: 8, name: 'A Finished Quest' }] });
-const plan = (character = finished, collected = new Set<number>()) =>
-  planGoals(goals, catalogs, character, style, collected);
+const plan = (
+  character = finished,
+  collected = new Set<number>(),
+  chains: QuestChains | null = null,
+) => planGoals(goals, catalogs, character, style, collected, chains);
 const outline = ({ stops }: ReturnType<typeof plan>) =>
   stops.map(({ place, kind, goals: entries }) => [
     place ?? kind, ...entries.map(({ upgrade }) => upgrade.rating.piece.name),
@@ -140,6 +144,35 @@ test('finds the goals that the levels gained put within reach', () => {
 test('sends a quest from the log to the area where the player has it', () => {
   const active = { ...finished, questsInProgress: [{ id: 7, name: 'A Test Quest', area: 'Arathi Highlands' }] };
   assert.equal(plan(active).stops[0].place, 'Arathi Highlands');
+});
+
+test('groups a quest of a chain under the zone of the next step', () => {
+  const chains: QuestChains = {
+    build: '1', generatedAt: '', chains: { 7: [[1], [2], [3]] },
+    steps: {
+      1: { name: 'First Part', giver: 'Test Giver', zone: 'Desolace' },
+      2: { name: 'Second Part' },
+      3: { name: 'Third Part', zone: 'Duskwood' },
+    },
+  };
+  const placeWith = (done: number[], active: Character['questsInProgress'] = []) => {
+    const character = hero({
+      questsInProgress: active,
+      completedQuests: [8, ...done].map((id) => ({ id, name: '' })),
+    });
+    const { stops } = plan(character, new Set(), chains);
+    return stops.find((stop) => stop.goals.some(({ id }) => id === 'HEAD:10'))!.place;
+  };
+  assert.equal(placeWith([]), 'Desolace');
+  assert.equal(placeWith([1]), 'Wetlands');
+  assert.equal(placeWith([1, 2]), 'Duskwood');
+  assert.equal(placeWith([1, 2, 3]), 'Wetlands');
+  assert.equal(placeWith([], [{ id: 1, name: 'First Part', area: 'Ashenvale' }]), 'Ashenvale');
+  assert.equal(placeWith([], [{ id: 7, name: 'A Test Quest', area: 'Arathi Highlands' }]), 'Arathi Highlands');
+  const reached = goalsReachedSince(
+    29, goals, catalogs, { ...finished, level: 40 }, style, new Set(), chains,
+  );
+  assert.equal(reached.find(({ id }) => id === 'HEAD:10')?.place, 'Desolace');
 });
 
 test('moves collected pieces out of the route and drops the worn ones', () => {
