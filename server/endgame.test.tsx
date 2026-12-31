@@ -72,7 +72,7 @@ test('the quest log alone proves progress but never its absence', () => {
 test('gear review names empty, weak, and unenchanted slots', () => {
   const review = reviewGear([
     item('MAIN_HAND', { twoHanded: true }),
-    item('CHEST', { enchantments: ['+4 All Stats'] as EquipmentItem['enchantments'] }),
+    item('CHEST', { enchantments: ['Enchanted: +4 All Stats'] as EquipmentItem['enchantments'] }),
     item('HEAD', { quality: 'UNCOMMON' }),
     item('SHIRT', { quality: 'COMMON' }),
   ]);
@@ -91,12 +91,10 @@ test('only ranged weapons that take a scope need an enchantment', () => {
 });
 
 test('a temporary effect does not count as an enchantment', () => {
-  const imbued = item('MAIN_HAND', {
-    enchantments: ['Flametongue 3'], temporaryEnchantments: ['Flametongue 3'],
-  });
+  const imbued = item('MAIN_HAND', { enchantments: ['Flametongue 2'] });
   assert.equal(reviewGear([imbued]).unenchanted.length, 1);
   assert.equal(
-    reviewGear([{ ...imbued, enchantments: ['Enchanted: Crusader', 'Flametongue 3'] }]).unenchanted.length,
+    reviewGear([{ ...imbued, enchantments: ['Enchanted: Crusader', 'Flametongue 2'] }]).unenchanted.length,
     0,
   );
 });

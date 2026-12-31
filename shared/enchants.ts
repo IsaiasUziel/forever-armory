@@ -55,8 +55,6 @@ const GATHERING = /^(Mining|Herbalism|Skinning|Fishing) \+/;
 const RANGED_WEAPONS = new Set(['Bow', 'Gun', 'Crossbow']);
 const NO_DUNGEONS: GearCatalog['dungeons'] = {};
 
-const plainText = (line: string) => line.replace(/^Enchanted: /, '');
-
 const holdingOf = ({ slot, twoHanded, details }: EquipmentItem): Holding[] => {
   if (details?.dps) return slot === 'MAIN_HAND' && twoHanded ? ['weapon', 'two-hand'] : ['weapon'];
   if (slot !== 'OFF_HAND') return [];
@@ -120,7 +118,7 @@ export function reviewEnchants(
   const caps = statCaps(character, style);
   const speed = weaponSpeed(item.details);
   const fitting = catalog.enchants.filter((enchant) => fits(enchant, item));
-  const lines = permanentEnchantments(item).map(plainText);
+  const lines = permanentEnchantments(item);
   const current = fitting.find(({ text }) => lines.includes(text));
   const given = ({ stats, damage }: Enchant): ItemStats => ({
     ...caps(stats, new Set()).stats,

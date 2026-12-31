@@ -57,7 +57,6 @@ export interface EquipmentItem {
   twoHanded?: boolean;
   stats: string[];
   enchantments: string[];
-  temporaryEnchantments?: string[];
   details?: ItemDetails;
 }
 

@@ -67,21 +67,21 @@ test('compares with the enchantment the piece has', () => {
   const result = review([small, big], worn('HANDS', ['Enchanted: Agility +5']));
   assert.deepEqual([result.worn, result.compared], ['Agility +5', true]);
   assert.deepEqual(result.choices.map(({ gain }) => gain), [2]);
-  assert.deepEqual(review([small, big], worn('HANDS', ['Agility +7'])).choices, []);
+  assert.deepEqual(review([small, big], worn('HANDS', ['Enchanted: Agility +7'])).choices, []);
 });
 
 test('does not claim a gain over an effect without stats or an unknown enchantment', () => {
   const crusader = enchant('Crusader', { stats: {} });
-  for (const line of ['Enchanted: Crusader', 'Something new'])
+  for (const line of ['Enchanted: Crusader', 'Enchanted: Something new'])
     assert.equal(review([crusader, enchant('Agility +5')], worn('HANDS', [line])).compared, false);
 });
 
 test('ignores temporary effects', () => {
-  const result = review(
-    [enchant('Agility +5')],
-    worn('HANDS', ['Sharpened +8'], { temporaryEnchantments: ['Sharpened +8'] }),
-  );
-  assert.deepEqual([result.worn, result.compared], [null, true]);
+  const small = enchant('Agility +5');
+  const imbued = review([small], worn('HANDS', ['Flametongue 2']));
+  assert.deepEqual([imbued.worn, imbued.compared, imbued.choices.length], [null, true, 1]);
+  const both = review([small], worn('HANDS', ['Flametongue 2', 'Enchanted: Agility +5']));
+  assert.deepEqual([both.worn, both.compared, both.choices.length], ['Agility +5', true, 0]);
 });
 
 test('lists a hard enchantment only when it beats the best easy one', () => {
@@ -186,7 +186,7 @@ test('the section shows the gain, how to get it, and nothing when there is nothi
   for (const part of [text.add, '+7 Agility', text.ask, text.pieceLevel(35), 'Formula:'])
     assert.ok(html.includes(part), part);
   assert.ok(!/<details[^>]* open/.test(html));
-  const unknown = show([agility], worn('HANDS', ['Something new']));
+  const unknown = show([agility], worn('HANDS', ['Enchanted: Something new']));
   assert.ok(unknown.includes(text.others) && unknown.includes(text.notCompared));
   assert.ok(!unknown.includes(text.better));
   assert.ok(show([agility], worn('HANDS'), hero({ weakSlots: ['HANDS'] })).includes(text.replaceFirst));

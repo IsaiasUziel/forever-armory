@@ -169,11 +169,12 @@ export interface GearReview {
   upgradeFirst: { slot: string; name: string; quality: EquipmentItem['quality'] }[];
 }
 
-export const permanentEnchantments = ({
-  enchantments,
-  temporaryEnchantments = [],
-}: Pick<EquipmentItem, 'enchantments' | 'temporaryEnchantments'>): string[] =>
-  enchantments.filter((line) => !temporaryEnchantments.includes(line));
+const PERMANENT_MARK = 'Enchanted: ';
+
+export const permanentEnchantments = ({ enchantments }: Pick<EquipmentItem, 'enchantments'>) =>
+  enchantments
+    .filter((line) => line.startsWith(PERMANENT_MARK))
+    .map((line) => line.slice(PERMANENT_MARK.length));
 
 export function reviewGear(equipment: EquipmentItem[]): GearReview {
   const bySlot = new Map(equipment.map((item) => [item.slot, item]));
