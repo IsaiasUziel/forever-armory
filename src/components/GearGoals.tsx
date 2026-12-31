@@ -11,10 +11,12 @@ import {
 } from '../../shared/gear-goals';
 import { gearFile } from '../../shared/gear-upgrades';
 import { gearPlaystyle, type Playstyle } from '../../shared/playstyles';
+import type { QuestChains } from '../../shared/quest-chains';
 import type { Character } from '../../shared/types';
 import { useI18n } from '../i18n';
 import type { Messages } from '../locales/en';
 import { useGearCatalogs } from '../lib/use-gear-catalog';
+import { useQuestChains } from '../lib/use-quest-chains';
 import type { GoalMarks } from './GoalToggle';
 import { UpgradeRow } from './SlotUpgrades';
 
@@ -36,9 +38,10 @@ export function GoalRoute({
   character,
   goals,
   collected,
+  chains,
   onGoals,
   onCollected,
-}: GoalsProps & { catalogs: GearCatalogs; style: Playstyle }) {
+}: GoalsProps & { catalogs: GearCatalogs; style: Playstyle; chains?: QuestChains | null }) {
   const { t } = useI18n();
   const { stops, done } = useMemo(
     () => planGoals(goals, catalogs, character, style, collected),
@@ -61,6 +64,7 @@ export function GoalRoute({
             catalog={catalogs.get(gearFile(slot)!)!}
             character={character}
             style={style}
+            chains={chains}
             place={place}
             control={
               <label className="action-check">
@@ -115,6 +119,7 @@ export function GearGoals({ playstyle, ...props }: GoalsProps & { playstyle: str
   const { character, goals } = props;
   const open = openGoals(goals, character);
   const { catalogs, failed, retry } = useGearCatalogs(goalFiles(open));
+  const chains = useQuestChains();
   const style = gearPlaystyle(character, playstyle);
   if (!open.length || !style) return null;
   return (
@@ -128,7 +133,7 @@ export function GearGoals({ playstyle, ...props }: GoalsProps & { playstyle: str
           </button>
         </div>
       ) : catalogs ? (
-        <GoalRoute catalogs={catalogs} style={style} {...props} />
+        <GoalRoute catalogs={catalogs} style={style} chains={chains} {...props} />
       ) : (
         <p className="muted" role="status">
           <LoaderCircle className="spin" size={16} aria-hidden="true" /> {t.goals.loading}

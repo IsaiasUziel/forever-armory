@@ -1,12 +1,16 @@
 import type { SheetQuest } from '../shared/dungeon-sheet';
+import type { ChainStep } from '../shared/quest-chains';
 
 const FACTIONS: Record<string, string | undefined> = {
   Alliance: 'Alliance', Horde: 'Horde', 'Both factions': undefined,
 };
 const RACES: Record<string, string> = {
   orc: 'Orc', orcs: 'Orc', tauren: 'Tauren', troll: 'Troll', trolls: 'Troll', undead: 'Undead',
-  human: 'Human', dwarf: 'Dwarf', dwarfs: 'Dwarf', dwarves: 'Dwarf', 'night elves': 'Night Elf',
+  human: 'Human', dwarf: 'Dwarf', dwarfs: 'Dwarf', dwarves: 'Dwarf', gnome: 'Gnome',
+  'night elf': 'Night Elf', 'night elves': 'Night Elf',
 };
+
+const START_SPOT = 1;
 
 export interface SiteQuest {
   n: string;
@@ -22,6 +26,7 @@ export interface SiteQuest {
   start?: { n?: string; z?: string } | null;
   choose: { i: number }[];
   get: { i: number }[];
+  zones?: { n: string; p?: [number, number, string, number?][] }[];
   chain?: { steps: { i: number; n: string }[][]; here: number } | null;
 }
 
@@ -34,12 +39,29 @@ function readSide(side: string): Pick<SheetQuest, 'faction' | 'races'> {
   return { races };
 }
 
-function readChain({ chain }: SiteQuest): Pick<SheetQuest, 'after'> {
+export function earlierSteps({ chain }: SiteQuest): { i: number; n: string }[][] {
   const here = chain?.steps.findIndex((step) => step.some(({ i }) => i === chain.here)) ?? -1;
-  const earlier = here > 0 ? chain!.steps[here - 1] : [];
-  return earlier.length
+  return here > 0 ? chain!.steps.slice(0, here) : [];
+}
+
+function readChain(quest: SiteQuest): Pick<SheetQuest, 'after'> {
+  const earlier = earlierSteps(quest).at(-1);
+  return earlier?.length
     ? { after: { ids: earlier.map(({ i }) => i), name: earlier[0].n } }
     : {};
+}
+
+export function readChainStep(quest: SiteQuest): ChainStep {
+  const zone =
+    quest.start?.z ??
+    quest.zones?.find(({ p }) => p?.some(([, , , kind]) => kind === START_SPOT))?.n;
+  return {
+    name: quest.n,
+    ...(quest.start?.n ? { giver: quest.start.n } : {}),
+    ...(zone ? { zone } : {}),
+    ...readSide(quest.side),
+    ...(quest.class ? { classes: quest.class.split(', ') } : {}),
+  };
 }
 
 export const readQuest = (quest: SiteQuest, level: number): Omit<SheetQuest, 'rewards' | 'unknownReward'> => ({

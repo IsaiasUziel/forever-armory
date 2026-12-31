@@ -1,5 +1,7 @@
 import { dropSource } from '../../shared/dungeon-loot';
 import { recommendedLevel, type GearCatalog, type Way } from '../../shared/gear-upgrades';
+import { nextStep, type QuestChains } from '../../shared/quest-chains';
+import type { Character } from '../../shared/types';
 import { gameText, useI18n } from '../i18n';
 
 const STANDINGS = [
@@ -8,7 +10,8 @@ const STANDINGS = [
 
 export function useWayText(
   { quests, dungeons }: Pick<GearCatalog, 'quests' | 'dungeons'>,
-  level: number,
+  character: Character,
+  chains: QuestChains | null = null,
 ) {
   const { t } = useI18n();
   const { ways: text } = t.upgrades;
@@ -39,8 +42,23 @@ export function useWayText(
     }
   };
   const advice = (way: Way): string[] => {
-    const levels = recommendedLevel(way, { quests, dungeons }, level);
+    const levels = recommendedLevel(way, { quests, dungeons }, character.level);
     return levels ? [text.recommended(levels)] : [];
+  };
+  const chainFacts = (quest: number): string[] | null => {
+    const step = chains && nextStep(chains, quest, character);
+    if (!step) return null;
+    const { name, giver, zone, inLog, started, left } = step;
+    const from = text.stepFrom(giver, zone);
+    const lead = started ? text.nextStep : text.firstStep;
+    return [
+      inLog
+        ? text.stepInLog(name)
+        : !from && name === quests[quest].name
+          ? sheet.afterPart
+          : lead(name) + from,
+      ...(left > 1 ? [text.stepsLeft(left)] : []),
+    ];
   };
   const facts = (way: Way, plain: boolean): string[] => {
     const { source, group, inLog, area, after } = way;
@@ -49,12 +67,14 @@ export function useWayText(
         const quest = quests[source.quest];
         const place = [quest.giver, quest.zone].filter(Boolean).join(', ');
         return [
-          ...(!inLog
-            ? [quest.giver ? sheet.starts(place) : sheet.noStart]
-            : area
+          ...(inLog
+            ? area
               ? [area]
-              : []),
-          ...(after ? [after === quest.name ? sheet.afterPart : sheet.after(after)] : []),
+              : []
+            : (chainFacts(source.quest) ?? [
+                quest.giver ? sheet.starts(place) : sheet.noStart,
+                ...(after ? [after === quest.name ? sheet.afterPart : sheet.after(after)] : []),
+              ])),
           ...(quest.dungeon
             ? [text.questIn(quest.dungeon)]
             : quest.group

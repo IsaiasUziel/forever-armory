@@ -14,11 +14,13 @@ import {
 import { lootEquipment } from '../../shared/loot-equipment';
 import { gearPlaystyle, playstyleAt, type Playstyle } from '../../shared/playstyles';
 import { lossesBeyond, lostBonuses, type LostBonus } from '../../shared/set-bonuses';
+import type { QuestChains } from '../../shared/quest-chains';
 import type { Character } from '../../shared/types';
 import { useI18n } from '../i18n';
 import { dataDate } from '../lib/dates';
 import { useEnchants } from '../lib/use-enchants';
 import { useGearCatalogs } from '../lib/use-gear-catalog';
+import { useQuestChains } from '../lib/use-quest-chains';
 import { useWayText } from '../lib/use-way-text';
 import { EnchantPicks } from './EnchantPicks';
 import { ItemIcon, mainGains, merged, useStatText } from './GearStats';
@@ -36,6 +38,7 @@ interface ListProps {
   style: Playstyle;
   fromLog?: boolean;
   knownLoss?: LostBonus[];
+  chains?: QuestChains | null;
 }
 
 const isPlain = ({ rating: { piece } }: Upgrade) =>
@@ -48,6 +51,7 @@ export function UpgradeRow({
   style,
   fromLog,
   knownLoss = [],
+  chains,
   control,
   footer,
   place,
@@ -59,7 +63,7 @@ export function UpgradeRow({
 }) {
   const { t } = useI18n();
   const statText = useStatText();
-  const { title, facts } = useWayText(catalog, character.level);
+  const { title, facts } = useWayText(catalog, character, chains);
   const { rating, ways, suffix } = upgrade;
   const { piece, replaces, changes, capped, averageHit, verdict } = rating;
   const [first] = ways;
@@ -336,6 +340,7 @@ export function SlotUpgrades({
   const { catalogs, failed, retry } = useGearCatalogs(file ? [file] : []);
   const catalog = file && catalogs?.get(file);
   const enchants = useEnchants();
+  const chains = useQuestChains();
   const worn = character.equipment.find((item) => item.slot === slot);
   const style = gearPlaystyle(character, playstyle);
   useEffect(() => {
@@ -404,6 +409,7 @@ export function SlotUpgrades({
                 catalog={catalog}
                 character={character}
                 style={style}
+                chains={chains}
                 collected={collected}
                 chosen={chosen}
                 onChoose={setChosen}

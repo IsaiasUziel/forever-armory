@@ -46,7 +46,7 @@ function EnchantRow({
   const { enchant: text, gets } = t.upgrades;
   const { title, facts } = useWayText(
     { quests: props.catalog.quests, dungeons: {} },
-    props.character.level,
+    props.character,
   );
   const gives = useGives(props);
   const { enchant, known, fromLevel, ways } = choice;
