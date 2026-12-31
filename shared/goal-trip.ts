@@ -10,11 +10,16 @@ import {
 import type { GearGroup } from './gear-upgrades';
 import { dungeonNamed, dungeonWithId } from './loot-reference';
 import type { Playstyle } from './playstyles';
+import type { QuestChains } from './quest-chains';
 import type { Character } from './types';
 
-export interface WantedGear {
-  goals: string[];
+export interface GearReferences {
   catalogs: GearCatalogs;
+  chains?: QuestChains | null;
+}
+
+export interface WantedGear extends GearReferences {
+  goals: string[];
 }
 
 export interface GoalTrip extends GoalStop {
@@ -41,12 +46,14 @@ function dungeonOf({ kind, place, goals }: GoalStop): GoalTrip['dungeon'] {
 }
 
 export function reviewGoals(
-  { goals, catalogs }: WantedGear,
+  { goals, catalogs, chains = null }: WantedGear,
   character: Character,
   style: Playstyle,
   collected: number[],
 ): { trip: GoalTrip | null; later: PlacedGoal[]; done: Goal[] } {
-  const { stops, done } = planGoals(goals, catalogs, character, style, new Set(collected));
+  const { stops, done } = planGoals(
+    goals, catalogs, character, style, new Set(collected), chains,
+  );
   const known = placedGoals(stops).filter(({ upgrade }) => upgrade.ways.length);
   const stop = stops.find((entry) => entry.goals.some(isReady));
   const chosen: GoalStop = stop

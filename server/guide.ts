@@ -16,13 +16,13 @@ import {
 } from './schemas';
 import { modelOptionsFor, modelsAreSaturated, whenModelsAreFree } from './ai-models';
 import { AppError } from './errors';
-import { readGearCatalogs } from './gear-catalogs';
+import { readGearReferences } from './gear-catalogs';
 import { withDungeonNames } from './dungeon-names';
 import { afterChosenZone, repeatsStep, teachesListedSpell } from './plan-review';
 import { professionFacts } from './profession-claims';
 import type { SharedStore } from './rate-limit';
 import { chosenPlaystyle, distinctPlaystyle } from '../shared/playstyles';
-import type { GearCatalogs } from '../shared/gear-goals';
+import type { GearReferences } from '../shared/goal-trip';
 import { withQuestReference } from '../shared/quest-catalog';
 import { questExperience } from '../shared/quest-experience';
 import { spellCatalogFor } from '../shared/spell-catalog';
@@ -78,18 +78,18 @@ type GuideSubject = Pick<Character, 'class' | 'race' | 'faction'> &
 
 const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 };
 
-const NO_CATALOGS: GearCatalogs = new Map();
+const NO_REFERENCES: GearReferences = { catalogs: new Map() };
 
 function stepsFor(
   input: GuideRequest,
   character: Character,
   reported: SelectedSpell[],
-  catalogs: GearCatalogs,
+  references: GearReferences,
 ) {
   const stepsWith = (goals: string[] = []) =>
     computedSteps(
       character, input.goal, input.language, reported, input.playstyle, input.collectedLoot,
-      { goals, catalogs },
+      { goals, ...references },
     );
   const all = stepsWith(input.gearGoals);
   const unwanted = new Set<string>(input.dismissedSteps);
@@ -261,7 +261,7 @@ export function reviewGuide(
 export function buildGuideContext(
   input: GuideRequest,
   character: Character,
-  catalogs: GearCatalogs = NO_CATALOGS,
+  references: GearReferences = NO_REFERENCES,
 ) {
   const catalog = spellCatalogFor(character.class, character.race);
   const playstyle = chosenPlaystyle(character, input.goal, input.playstyle);
@@ -273,7 +273,7 @@ export function buildGuideContext(
   );
   const reported = selections.filter((spell) => spell.source === 'player-reported');
   const suggested = selections.filter((spell) => spell.source === 'level-suggestion');
-  const { steps, dismissed } = stepsFor(input, character, reported, catalogs);
+  const { steps, dismissed } = stepsFor(input, character, reported, references);
   const pinnedTips = input.pinnedTips ?? [];
   const unwanted = [
     ...dismissed.map(({ action }) => action.title),
@@ -378,13 +378,13 @@ export async function generateGuide(
       'AI_NOT_CONFIGURED',
       'AI plans are not configured on this server.',
     );
-  const catalogs = await readGearCatalogs(input.gearGoals);
-  const context = buildGuideContext(input, character, catalogs);
+  const references = await readGearReferences(input.gearGoals);
+  const context = buildGuideContext(input, character, references);
   const { steps, dismissed } = stepsFor(
     input,
     character,
     context.playerReported.selectedSpellRanks ?? [],
-    catalogs,
+    references,
   );
   let answeredBy = model;
   const record = (counters: GuideQuality) =>
@@ -484,8 +484,8 @@ export class GuideService {
     visitor: string,
     beforeModelCall: () => Promise<void> = async () => undefined,
   ): Promise<Guide> {
-    const catalogs = await readGearCatalogs(input.gearGoals);
-    const cacheKey = guideCacheKey(input, character, model, visitor, catalogs);
+    const references = await readGearReferences(input.gearGoals);
+    const cacheKey = guideCacheKey(input, character, model, visitor, references);
     const cached = this.cache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) return cached.guide;
     const pending = this.pending.get(cacheKey);
@@ -523,9 +523,9 @@ export function guideCacheKey(
   character: Character,
   model: string,
   visitor: string,
-  catalogs: GearCatalogs = NO_CATALOGS,
+  references: GearReferences = NO_REFERENCES,
 ): string {
-  const context = buildGuideContext(input, character, catalogs);
+  const context = buildGuideContext(input, character, references);
   return `guide:${createHash('sha256')
     .update(
       JSON.stringify([

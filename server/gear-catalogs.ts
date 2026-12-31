@@ -1,6 +1,8 @@
 import { goalFiles } from '../shared/gear-goals';
 import type { GearCatalog } from '../shared/gear-upgrades';
 import type { GearCatalogs } from '../shared/gear-goals';
+import type { GearReferences } from '../shared/goal-trip';
+import type { QuestChains } from '../shared/quest-chains';
 
 const readers: Record<string, () => Promise<{ default: unknown }>> = {
   back: () => import('../shared/gear-upgrades/back.json'),
@@ -27,3 +29,14 @@ export const readGearCatalogs = async (goals: string[] = []): Promise<GearCatalo
       ),
     ),
   );
+
+const readQuestChains = async (): Promise<QuestChains> =>
+  (await import('../shared/quest-chains.json')).default as unknown as QuestChains;
+
+export async function readGearReferences(goals: string[] = []): Promise<GearReferences> {
+  const [catalogs, chains] = await Promise.all([
+    readGearCatalogs(goals),
+    goals.length ? readQuestChains() : null,
+  ]);
+  return { catalogs, chains };
+}

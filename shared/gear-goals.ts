@@ -9,7 +9,7 @@ import {
 } from './gear-upgrades';
 import { lootEquipment } from './loot-equipment';
 import type { Playstyle } from './playstyles';
-import { nextStep, type QuestChains } from './quest-chains';
+import { nextStep, type ChainPlayer, type NextStep, type QuestChains } from './quest-chains';
 import type { Character, EquipmentItem } from './types';
 
 export const MAX_GOALS = 100;
@@ -68,18 +68,26 @@ export interface GoalStop {
 
 export type PlacedGoal = Goal & Pick<GoalStop, 'kind' | 'place'>;
 
+export const stepBefore = (
+  { upgrade: { ways: [way] } }: Goal,
+  chains: QuestChains | null,
+  player: ChainPlayer,
+): NextStep | null =>
+  chains && way?.source.kind === 'quest' && !way.inLog
+    ? nextStep(chains, way.source.quest, player)
+    : null;
+
 function stopOf(
   way: Way | undefined,
   catalog: GearCatalog,
-  zoneOfNextStep: (quest: number) => string | undefined,
+  step: NextStep | null,
 ): Omit<GoalStop, 'goals'> {
   if (!way) return { kind: 'unknown', place: null };
   const { source, anyWing } = way;
   switch (source.kind) {
     case 'quest': {
       const { dungeon, zone } = catalog.quests[source.quest];
-      const next = way.inLog ? undefined : zoneOfNextStep(source.quest);
-      return { kind: 'quest', place: next ?? dungeon ?? way.area ?? zone ?? null };
+      return { kind: 'quest', place: step?.zone ?? dungeon ?? way.area ?? zone ?? null };
     }
     case 'dungeon':
       return { kind: 'dungeon', place: anyWing?.instance ?? catalog.dungeons[source.dungeon].name };
@@ -132,13 +140,11 @@ export function planGoals(
   collected: ReadonlySet<number>,
   chains: QuestChains | null = null,
 ): { stops: GoalStop[]; done: Goal[] } {
-  const zoneOfNextStep = (quest: number) =>
-    chains ? nextStep(chains, quest, character)?.zone : undefined;
   const stops = new Map<string, GoalStop>();
   const done: Goal[] = [];
   const inAnyWing: { goal: Goal; catalog: GearCatalog }[] = [];
   const place = (goal: Goal, catalog: GearCatalog) => {
-    const where = stopOf(goal.upgrade.ways[0], catalog, zoneOfNextStep);
+    const where = stopOf(goal.upgrade.ways[0], catalog, stepBefore(goal, chains, character));
     const key = where.place ?? where.kind;
     const stop = stops.get(key) ?? { ...where, goals: [] };
     stop.goals.push(goal);

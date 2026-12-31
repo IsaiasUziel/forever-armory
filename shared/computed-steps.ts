@@ -20,17 +20,19 @@ import { isPartOf, placeKey } from './dungeon-sheet';
 import { reviewLevelingGear, type RatedPiece } from './gear-catalog';
 import {
   goalItem,
+  stepBefore,
   type GearCatalogs,
   type Goal as GearGoal,
   type PlacedGoal,
 } from './gear-goals';
 import { enchantFor } from './enchant-reference';
-import { gearFile, type Way } from './gear-upgrades';
+import { gearFile } from './gear-upgrades';
 import {
   isForLater,
   isForSale,
   levelOf,
   reviewGoals,
+  type GearReferences,
   type GoalTrip,
   type WantedGear,
 } from './goal-trip';
@@ -47,6 +49,7 @@ import {
 import { lessonText, nextRankOf, type NextRank } from './profession-ranks';
 import { professionPattern } from './profession-skill';
 import { likelyPlaystyle, plannedPlaystyle, type Playstyle } from './playstyles';
+import type { NextStep } from './quest-chains';
 import { reviewLevelingQuests, type ListedQuest, type QuestPlace } from './quest-catalog';
 import { lostBonuses } from './set-bonuses';
 import { slotNames } from './slot-names';
@@ -186,6 +189,8 @@ const text = {
       `You already have an upgrade for your playstyle, ${style}, without another trip.`,
     goalsTitle: (count: number, where: string) =>
       count === 1 ? `Get 1 of your gear goals ${where}` : `Get ${count} of your gear goals ${where}`,
+    goalsProgressTitle: (count: number, where: string) =>
+      `Work on ${count} of your gear goals ${where}`,
     goalsIn: (place: string) => `in ${place}`,
     goalsWith: (name: string) => `with ${name}`,
     goalsAt: {
@@ -200,6 +205,13 @@ const text = {
     goalsNextGroup: 'Your next goals',
     goalPlaces: { world: 'auction house', pvp: 'PvP', quest: 'quests' },
     goalAfter: (quest: string) => `after ${quest}`,
+    goalStep: ({ name, giver, zone, inLog, started }: NextStep) =>
+      inLog
+        ? `finish ${name} from your quest log`
+        : `${started ? 'continue' : 'start'} with the quest ${name}` +
+          `${giver ? ` from ${giver}` : ''}${zone ? ` in ${zone}` : ''}`,
+    goalSameName: 'after another quest with the same name',
+    goalStepsLeft: (count: number) => `${count} steps left before it`,
     goalRecipe: 'you do not know the recipe yet',
     needsGroup: 'You need a group.',
     enchantTitle: (count: number) =>
@@ -341,6 +353,8 @@ const text = {
     equipReason: (style: string) =>
       `Ya tienes una mejora para tu estilo de juego, ${style}, sin hacer otro viaje.`,
     goalsTitle: (count: number, where: string) => `Consigue ${count} de tus objetivos ${where}`,
+    goalsProgressTitle: (count: number, where: string) =>
+      `Avanza ${count} de tus objetivos ${where}`,
     goalsIn: (place: string) => `en ${place}`,
     goalsWith: (name: string) => `con ${name}`,
     goalsAt: {
@@ -355,6 +369,13 @@ const text = {
     goalsNextGroup: 'Tus siguientes objetivos',
     goalPlaces: { world: 'casa de subastas', pvp: 'JcJ', quest: 'misiones' },
     goalAfter: (quest: string) => `después de ${quest}`,
+    goalStep: ({ name, giver, zone, inLog, started }: NextStep) =>
+      inLog
+        ? `termina ${name} de tu registro de misiones`
+        : `${started ? 'sigue con' : 'empieza por'} la misión ${name}` +
+          `${giver ? ` de ${giver}` : ''}${zone ? ` en ${zone}` : ''}`,
+    goalSameName: 'después de otra misión con el mismo nombre',
+    goalStepsLeft: (count: number) => `faltan ${count} pasos antes`,
     goalRecipe: 'todavía no conoces la receta',
     needsGroup: 'Necesitas un grupo.',
     enchantTitle: (count: number) =>
@@ -736,13 +757,23 @@ function lootStep(
   };
 }
 
+function stepDetails(step: NextStep, quest: string, language: Language): string[] {
+  const t = text[language];
+  const isSameName = step.name === quest && !step.inLog && !step.giver && !step.zone;
+  return [
+    isSameName ? t.goalSameName : t.goalStep(step),
+    ...(step.left > 1 ? [t.goalStepsLeft(step.left)] : []),
+  ];
+}
+
 function goalDetails(
-  { source, group, inLog, after, anyWing }: Way,
-  catalogs: GearCatalogs,
   goal: GearGoal,
+  catalogs: GearCatalogs,
+  step: NextStep | null,
   language: Language,
 ): string[] {
   const t = text[language];
+  const { source, group, inLog, after, anyWing } = goal.upgrade.ways[0];
   switch (source.kind) {
     case 'quest': {
       const { name, giver, zone } = catalogs.get(
@@ -751,8 +782,12 @@ function goalDetails(
       return [
         name,
         ...(source.options ? [t.rewardChoice(source.options)] : []),
-        ...(!inLog && giver ? [t.rewardStart(giver, zone)] : []),
-        ...(after && after !== name ? [t.goalAfter(after)] : []),
+        ...(step
+          ? stepDetails(step, name, language)
+          : [
+              ...(!inLog && giver ? [t.rewardStart(giver, zone)] : []),
+              ...(after && after !== name ? [t.goalAfter(after)] : []),
+            ]),
       ];
     }
     case 'dungeon':
@@ -859,20 +894,22 @@ const lootLink = (place: Pick<Dungeon, 'id' | 'name'> | undefined): PlanLink[] =
 function goalStep(
   trip: GoalTrip,
   extras: StepExtra[],
-  catalogs: GearCatalogs,
+  { catalogs, chains = null }: GearReferences,
   character: Character,
   language: Language,
 ): ComputedStep {
   const t = text[language];
   const { kind, place, dungeon, isPurchase } = trip;
+  const steps = new Map(trip.goals.map((goal) => [goal, stepBefore(goal, chains, character)]));
+  const stepOf = (goal: GearGoal) => steps.get(goal) ?? null;
   const here = trip.goals.slice(0, LISTED_GOALS).map((goal) => ({
     goal,
-    details: isPurchase ? [] : goalDetails(goal.upgrade.ways[0], catalogs, goal, language),
+    details: isPurchase ? [] : goalDetails(goal, catalogs, stepOf(goal), language),
   }));
   const next = trip.next.slice(0, LISTED_GOALS);
   const caveats = [
     !isPurchase &&
-      trip.goals.some((goal) => takesGroup(goal, catalogs)) &&
+      trip.goals.some((goal) => !stepOf(goal) && takesGroup(goal, catalogs)) &&
       t.needsGroup,
     dungeon && enemyLand(dungeon, character) !== null && t.enemyZone,
   ].filter(Boolean);
@@ -884,6 +921,7 @@ function goalStep(
   const unlisted = nextPlaces.length - LISTED_PLACES;
   const namesGoal = aboutGoals([...trip.goals, ...trip.next]);
   const isInstance = dungeon !== undefined || kind === 'raid';
+  const title = trip.goals.some(stepOf) ? t.goalsProgressTitle : t.goalsTitle;
   return {
     id: 'gear-goals',
     keepsPriority: true,
@@ -895,7 +933,7 @@ function goalStep(
           (tip.title.toLowerCase().includes(placeKey(place!)) && !ERRAND_TOPIC.test(tip.title)))),
     settles: null,
     action: action({
-      title: t.goalsTitle(trip.goals.length, whereToGo(trip, language)),
+      title: title(trip.goals.length, whereToGo(trip, language)),
       category: 'gear',
       priority: isPurchase ? 'medium' : 'high',
       reason: t.goalsReason,
@@ -1478,7 +1516,7 @@ export function computedSteps(
   const spokenFor = [...collected, ...planned.map(({ item }) => item)];
   const goalSteps = (extras: StepExtra[]) =>
     trip
-      ? [goalStep(trip, extras, catalogs, character, language)]
+      ? [goalStep(trip, extras, wanted, character, language)]
       : later.length
         ? [laterGoalStep(later, catalogs, character, language)]
         : [];

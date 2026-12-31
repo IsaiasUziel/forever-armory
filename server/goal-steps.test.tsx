@@ -4,8 +4,9 @@ import { computedSteps } from '../shared/computed-steps';
 import { goalId, MAX_GOALS } from '../shared/gear-goals';
 import { GEAR_FILES, type GearCatalog, type GearItem, type GearSource } from '../shared/gear-upgrades';
 import lootCatalog from '../shared/loot-catalog.json';
+import type { QuestChains } from '../shared/quest-chains';
 import type { Character, EquipmentItem, GuideAction, GuideRequest } from '../shared/types';
-import { readGearCatalogs } from './gear-catalogs';
+import { readGearCatalogs, readGearReferences } from './gear-catalogs';
 import { buildGuideContext, guideCacheKey, reviewGuide } from './guide';
 import { guideRequestSchema } from './schemas';
 
@@ -129,6 +130,64 @@ test('a quest done in a dungeon shares the step of its drops', () => {
   assert.match(goals.nextStep, /Keep Helm \(Test Boss\)/);
   assert.ok(goals.sourceIds.includes('forever-quests'));
   assert.ok(goals.links?.some(({ dungeon }) => dungeon?.id === keep));
+});
+
+const chains: QuestChains = {
+  build: '1', generatedAt: '', chains: { 7: [[1], [2], [3]], 8: [[4]] },
+  steps: {
+    1: { name: 'First Part', giver: 'Chain Giver', zone: 'Desolace' },
+    2: { name: 'Second Part', giver: 'Other Giver', zone: 'Duskwood' },
+    3: { name: 'A Test Quest' },
+    4: { name: 'Inner Start', giver: 'Chain Giver', zone: 'Desolace' },
+  },
+};
+const chainGoals = (
+  items: number[],
+  { done = [], active = [], language = 'en' }: {
+    done?: number[]; active?: Character['questsInProgress']; language?: 'en' | 'es';
+  } = {},
+) =>
+  actionsOf(
+    computedSteps(
+      hero({
+        questsInProgress: active, completedQuests: done.map((id) => ({ id, name: '' })),
+      }),
+      'dungeons', language, [], null, [], { ...wanted(...items), chains },
+    ),
+  ).get('gear-goals')!;
+
+test('a quest of a chain sends the player to the zone of the next step', () => {
+  const start = chainGoals([1]);
+  assert.equal(start.title, 'Work on 1 of your gear goals in Desolace');
+  assert.equal(start.location, 'Desolace');
+  assert.equal(
+    start.nextStep,
+    'Pieces you marked: Head: Quest Helm (A Test Quest, choose 1 of 2, start with the quest First Part from Chain Giver in Desolace, 3 steps left before it).',
+  );
+  const following = chainGoals([1], { done: [1], language: 'es' });
+  assert.equal(following.title, 'Avanza 1 de tus objetivos en Duskwood');
+  assert.match(following.nextStep, /sigue con la misión Second Part de Other Giver en Duskwood, faltan 2 pasos antes\)/);
+  const active = [{ id: 1, name: 'First Part', area: 'Ashenvale' }];
+  const logged = chainGoals([1], { active });
+  assert.equal(logged.location, 'Ashenvale');
+  assert.match(logged.nextStep, /finish First Part from your quest log, 3 steps left before it\)/);
+  const last = chainGoals([1], { done: [1, 2] });
+  assert.equal(last.location, 'Wetlands');
+  assert.match(last.nextStep, /choose 1 of 2, after another quest with the same name\)/);
+  const ready = chainGoals([1], { done: [1, 2, 3] });
+  assert.equal(ready.title, 'Get 1 of your gear goals in Wetlands');
+  assert.match(ready.nextStep, /starts with Test Giver in Wetlands\)/);
+});
+
+test('a chain that ends in a dungeon asks for a group only when the dungeon is next', () => {
+  const before = chainGoals([7, 1]);
+  assert.equal(before.title, 'Work on 2 of your gear goals in Desolace');
+  assert.doesNotMatch(before.nextStep, /You need a group/);
+  assert.deepEqual(before.links?.map(({ tab }) => tab), ['character']);
+  const ready = chainGoals([7], { done: [4] });
+  assert.equal(ready.title, 'Get 1 of your gear goals in Shadowfang Keep');
+  assert.match(ready.nextStep, /You need a group/);
+  assert.equal(ready.links?.at(-1)?.dungeon?.id, keep);
 });
 
 test('a piece from every wing sends the player to the dungeon and links to one wing', () => {
@@ -265,16 +324,20 @@ test('the request carries the goals and each set of goals has its own saved plan
   for (const gearGoals of [['HEAD'], ['PET:1'], Array(MAX_GOALS + 1).fill(goals[0])])
     assert.equal(guideRequestSchema.safeParse(request({ gearGoals })).success, false);
   const ids = (extra: Partial<GuideRequest>) =>
-    buildGuideContext(request(extra), hero(), catalogs).computedSteps!.map(({ id }) => id);
+    buildGuideContext(request(extra), hero(), { catalogs }).computedSteps!.map(({ id }) => id);
   assert.ok(ids({ gearGoals: goals }).includes('gear-goals'));
   const dismissed = ids({ gearGoals: goals, dismissedSteps: ['gear-goals'] });
   assert.ok(!dismissed.includes('gear-goals') && dismissed.includes('dungeon-loot'));
   const key = (extra: Partial<GuideRequest>) =>
-    guideCacheKey(request(extra), hero(), 'model', 'visitor', catalogs);
+    guideCacheKey(request(extra), hero(), 'model', 'visitor', { catalogs });
   assert.notEqual(key({ gearGoals: goals }), key({}));
 });
 
 test('the server reads only the files the goals need', async () => {
+  assert.equal((await readGearReferences()).chains, null);
+  const { catalogs: gear, chains: known } = await readGearReferences(['HEAD:3']);
+  assert.deepEqual([...gear.keys()], ['head']);
+  assert.ok(Object.keys(known!.chains).length > 0);
   assert.equal((await readGearCatalogs()).size, 0);
   const read = await readGearCatalogs(['FINGER_1:1', 'FINGER_2:2', 'HEAD:3']);
   assert.deepEqual([...read.keys()].sort(), ['finger', 'head']);
