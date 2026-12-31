@@ -44,7 +44,10 @@ function EnchantRow({
 }: PicksProps & { choice: EnchantChoice; rated?: boolean }) {
   const { t } = useI18n();
   const { enchant: text, gets } = t.upgrades;
-  const { title, facts } = useWayText({ quests: props.catalog.quests, dungeons: {} });
+  const { title, facts } = useWayText(
+    { quests: props.catalog.quests, dungeons: {} },
+    props.character.level,
+  );
   const gives = useGives(props);
   const { enchant, known, fromLevel, ways } = choice;
   const byItem = enchant.item !== undefined;

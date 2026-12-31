@@ -2,6 +2,7 @@ import {
   canUse,
   enemyLand,
   isSuited,
+  levelRange,
   rate,
   slotsFor,
   type Dungeon,
@@ -214,6 +215,23 @@ export function waysTo(
     })
     .sort(byEase);
   return joinWings(ways, item.sources);
+}
+
+export function recommendedLevel(
+  { source, anyWing }: Way,
+  { quests, dungeons }: Pick<GearCatalog, 'quests' | 'dungeons'>,
+  level: number,
+): string | null {
+  if (source.kind === 'quest') {
+    const quest = quests[source.quest];
+    return level < quest.level ? String(quest.level) : null;
+  }
+  if (source.kind !== 'dungeon') return null;
+  const ranges = (anyWing?.wings ?? [{ source }]).flatMap(({ source: wing }) =>
+    wing.kind === 'dungeon' ? dungeons[wing.dungeon].levels : [],
+  );
+  const levels: [number, number] = [Math.min(...ranges), Math.max(...ranges)];
+  return level < levels[1] ? levelRange({ levels }) : null;
 }
 
 function withSuffix({ shares }: GearSuffix, item: GearItem): ItemStats {
