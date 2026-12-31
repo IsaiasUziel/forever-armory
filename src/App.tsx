@@ -695,7 +695,14 @@ export default function App() {
               <ProfessionsTab character={character} />
             </div>
             <div hidden={tab !== 'quests'}>
-              <QuestsTab character={character} />
+              <QuestsTab
+                character={character}
+                active={tab === 'quests'}
+                playstyle={playstyle}
+                collected={collected}
+                goals={goals}
+                onGoals={updateGoals}
+              />
             </div>
             {tab !== 'guide' && (
               <div className="mobile-cta">

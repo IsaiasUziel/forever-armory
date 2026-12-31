@@ -3,15 +3,17 @@ import { join } from 'node:path';
 import { need, openItemReader, readEach, SITE } from './item-reader';
 import { dungeonOfQuest } from './quest-dungeons';
 import { readQuest, type SiteQuest } from './quest-reader';
+import { questRewardCatalog } from './quest-rewards';
 import { readSimDatabase } from './sim-database';
 import { RAIDS } from '../shared/endgame';
 import { LOOT_SLOTS, type LootCatalog, type LootItem } from '../shared/dungeon-loot';
-import type {
-  GearCatalog,
-  GearItem,
-  GearQuest,
-  GearSource,
-  GearSuffix,
+import {
+  QUEST_REWARDS_FILE,
+  type GearCatalog,
+  type GearItem,
+  type GearQuest,
+  type GearSource,
+  type GearSuffix,
 } from '../shared/gear-upgrades';
 import { addStat, type ItemStats, type StatKey } from '../shared/item-stats';
 import dungeonCatalog from '../shared/dungeon-catalog.json';
@@ -354,6 +356,7 @@ const dungeons = Object.fromEntries(
 );
 const folder = join(import.meta.dir, '..', 'shared', 'gear-upgrades');
 await mkdir(folder, { recursive: true });
+const written: GearCatalog[] = [];
 for (const [file, items] of files) {
   const entries = Object.values(items);
   const sources = entries.flatMap((item) => item.sources);
@@ -369,7 +372,12 @@ for (const [file, items] of files) {
     sets: used(sets, entries.flatMap(({ set }) => set ?? [])),
   };
   await writeFile(join(folder, `${file}.json`), `${JSON.stringify(catalog)}\n`);
+  written.push(catalog);
   console.log(`${file}: ${entries.length} items`);
 }
+await writeFile(
+  join(folder, `${QUEST_REWARDS_FILE}.json`),
+  `${JSON.stringify(questRewardCatalog(written))}\n`,
+);
 if (unread.size) console.warn(`Tooltip lines left out:\n${[...unread].join('\n')}`);
 if (skippedQuests.size) console.warn(`${skippedQuests.size} quests left out`);

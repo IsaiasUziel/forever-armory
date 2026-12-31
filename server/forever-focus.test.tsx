@@ -34,6 +34,11 @@ test('every quest links to its Forever page', () => {
         level: 40, race: 'Orc', class: 'Hunter',
         questsInProgress: [{ id: 914, name: 'Leaders' }, { id: 100361, name: 'Hired' }],
       } as unknown as Character}
+      active={false}
+      playstyle={null}
+      collected={new Set()}
+      goals={[]}
+      onGoals={() => undefined}
     />,
   );
   assert.match(page, /en\/renwu\/914"/);

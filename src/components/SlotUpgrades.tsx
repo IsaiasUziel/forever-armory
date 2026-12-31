@@ -33,6 +33,7 @@ interface ListProps {
   catalog: GearCatalog;
   character: Character;
   style: Playstyle;
+  fromLog?: boolean;
 }
 
 function useWayText({ quests, dungeons }: GearCatalog) {
@@ -116,6 +117,7 @@ export function UpgradeRow({
   catalog,
   character,
   style,
+  fromLog,
   control,
   footer,
   place,
@@ -136,8 +138,10 @@ export function UpgradeRow({
     [rating, catalog, character],
   );
   const way = first ? title(first) : t.goals.noWay;
-  const source =
-    place === undefined
+  const quest = first?.source.kind === 'quest' ? catalog.quests[first.source.quest].name : way;
+  const source = fromLog
+    ? `${t.slots[rating.slot]} · ${quest}`
+    : place === undefined
       ? way
       : [t.slots[rating.slot], ...(way === place || first?.anyWing?.instance === place ? [] : [way])].join(' · ');
   const gains =
@@ -155,7 +159,7 @@ export function UpgradeRow({
               </span>
               <small>
                 {source}
-                {first?.inLog && <span className="loot-level">{t.upgrades.inLog}</span>}
+                {first?.inLog && !fromLog && <span className="loot-level">{t.upgrades.inLog}</span>}
                 {first && first.fromLevel !== null && (
                   <span className="loot-level">{t.dungeons.fromLevel(first.fromLevel)}</span>
                 )}
@@ -226,7 +230,7 @@ function Rows({ upgrades, goals, onGoals, ...props }: ListProps & GoalMarks & { 
   );
 }
 
-function Group({
+export function UpgradeGroup({
   title,
   upgrades,
   ...props
@@ -294,7 +298,7 @@ export function SlotUpgradeList({
       {GEAR_GROUPS.map((group) => ({ group, upgrades: inGroup(shown, group) }))
         .filter((entry) => entry.upgrades.length)
         .map((entry) => (
-          <Group
+          <UpgradeGroup
             key={`${family}-${entry.group}`}
             title={t.upgrades.groups[entry.group]}
             upgrades={entry.upgrades}

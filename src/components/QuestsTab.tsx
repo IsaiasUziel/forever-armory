@@ -2,6 +2,7 @@ import { ChevronDown, ExternalLink, MapPin } from 'lucide-react';
 import { questExperience, questText } from '../../shared/quest-experience';
 import type { Character, QuestSummary } from '../../shared/types';
 import { formatCopper, useI18n } from '../i18n';
+import { QuestGear, type QuestGearProps } from './QuestGear';
 
 const QUEST_PAGES = 'https://wowforever.wclbox.com/en/renwu';
 
@@ -47,7 +48,8 @@ function Quest({ quest, character }: { quest: QuestSummary; character: Character
   );
 }
 
-export function QuestsTab({ character }: { character: Character }) {
+export function QuestsTab(props: QuestGearProps & { active: boolean }) {
+  const { character } = props;
   const { t } = useI18n();
   const groups = new Map<string, QuestSummary[]>();
   for (const quest of character.questsInProgress) {
@@ -70,6 +72,7 @@ export function QuestsTab({ character }: { character: Character }) {
       </header>
       {sorted.length ? (
         <>
+          <QuestGear {...props} />
           <p className="muted">{t.quests.openNote}</p>
           <div className="quest-groups">
             {sorted.map(([area, quests]) => (
