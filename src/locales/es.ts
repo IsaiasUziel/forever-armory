@@ -512,10 +512,28 @@ export const es: Messages = {
       ranked: 'Pide un rango de JcJ',
     },
     suffix: 'El sufijo cambia en cada pieza. Mostramos el que más te sirve.',
+    enchant: {
+      add: 'Añade un encantamiento:',
+      better: 'Un encantamiento mejor:',
+      others: 'Otros encantamientos',
+      worn: 'Llevas:',
+      notCompared: 'no podemos comparar su efecto',
+      replaceFirst: 'Cambia antes esta pieza: el encantamiento se pierde con ella.',
+      damage: (points) => `+${points} de daño con el arma`,
+      known: 'Lo sabes hacer',
+      trained: 'Lo enseñan los instructores de encantamiento',
+      ask: 'Pídelo a un encantador',
+      formula: (source) => `Fórmula: ${source}`,
+      pieceLevel: (level) => `Pide una pieza de nivel de objeto ${level} o más.`,
+      unrated: (count) =>
+        count === 1
+          ? '1 encantamiento con un efecto que no podemos comparar'
+          : `${count} encantamientos con efectos que no podemos comparar`,
+    },
     loading: 'Buscando mejoras…',
     failed: 'No se pudieron cargar las mejoras.',
     about: [
-      'Las piezas y sus fuentes vienen de wowsims/forever y WCLBox. Pueden cambiar en la partida.',
+      'Las piezas, los encantamientos y sus fuentes vienen de wowsims/forever y WCLBox. Pueden cambiar en la partida.',
       'No se conocen las probabilidades de caída ni los precios de la casa de subastas.',
       'Las piezas que marcaste como recogidas no aparecen.',
     ],

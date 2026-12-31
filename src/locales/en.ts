@@ -500,10 +500,28 @@ export const en = {
       ranked: 'Needs a PvP rank',
     },
     suffix: 'The suffix changes with each piece. We show the one that helps you most.',
+    enchant: {
+      add: 'Add an enchantment:',
+      better: 'A better enchantment:',
+      others: 'Other enchantments',
+      worn: 'You have:',
+      notCompared: 'we cannot compare its effect',
+      replaceFirst: 'Replace this piece first: its enchantment is lost with it.',
+      damage: (points: number) => `+${points} weapon damage`,
+      known: 'You know how to do it',
+      trained: 'Enchanting trainers teach it',
+      ask: 'Ask an enchanter',
+      formula: (source: string) => `Formula: ${source}`,
+      pieceLevel: (level: number) => `Needs a piece of item level ${level} or higher.`,
+      unrated: (count: number) =>
+        count === 1
+          ? '1 enchantment with an effect we cannot compare'
+          : `${count} enchantments with effects we cannot compare`,
+    },
     loading: 'Looking for upgrades…',
     failed: 'The upgrades could not be loaded.',
     about: [
-      'The pieces and their sources come from wowsims/forever and WCLBox. They may differ in the game.',
+      'The pieces, enchantments and their sources come from wowsims/forever and WCLBox. They may differ in the game.',
       'Drop chances and auction house prices are not known.',
       'Pieces you ticked as collected are not listed.',
     ],

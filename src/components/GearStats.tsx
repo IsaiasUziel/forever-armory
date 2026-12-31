@@ -5,6 +5,7 @@ import {
   RATING_PER_PERCENT,
   SCHOOLS,
   STAT_KEYS,
+  type ItemStats,
   type StatKey,
 } from '../../shared/item-stats';
 import { worth, type Playstyle } from '../../shared/playstyles';
@@ -64,6 +65,12 @@ const statsBehind = ({ key, value }: ShownStat) =>
       ? Object.fromEntries([...COMMON_RESISTANCES].map((resistance) => [resistance, value]))
       : { [key]: value };
 
+const mostUseful = (shown: ShownStat[], value: (stat: ShownStat) => number) =>
+  shown
+    .filter((stat) => value(stat) > 0)
+    .sort((a, b) => value(b) - value(a))
+    .slice(0, MAIN_GAINS);
+
 export function mainGains(
   { piece, changes, capped, counted, slot }: Rating,
   style: Playstyle,
@@ -72,13 +79,17 @@ export function mainGains(
     const stat = capped.find((entry) => entry === key);
     return stat ? (counted[stat] ?? 0) / (piece.stats[stat] ?? 1) : 1;
   };
-  const value = (gain: ShownStat) =>
-    worth(statsBehind(gain), style, slot) * usefulShare(gain.key);
-  return merged(changes.filter((change) => change.value > 0))
-    .filter((gain) => value(gain) > 0)
-    .sort((a, b) => value(b) - value(a))
-    .slice(0, MAIN_GAINS);
+  return mostUseful(
+    merged(changes.filter((change) => change.value > 0)),
+    (gain) => worth(statsBehind(gain), style, slot) * usefulShare(gain.key),
+  );
 }
+
+export const mainStats = (stats: ItemStats, style: Playstyle, slot: string): ShownStat[] =>
+  mostUseful(
+    merged(Object.entries(stats).map(([key, value]) => ({ key: key as StatKey, value }))),
+    (stat) => worth(statsBehind(stat), style, slot),
+  );
 
 export function ItemIcon({ src, anchor }: { src?: string; anchor?: RefObject<HTMLSpanElement | null> }) {
   const [missing, setMissing] = useState<string | null>(null);

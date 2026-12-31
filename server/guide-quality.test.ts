@@ -11,7 +11,7 @@ import type { Persistence } from './persistence';
 const hero = {
   region: 'us', name: 'Test', surname: 'Hero', slug: 'test-hero', level: 60,
   class: 'Paladin', race: 'Undead', faction: 'Horde', specialization: null,
-  equipment: [{ slot: 'HEAD', name: 'Helm', quality: 'UNCOMMON', enchantments: [] }],
+  equipment: [{ slot: 'HEAD', name: 'Helm', quality: 'UNCOMMON', enchantments: [], stats: [] }],
   stats: [], professions: [], questsInProgress: [], media: {}, warnings: [],
 } as unknown as Character;
 

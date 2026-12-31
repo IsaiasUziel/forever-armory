@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { readTable, type ClientRow } from './client-tables';
+import { readTable } from './client-tables';
+import type { ClientRow } from './table-text';
 import loot from '../shared/loot-catalog.json';
 import type { ItemDisplay, ModelCatalog } from '../server/model-catalog';
 
