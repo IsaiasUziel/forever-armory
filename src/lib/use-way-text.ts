@@ -1,12 +1,15 @@
 import { dropSource } from '../../shared/dungeon-loot';
-import type { GearCatalog, Way } from '../../shared/gear-upgrades';
+import { recommendedLevel, type GearCatalog, type Way } from '../../shared/gear-upgrades';
 import { gameText, useI18n } from '../i18n';
 
 const STANDINGS = [
   '', 'Hated', 'Hostile', 'Unfriendly', 'Neutral', 'Friendly', 'Honored', 'Revered', 'Exalted',
 ];
 
-export function useWayText({ quests, dungeons }: Pick<GearCatalog, 'quests' | 'dungeons'>) {
+export function useWayText(
+  { quests, dungeons }: Pick<GearCatalog, 'quests' | 'dungeons'>,
+  level: number,
+) {
   const { t } = useI18n();
   const { ways: text } = t.upgrades;
   const { sheet, sources } = t.dungeons;
@@ -35,7 +38,12 @@ export function useWayText({ quests, dungeons }: Pick<GearCatalog, 'quests' | 'd
         return text.pvp;
     }
   };
-  const facts = ({ source, group, inLog, area, after }: Way, plain: boolean): string[] => {
+  const advice = (way: Way): string[] => {
+    const levels = recommendedLevel(way, { quests, dungeons }, level);
+    return levels ? [text.recommended(levels)] : [];
+  };
+  const facts = (way: Way, plain: boolean): string[] => {
+    const { source, group, inLog, area, after } = way;
     switch (source.kind) {
       case 'quest': {
         const quest = quests[source.quest];
@@ -52,12 +60,13 @@ export function useWayText({ quests, dungeons }: Pick<GearCatalog, 'quests' | 'd
             : quest.group
               ? [text.questGroup[quest.group]]
               : []),
+          ...advice(way),
           ...(source.options ? [sheet.choice(source.options)] : []),
         ];
       }
       case 'dungeon':
       case 'raid':
-        return [dropSource(source.bosses, sources)];
+        return [...advice(way), dropSource(source.bosses, sources)];
       case 'creature':
         return [dropSource(source.names, sources), ...(group === 'luck' ? [text.worldHint] : [])];
       case 'world':

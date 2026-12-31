@@ -4201,8 +4201,11 @@ footer {
     margin: 8px -16px 0;
     padding: 4px 16px;
     overflow-x: auto;
-    scroll-padding-inline: 16px;
+    scroll-padding-inline: 16px 48px;
     scrollbar-width: none;
+  }
+  .upgrade-filter.has-more {
+    mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
   }
   .upgrade-filter .button {
     flex: none;

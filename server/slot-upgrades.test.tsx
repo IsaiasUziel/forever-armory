@@ -9,6 +9,7 @@ import {
   GEAR_FILES,
   inGroup,
   QUEST_REWARDS_FILE,
+  recommendedLevel,
   reviewSlot,
   rewardsInLog,
   usefulFilters,
@@ -137,6 +138,24 @@ test('joins the wings of a dungeon only when common enemies drop the piece in al
   ]);
   assert.equal(ways([main, []], [service, ['Test Boss']]).length, 2);
   assert.deepEqual(ways([main, []]), [[main, 'effort', undefined]]);
+});
+
+test('recommends a level until the character has outgrown it', () => {
+  const dungeons = {
+    'stratholme-main-gate': { name: 'Main Gate', levels: [38, 45] as [number, number] },
+    'stratholme-service-gate': { name: 'Service Gate', levels: [30, 48] as [number, number] },
+    near: { name: 'Near Dungeon', levels: [35, 45] as [number, number] },
+  };
+  const catalog = catalogOf({}, { dungeons });
+  const at = (level: number, ...sources: GearSource[]) =>
+    recommendedLevel(waysTo(piece(sources), catalog, hero({ level }))[0], catalog, level);
+  const drop = (dungeon: string): GearSource => ({ kind: 'dungeon', dungeon, bosses: [] });
+  assert.equal(at(35, fromQuest), '38');
+  assert.equal(at(38, fromQuest), null);
+  assert.equal(at(36, drop('near')), '35–45');
+  assert.equal(at(45, drop('near')), null);
+  assert.equal(at(40, ...WINGS.Stratholme.map(drop)), '30–48');
+  assert.equal(at(40, { kind: 'world' }), null);
 });
 
 test('offers crafted pieces by what the character or others can make', () => {
@@ -298,7 +317,7 @@ test('shows where each piece comes from and how to get it', () => {
       chosen={null}
       onChoose={() => {}}
       catalog={catalogOf(items)}
-      character={hero()}
+      character={hero({ level: 36 })}
       style={style}
       slot="HEAD"
       collected={new Set()}
@@ -307,7 +326,8 @@ test('shows where each piece comes from and how to get it', () => {
     />,
   );
   for (const text of [
-    'Quest: A Test Quest', 'Starts with Test Giver, Wetlands', 'Enemies in Wetlands',
+    'Quest: A Test Quest', 'Starts with Test Giver, Wetlands', 'Recommended level: 38',
+    'Enemies in Wetlands',
     'Test Raptor', 'Test Faction: Exalted', ...Object.values(en.upgrades.groups).slice(0, 3),
   ])
     assert.ok(html.includes(text), text);

@@ -59,7 +59,7 @@ export function UpgradeRow({
 }) {
   const { t } = useI18n();
   const statText = useStatText();
-  const { title, facts } = useWayText(catalog);
+  const { title, facts } = useWayText(catalog, character.level);
   const { rating, ways, suffix } = upgrade;
   const { piece, replaces, changes, capped, averageHit, verdict } = rating;
   const [first] = ways;
@@ -199,6 +199,18 @@ function FilterRow({
   const { t } = useI18n();
   const row = useRef<HTMLDivElement>(null);
   const picked = useRef<HTMLButtonElement>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const checkEnd = () => {
+    if (!row.current) return;
+    const { scrollWidth, clientWidth, scrollLeft } = row.current;
+    setHasMore(scrollWidth - clientWidth - scrollLeft > 1);
+  };
+  useEffect(() => {
+    if (!row.current) return;
+    const observer = new ResizeObserver(checkEnd);
+    observer.observe(row.current);
+    return () => observer.disconnect();
+  }, []);
   useEffect(() => {
     if (!row.current || !picked.current) return;
     const { offsetLeft, offsetWidth } = picked.current;
@@ -206,7 +218,13 @@ function FilterRow({
     row.current.scrollLeft = start - (row.current.clientWidth - offsetWidth) / 2;
   }, [filter]);
   return (
-    <div ref={row} className="upgrade-filter" role="group" aria-label={t.upgrades.filter}>
+    <div
+      ref={row}
+      className={`upgrade-filter${hasMore ? ' has-more' : ''}`}
+      role="group"
+      aria-label={t.upgrades.filter}
+      onScroll={checkEnd}
+    >
       {[null, ...filters].map((entry) => (
         <button
           key={entry ?? 'all'}
