@@ -1,14 +1,13 @@
 import data from './dungeon-catalog.json';
-import { collectionOf, type Dungeon, type LootCatalog, type RatedDrop } from './dungeon-loot';
+import { collectionOf, type Dungeon, type RatedDrop } from './dungeon-loot';
 import { reviewDungeonQuests, type DungeonCatalog, type QuestLead } from './dungeon-sheet';
 import { lootEquipment } from './loot-equipment';
-import lootData from './loot-catalog.json';
+import { lootItems } from './loot-reference';
 import type { Playstyle } from './playstyles';
 import { usefulRewards } from './quest-rewards';
 import type { Character, EquipmentItem } from './types';
 
 const catalog = data as unknown as DungeonCatalog;
-const { items: loot } = lootData as unknown as LootCatalog;
 
 export interface RewardLead {
   drop: RatedDrop;
@@ -26,7 +25,7 @@ export function questRewards(
   collected: number[],
 ): RewardLead[] {
   const { active, ready, historyKnown } = reviewDungeonQuests(dungeon, catalog, character);
-  const collection = collectionOf(character, loot, style, new Set(collected));
+  const collection = collectionOf(character, lootItems, style, new Set(collected));
   const from = (quest: QuestLead, isActive: boolean): RewardLead[] => {
     const useful = usefulRewards(quest, catalog.items, character, style, collection)
       .filter(({ drop }) => drop.fromLevel === null)

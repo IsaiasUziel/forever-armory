@@ -39,6 +39,8 @@ import {
   dressCollected,
   dungeonNamed,
   lootItem,
+  raidLoot,
+  raidNamed,
   rankedLoot,
 } from './loot-reference';
 import { lessonText, nextRankOf, type NextRank } from './profession-ranks';
@@ -58,6 +60,7 @@ import type {
   Language,
   PlanEntry,
   PlanGroup,
+  PlanLink,
   SelectedSpell,
 } from './types';
 
@@ -847,6 +850,9 @@ function laterGoalStep(
   };
 }
 
+const lootLink = (place: Pick<Dungeon, 'id' | 'name'> | undefined): PlanLink[] =>
+  place ? [{ tab: 'dungeons', dungeon: { id: place.id, name: place.name } }] : [];
+
 function goalStep(
   trip: GoalTrip,
   extras: StepExtra[],
@@ -931,7 +937,7 @@ function goalStep(
         },
       ),
       ...(caveats.length ? { note: caveats.join(' ') } : {}),
-      links: [{ tab: 'character' }, ...(dungeon ? [{ tab: 'dungeons' as const, dungeon }] : [])],
+      links: [{ tab: 'character' }, ...lootLink(kind === 'raid' && place ? raidNamed(place) : dungeon)],
     }),
   };
 }
@@ -1382,13 +1388,28 @@ function attunementStep(
   }];
 }
 
-function firstRaidStep(character: Character, language: Language): ComputedStep[] {
+function firstRaidStep(
+  character: Character,
+  language: Language,
+  playstyle: string | null | undefined,
+  collected: number[],
+): ComputedStep[] {
   const raid = RAIDS.filter(({ requires }) => !requires).reduce<RaidReference | null>(
     (smallest, entry) => (smallest && smallest.players <= entry.players ? smallest : entry),
     null,
   );
   if (!raid) return [];
   const t = text[language];
+  const place = raidNamed(raid.name);
+  const style = character.equipment.length ? plannedPlaystyle(character, playstyle) : undefined;
+  const groups =
+    place && style
+      ? listed(
+          lootGroup(
+            raidLoot(place, character, style, collected), style, character, language,
+          ),
+        )
+      : [];
   return [{
     id: 'first-raid',
     ...about(new RegExp(raid.name.replace(/^The /, ''), 'i')),
@@ -1405,7 +1426,9 @@ function firstRaidStep(character: Character, language: Language): ComputedStep[]
       ),
       location: raid.location,
       evidence: 'blizzard-reference',
-      sourceIds: ['blizzard-raids'],
+      sourceIds: ['blizzard-raids', ...(groups.length ? ['forever-loot'] : [])],
+      ...(groups.length ? { groups } : {}),
+      links: lootLink(place),
     }),
   }];
 }
@@ -1468,7 +1491,7 @@ export function computedSteps(
     ...(goal === 'raids'
       ? [
           ...attunementStep(character.endgame?.attunement, language),
-          ...firstRaidStep(character, language),
+          ...firstRaidStep(character, language, playstyle, spokenFor),
         ]
       : []),
     ...professionStep(character, language),

@@ -62,7 +62,10 @@ export function nextUpgrade(
     )
     .sort(
       (a, b) =>
-        a.level - b.level || b.gain - a.gain || a.dungeon.levels[0] - b.dungeon.levels[0],
+        a.level - b.level ||
+        Number(a.dungeon.raid ?? false) - Number(b.dungeon.raid ?? false) ||
+        b.gain - a.gain ||
+        a.dungeon.levels[0] - b.dungeon.levels[0],
     );
   return best
     ? {

@@ -1,4 +1,6 @@
 import {
+  collectionOf,
+  reviewDungeon,
   reviewLoot,
   wantedNow,
   wearCollected,
@@ -11,21 +13,42 @@ import { isPartOf } from './dungeon-sheet';
 import data from './loot-catalog.json';
 import { lootEquipment } from './loot-equipment';
 import type { Playstyle } from './playstyles';
+import raidData from './raid-catalog.json';
+import { withRaids } from './raid-loot';
 import type { Character, EquipmentItem } from './types';
 
-const catalog = data as unknown as LootCatalog;
+const { dungeons } = data as unknown as LootCatalog;
+const raids = raidData as unknown as LootCatalog;
+const catalog = withRaids(data as unknown as LootCatalog, raids);
+
+export const lootItems = catalog.items;
 
 export const rankedLoot = (
   character: Character,
   style: Playstyle,
   collected: number[],
-): DungeonReview[] => reviewLoot(catalog, character, style, new Set(collected));
+): DungeonReview[] =>
+  reviewLoot({ ...catalog, dungeons }, character, style, new Set(collected));
+
+export const raidNamed = (name: string): Dungeon | undefined =>
+  raids.dungeons.find((raid) => raid.name === name);
+
+export const raidLoot = (
+  raid: Dungeon,
+  character: Character,
+  style: Playstyle,
+  collected: number[],
+): DungeonReview =>
+  reviewDungeon(
+    raid, catalog.items, character, style,
+    collectionOf(character, catalog.items, style, new Set(collected)),
+  );
 
 export const dungeonWithId = (id: string): Dungeon | undefined =>
-  catalog.dungeons.find((dungeon) => dungeon.id === id);
+  dungeons.find((dungeon) => dungeon.id === id);
 
 export function dungeonNamed(name: string): Dungeon | undefined {
-  const wings = catalog.dungeons.filter((dungeon) => isPartOf(dungeon.name, name));
+  const wings = dungeons.filter((dungeon) => isPartOf(dungeon.name, name));
   return wings.length === 1 ? wings[0] : undefined;
 }
 
