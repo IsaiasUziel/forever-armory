@@ -66,8 +66,8 @@ test('raid steps cover gear, the next attunement quest, and the smallest raid', 
   const steps = computedSteps(hero(), 'raids', 'es');
   assert.deepEqual(steps.map(({ id }) => id), ['enchant', 'upgrade', 'attunement', 'first-raid']);
   const [enchant, upgrade, attunement, raid] = steps.map(({ action }) => action);
-  assert.equal(enchant.title, 'Encanta 5 piezas de equipo');
-  assert.match(enchant.nextStep, /^Sin encantamiento: Espalda \(BACK item\)/);
+  assert.equal(enchant.title, 'Encanta 7 piezas de equipo');
+  assert.match(enchant.nextStep, /^Sin encantamiento: Cabeza \(HEAD item\)/);
   assert.match(enchant.nextStep, /Deja estas para cuando las reemplaces.*Pecho/);
   assert.equal(
     upgrade.nextStep,
@@ -76,6 +76,20 @@ test('raid steps cover gear, the next attunement quest, and the smallest raid', 
   assert.match(attunement.nextStep, /Warlord's Command.*Lower Blackrock Spire/);
   assert.match(raid.title, /The Barrow Deeps/);
   assert.match(raid.nextStep, /10 jugadores.*cada martes a las 7:00 PST/);
+});
+
+test('the enchant step names the pick of each slot and skips slots without one', () => {
+  const [{ action }] = computedSteps(hero(), 'raids', 'en');
+  const [keep, later] = action.groups!;
+  assert.ok(keep.entries.every(({ detail }) => /^.+: .+$/.test(detail ?? '')));
+  assert.equal(
+    keep.entries.find(({ name }) => name === 'WRIST item')?.detail,
+    'Enchant Bracer - Healing Power: Healing Spells +24',
+  );
+  assert.ok(!keep.entries.some(({ name }) => name === 'BACK item'));
+  assert.ok(later.entries.every(({ detail }) => !detail));
+  assert.match(action.note ?? '', /cannot compare effects/);
+  assert.equal(action.evidence, 'needs-verification');
 });
 
 test('steps are skipped when there is nothing to do or nothing is known', () => {
@@ -564,7 +578,7 @@ test('AI may order and explain computed steps but not change their facts', () =>
   });
   assert.deepEqual(guide.actions.map(({ title }) => title), [
     "Avanza hacia Onyxia's Lair: Warlord's Command",
-    'Encanta 5 piezas de equipo',
+    'Encanta 7 piezas de equipo',
     'Mejora 1 espacio de equipo',
     'Prepara tu primera banda: The Barrow Deeps',
   ]);

@@ -4054,6 +4054,26 @@ footer {
   width: 100%;
   margin-top: 18px;
 }
+.enchant-picks {
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.enchant-picks > summary strong {
+  color: var(--green);
+  font-weight: 500;
+}
+.enchant-picks > summary > svg:last-child {
+  margin-left: auto;
+}
+.enchant-picks > .muted + .muted {
+  margin-top: 6px;
+}
+.enchant-picks .upgrade-group {
+  margin: 14px 0;
+}
+.enchant-ways {
+  padding: 6px 34px 18px 0;
+}
 .upgrade-filter {
   display: flex;
   flex-wrap: wrap;

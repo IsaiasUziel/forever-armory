@@ -24,6 +24,7 @@ import {
   type Goal as GearGoal,
   type PlacedGoal,
 } from './gear-goals';
+import { enchantFor } from './enchant-reference';
 import { gearFile, type Way } from './gear-upgrades';
 import {
   isForLater,
@@ -207,6 +208,7 @@ const text = {
     enchantLater: (slots: string) =>
       `Leave these until you replace them, because they are below rare quality: ${slots}.`,
     enchantReason: 'These slots take an enchantment and have none.',
+    enchantNote: 'We pick by stats. We cannot compare effects such as Crusader.',
     upgradeTitle: (count: number) =>
       count === 1 ? 'Improve 1 gear slot' : `Improve ${count} gear slots`,
     empty: (slots: string) => `Empty: ${slots}.`,
@@ -361,6 +363,7 @@ const text = {
     enchantLater: (slots: string) =>
       `Deja estas para cuando las reemplaces, porque están por debajo de calidad rara: ${slots}.`,
     enchantReason: 'Estos espacios admiten un encantamiento y no tienen ninguno.',
+    enchantNote: 'Elegimos por atributos. No podemos comparar efectos como Crusader.',
     upgradeTitle: (count: number) =>
       count === 1 ? 'Mejora 1 espacio de equipo' : `Mejora ${count} espacios de equipo`,
     empty: (slots: string) => `Vacíos: ${slots}.`,
@@ -1248,6 +1251,7 @@ function gearSteps(
   character: Character,
   language: Language,
   planned: ReadonlySet<string>,
+  style: Playstyle | undefined,
 ): ComputedStep[] {
   if (!character.equipment.length) return [];
   const t = text[language];
@@ -1258,8 +1262,12 @@ function gearSteps(
   const list = (items: { slot: string; name: string }[]) =>
     items.map(({ slot, name }) => `${slotName(slot)} (${name})`).join(', ');
   const weak = new Set(review.upgradeFirst.map(({ slot }) => slot));
-  const keep = unenchanted.filter(({ slot }) => !weak.has(slot));
-  const later = unenchanted.filter(({ slot }) => weak.has(slot));
+  const picks = new Map(
+    unenchanted.map(({ slot }) => [slot, style && enchantFor(character, style, slot)]),
+  );
+  const helped = style ? unenchanted.filter(({ slot }) => picks.get(slot)) : unenchanted;
+  const keep = helped.filter(({ slot }) => !weak.has(slot));
+  const later = helped.filter(({ slot }) => weak.has(slot));
   const steps: ComputedStep[] = [];
   if (keep.length)
     steps.push({
@@ -1270,11 +1278,24 @@ function gearSteps(
         category: 'gear',
         priority: 'high',
         reason: t.enchantReason,
+        ...(style
+          ? {
+              evidence: 'needs-verification' as const,
+              sourceIds: ['forever-api', 'forever-loot'],
+              note: t.enchantNote,
+            }
+          : {}),
         nextStep: [t.enchant(list(keep)), later.length && t.enchantLater(list(later))]
           .filter(Boolean)
           .join(' '),
         groups: listed(
-          { title: t.unenchantedGroup, entries: wornEntries(keep, character, language) },
+          {
+            title: t.unenchantedGroup,
+            entries: wornEntries(keep, character, language).map((entry, index) => {
+              const pick = picks.get(keep[index].slot);
+              return pick ? { ...entry, detail: `${pick.name}: ${pick.text}` } : entry;
+            }),
+          },
           { title: t.enchantLaterGroup, entries: wornEntries(later, character, language) },
         ),
       }),
@@ -1485,7 +1506,7 @@ export function computedSteps(
     ...talentStep(character.specialization, language),
     ...equipStep,
     ...goalSteps(goalExtras),
-    ...gearSteps(dressed, language, plannedSlots),
+    ...gearSteps(dressed, language, plannedSlots, style),
     ...loot,
     ...rewards,
     ...(goal === 'raids'

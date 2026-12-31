@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Bookmark, ChevronDown, LoaderCircle, RefreshCw, X } from 'lucide-react';
-import { dropSource } from '../../shared/dungeon-loot';
 import {
   comingFrom,
   GEAR_GROUPS,
@@ -11,15 +10,17 @@ import {
   type GearCatalog,
   type SourceFamily,
   type Upgrade,
-  type Way,
 } from '../../shared/gear-upgrades';
 import { lootEquipment } from '../../shared/loot-equipment';
 import { gearPlaystyle, playstyleAt, type Playstyle } from '../../shared/playstyles';
 import { lossesBeyond, lostBonuses, type LostBonus } from '../../shared/set-bonuses';
 import type { Character } from '../../shared/types';
-import { gameText, useI18n } from '../i18n';
+import { useI18n } from '../i18n';
 import { dataDate } from '../lib/dates';
+import { useEnchants } from '../lib/use-enchants';
 import { useGearCatalogs } from '../lib/use-gear-catalog';
+import { useWayText } from '../lib/use-way-text';
+import { EnchantPicks } from './EnchantPicks';
 import { ItemIcon, mainGains, merged, useStatText } from './GearStats';
 import { GoalToggle, type GoalMarks } from './GoalToggle';
 import { ItemTooltipBody } from './ItemTooltip';
@@ -27,9 +28,6 @@ import { SetLossDetail, SetLossMark } from './SetLoss';
 
 const FIRST_ROWS = 3;
 const MOST_ROWS = 20;
-const STANDINGS = [
-  '', 'Hated', 'Hostile', 'Unfriendly', 'Neutral', 'Friendly', 'Honored', 'Revered', 'Exalted',
-];
 
 interface ListProps {
   catalog: GearCatalog;
@@ -37,79 +35,6 @@ interface ListProps {
   style: Playstyle;
   fromLog?: boolean;
   knownLoss?: LostBonus[];
-}
-
-function useWayText({ quests, dungeons }: GearCatalog) {
-  const { t } = useI18n();
-  const { ways: text } = t.upgrades;
-  const { sheet, sources } = t.dungeons;
-  const title = ({ source, anyWing }: Way): string => {
-    switch (source.kind) {
-      case 'quest':
-        return text.quest(quests[source.quest].name);
-      case 'dungeon':
-        return anyWing ? text.anyWing(anyWing.instance) : dungeons[source.dungeon].name;
-      case 'raid':
-        return source.place;
-      case 'creature':
-        return text.creature(source.place);
-      case 'world':
-        return text.world;
-      case 'crafted':
-        return text.crafted(source.profession);
-      case 'vendor':
-        return text.vendor(source.name, source.place);
-      case 'reputation':
-        return text.reputation(
-          source.reputation,
-          gameText(t.endgame.standings, STANDINGS[source.standing]),
-        );
-      case 'pvp':
-        return text.pvp;
-    }
-  };
-  const facts = ({ source, group, inLog, area, after }: Way, plain: boolean): string[] => {
-    switch (source.kind) {
-      case 'quest': {
-        const quest = quests[source.quest];
-        const place = [quest.giver, quest.zone].filter(Boolean).join(', ');
-        return [
-          ...(!inLog
-            ? [quest.giver ? sheet.starts(place) : sheet.noStart]
-            : area
-              ? [area]
-              : []),
-          ...(after ? [after === quest.name ? sheet.afterPart : sheet.after(after)] : []),
-          ...(quest.dungeon
-            ? [text.questIn(quest.dungeon)]
-            : quest.group
-              ? [text.questGroup[quest.group]]
-              : []),
-          ...(source.options ? [sheet.choice(source.options)] : []),
-        ];
-      }
-      case 'dungeon':
-      case 'raid':
-        return [dropSource(source.bosses, sources)];
-      case 'creature':
-        return [dropSource(source.names, sources), ...(group === 'luck' ? [text.worldHint] : [])];
-      case 'world':
-        return [text.worldHint];
-      case 'crafted':
-        return group === 'luck'
-          ? [text.craftedHint]
-          : group === 'effort'
-            ? [text.recipeHint]
-            : [];
-      case 'vendor':
-        return plain ? [] : [text.vendorHint];
-      case 'pvp':
-        return source.ranked ? [text.ranked] : [];
-      case 'reputation':
-        return [];
-    }
-  };
-  return { title, facts };
 }
 
 const isPlain = ({ rating: { piece } }: Upgrade) =>
@@ -356,6 +281,7 @@ export function SlotUpgrades({
   const file = slot ? gearFile(slot) : undefined;
   const { catalogs, failed, retry } = useGearCatalogs(file ? [file] : []);
   const catalog = file && catalogs?.get(file);
+  const enchants = useEnchants();
   const worn = character.equipment.find((item) => item.slot === slot);
   const style = gearPlaystyle(character, playstyle);
   useEffect(() => {
@@ -407,16 +333,28 @@ export function SlotUpgrades({
               </button>
             </div>
           ) : catalog ? (
-            <SlotUpgradeList
-              key={slot}
-              slot={slot}
-              catalog={catalog}
-              character={character}
-              style={style}
-              collected={collected}
-              goals={goals}
-              onGoals={onGoals}
-            />
+            <>
+              {worn && enchants && (
+                <EnchantPicks
+                  key={`enchant-${slot}`}
+                  catalog={enchants}
+                  character={character}
+                  style={style}
+                  item={worn}
+                  pieceLevel={catalog.items[worn.id]?.itemLevel}
+                />
+              )}
+              <SlotUpgradeList
+                key={slot}
+                slot={slot}
+                catalog={catalog}
+                character={character}
+                style={style}
+                collected={collected}
+                goals={goals}
+                onGoals={onGoals}
+              />
+            </>
           ) : (
             <p className="muted" role="status">
               <LoaderCircle className="spin" size={16} aria-hidden="true" /> {t.upgrades.loading}

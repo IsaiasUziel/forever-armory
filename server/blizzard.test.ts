@@ -170,7 +170,11 @@ test('Blizzard calls use server authorization, Forever namespaces, and realmless
               attack_speed: { display_string: 'Speed 3.20' },
               dps: { display_string: '(25.6 damage per second)' },
             },
-            enchantments: [{ display_string: 'Enchanted: Crusader', enchantment_slot: { type: 'PERMANENT' } }],
+            enchantments: [
+              { display_string: 'Enchanted: Crusader', enchantment_slot: { type: 'PERMANENT' } },
+              { display_string: 'Flametongue 3', enchantment_slot: { type: 'TEMPORARY' } },
+              { display_string: 'Unknown kind', enchantment_slot: 7 },
+            ],
             spells: [{ spell: { id: 1 }, description: 'Chance on hit: Holyfire.' }],
             requirements: {
               level: { value: 20, display_string: 'Requires Level 20' },
@@ -360,7 +364,11 @@ test('Blizzard calls use server authorization, Forever namespaces, and realmless
     moneyCopper: 2200,
   });
   assert.equal(character.equipment[0].twoHanded, true);
-  assert.deepEqual(character.equipment[0].enchantments, ['Enchanted: Crusader']);
+  assert.deepEqual(
+    character.equipment[0].enchantments,
+    ['Enchanted: Crusader', 'Flametongue 3', 'Unknown kind'],
+  );
+  assert.deepEqual(character.equipment[0].temporaryEnchantments, ['Flametongue 3']);
   assert.deepEqual(character.equipment[0].details, {
     binding: 'Binds when picked up',
     slotType: 'Two-Hand',

@@ -76,16 +76,29 @@ test('gear review names empty, weak, and unenchanted slots', () => {
     item('HEAD', { quality: 'UNCOMMON' }),
     item('SHIRT', { quality: 'COMMON' }),
   ]);
-  assert.deepEqual(review.unenchanted.map(({ slot }) => slot), ['MAIN_HAND']);
+  assert.deepEqual(review.unenchanted.map(({ slot }) => slot), ['MAIN_HAND', 'HEAD']);
   assert.deepEqual(review.upgradeFirst.map(({ slot }) => slot), ['HEAD']);
   assert.ok(!review.emptySlots.includes('OFF_HAND'));
   assert.ok(review.emptySlots.includes('NECK'));
 });
 
-test('off hands need an enchantment only when they are shields', () => {
-  const shield = item('OFF_HAND', { details: { subclass: 'Shield' } as EquipmentItem['details'] });
-  assert.equal(reviewGear([shield]).unenchanted.length, 1);
-  assert.equal(reviewGear([item('OFF_HAND')]).unenchanted.length, 0);
+test('only ranged weapons that take a scope need an enchantment', () => {
+  const ranged = (subclass: string) =>
+    reviewGear([item('RANGED', { details: { subclass } as EquipmentItem['details'] })]).unenchanted.length;
+  assert.deepEqual(['Bow', 'Gun', 'Crossbow', 'Wand', 'Idol'].map(ranged), [1, 1, 1, 0, 0]);
+  assert.equal(reviewGear([item('OFF_HAND')]).unenchanted.length, 1);
+  assert.equal(reviewGear([item('SHOULDER')]).unenchanted.length, 0);
+});
+
+test('a temporary effect does not count as an enchantment', () => {
+  const imbued = item('MAIN_HAND', {
+    enchantments: ['Flametongue 3'], temporaryEnchantments: ['Flametongue 3'],
+  });
+  assert.equal(reviewGear([imbued]).unenchanted.length, 1);
+  assert.equal(
+    reviewGear([{ ...imbued, enchantments: ['Enchanted: Crusader', 'Flametongue 3'] }]).unenchanted.length,
+    0,
+  );
 });
 
 test('PvP rewards stop at the last rank and are all translated', () => {

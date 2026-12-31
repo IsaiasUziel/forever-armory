@@ -56,8 +56,8 @@ export interface EquipmentItem {
   // Occupies the off hand too, so an empty off hand is expected.
   twoHanded?: boolean;
   stats: string[];
-  /** Permanent and temporary enchantments, as the game words them. */
   enchantments: string[];
+  temporaryEnchantments?: string[];
   details?: ItemDetails;
 }
 

@@ -153,7 +153,10 @@ export const ENDGAME_REPUTATIONS = [
   'Timbermaw Hold',
 ];
 
-const ENCHANTABLE = new Set(['BACK', 'CHEST', 'WRIST', 'HANDS', 'FEET', 'MAIN_HAND']);
+const ENCHANTABLE = new Set([
+  'HEAD', 'NECK', 'BACK', 'CHEST', 'WRIST', 'HANDS', 'LEGS', 'FEET', 'MAIN_HAND', 'OFF_HAND',
+]);
+const TAKES_SCOPE = new Set(['Bow', 'Gun', 'Crossbow']);
 const GEAR_SLOTS = [
   'HEAD', 'NECK', 'SHOULDER', 'BACK', 'CHEST', 'WRIST', 'HANDS', 'WAIST', 'LEGS', 'FEET',
   'FINGER_1', 'FINGER_2', 'TRINKET_1', 'TRINKET_2', 'MAIN_HAND', 'OFF_HAND',
@@ -166,18 +169,23 @@ export interface GearReview {
   upgradeFirst: { slot: string; name: string; quality: EquipmentItem['quality'] }[];
 }
 
+export const permanentEnchantments = ({
+  enchantments,
+  temporaryEnchantments = [],
+}: Pick<EquipmentItem, 'enchantments' | 'temporaryEnchantments'>): string[] =>
+  enchantments.filter((line) => !temporaryEnchantments.includes(line));
+
 export function reviewGear(equipment: EquipmentItem[]): GearReview {
   const bySlot = new Map(equipment.map((item) => [item.slot, item]));
   const twoHanded = bySlot.get('MAIN_HAND')?.twoHanded === true;
-  const canEnchant = (item: EquipmentItem) =>
-    ENCHANTABLE.has(item.slot) ||
-    (item.slot === 'OFF_HAND' && item.details?.subclass === 'Shield');
+  const canEnchant = ({ slot, details }: EquipmentItem) =>
+    ENCHANTABLE.has(slot) || (slot === 'RANGED' && TAKES_SCOPE.has(details?.subclass ?? ''));
   return {
     emptySlots: GEAR_SLOTS.filter(
       (slot) => !bySlot.has(slot) && !(slot === 'OFF_HAND' && twoHanded),
     ),
     unenchanted: equipment
-      .filter((item) => canEnchant(item) && item.enchantments.length === 0)
+      .filter((item) => canEnchant(item) && permanentEnchantments(item).length === 0)
       .map(({ slot, name }) => ({ slot, name })),
     upgradeFirst: equipment
       .filter((item) => GEAR_SLOTS.includes(item.slot) && LOW_QUALITY.has(item.quality))

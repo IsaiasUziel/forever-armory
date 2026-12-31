@@ -23,6 +23,7 @@
     "catalog:loot": "bun scripts/generate-loot-catalog.ts",
     "catalog:dungeons": "bun scripts/generate-dungeon-catalog.ts",
     "catalog:upgrades": "bun scripts/generate-upgrade-catalog.ts",
+    "catalog:enchants": "bun scripts/generate-enchant-catalog.ts",
     "catalog:models": "bun scripts/generate-model-catalog.ts",
     "catalog:raids": "bun scripts/generate-raid-catalog.ts",
     "catalog:weapons": "bun scripts/generate-weapon-power.ts"
