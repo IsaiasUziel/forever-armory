@@ -480,6 +480,12 @@ export const en = {
     inLog: 'In your quest log',
     ways: {
       quest: (name: string) => `Quest: ${name}`,
+      firstStep: (quest: string) => `Start with the quest ${quest}`,
+      nextStep: (quest: string) => `Continue with the quest ${quest}`,
+      stepFrom: (giver?: string, zone?: string) =>
+        [giver && `, from ${giver}`, zone && `, in ${zone}`].filter(Boolean).join(''),
+      stepInLog: (quest: string) => `Finish ${quest}, which is in your quest log`,
+      stepsLeft: (count: number) => `${count} steps left before this quest`,
       questIn: (dungeon: string) => `Takes place in ${dungeon}`,
       questGroup: {
         dungeon: 'Takes place in a dungeon',

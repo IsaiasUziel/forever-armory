@@ -492,6 +492,12 @@ export const es: Messages = {
     inLog: 'En tu registro',
     ways: {
       quest: (name) => `Misión: ${name}`,
+      firstStep: (quest) => `Empieza por la misión ${quest}`,
+      nextStep: (quest) => `Sigue con la misión ${quest}`,
+      stepFrom: (giver, zone) =>
+        [giver && `, de ${giver}`, zone && `, en ${zone}`].filter(Boolean).join(''),
+      stepInLog: (quest) => `Termina ${quest}, que ya está en tu registro`,
+      stepsLeft: (count) => `Faltan ${count} pasos antes de esta misión`,
       questIn: (dungeon) => `Se hace en ${dungeon}`,
       questGroup: {
         dungeon: 'Se hace en una mazmorra',
