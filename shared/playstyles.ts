@@ -354,7 +354,11 @@ export function usefulDps(
 }
 
 export function worth(stats: ItemStats, { value, rangedDps }: Playstyle, slot: string): number {
-  const weights: Values = slot === 'RANGED' ? { ...value, dps: rangedDps } : value;
+  const weights: Values = {
+    ...value,
+    ...(slot === 'RANGED' ? { dps: rangedDps } : {}),
+    attackCrit: value.attackPower ? value.crit : 0,
+  };
   return Object.entries(stats).reduce(
     (total, [key, points]) => total + points * (weights[key as StatKey] ?? 0),
     0,

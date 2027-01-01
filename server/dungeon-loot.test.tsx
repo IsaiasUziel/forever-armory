@@ -13,6 +13,7 @@ import {
   reviewDungeon,
   reviewLoot,
   slotSource,
+  statsOf,
   wearCollected,
   type Dungeon,
   type LootCatalog,
@@ -115,7 +116,29 @@ test('a worn piece with an effect is compared unless that effect may help', () =
   const stealth = wearing('Equip: Increases your effective stealth level by 1.');
   assert.equal(review(helm, stealth, 'elemental').verdict, 'worse');
   const stun = wearing('Use: Stuns the target for 5 sec.');
-  assert.equal(review(helm, stun, 'elemental').verdict, 'check');
+  assert.equal(review(helm, stun, 'elemental').verdict, 'worse');
+  const sturdy = piece({ stats: { intellect: 20, stamina: 20 } });
+  assert.equal(review(sturdy, stealth, 'elemental').verdict, 'sturdier');
+  assert.equal(review(sturdy, stun, 'elemental').verdict, 'check');
+});
+
+test('stats written in the text of a worn piece count like any other', () => {
+  const wearing = (text: string) =>
+    hero({
+      class: 'Rogue',
+      equipment: [
+        worn('HEAD', [], { details: { lines: [], requirements: [], spells: [text] } }),
+      ],
+    });
+  const helm = piece({ stats: { attackPower: 20 } });
+  const crit =
+    'Equip: Improves your chance to get a Critical Strike with Melee and Ranged attacks by 1.0%.';
+  const rated = review(helm, wearing(crit), 'damage');
+  assert.equal(rated.verdict, 'worse');
+  assert.deepEqual(rated.changes, [
+    { key: 'attackPower', value: 20 }, { key: 'attackCrit', value: -14 },
+  ]);
+  assert.equal(review(helm, wearing('Use: Dig a grave.'), 'damage').verdict, 'better');
 });
 
 test('a piece the character already wears is not suggested', () => {
@@ -708,7 +731,7 @@ test('the tooltip of every drop reads back as the stats it is compared by', () =
     const shown = lootEquipment(
       { item: Number(id), piece: item, slot: 'HEAD' }, catalog.sets, { equipment: [] },
     );
-    assert.deepEqual(wornStats(shown), item.stats, item.name);
+    assert.deepEqual(wornStats(shown), statsOf(item), item.name);
     assert.ok(item.set === undefined || shown.details?.set, item.name);
   }
 });

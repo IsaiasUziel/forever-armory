@@ -490,6 +490,7 @@ export const es: Messages = {
       count === 1
         ? '1 pieza con un efecto que no podemos comparar'
         : `${count} piezas con efectos que no podemos comparar`,
+    highest: (count) => `Estas son las ${count} de mayor nivel de objeto.`,
     nothing: 'No conocemos nada claramente mejor para esta casilla con tu nivel y tu estilo.',
     nothingIn: (zone) => `No conocemos nada claramente mejor para esta casilla en ${zone}.`,
     gets: 'Cómo se consigue',
@@ -642,7 +643,8 @@ export const es: Messages = {
       frostDamage: 'daño de escarcha', holyDamage: 'daño sagrado', natureDamage: 'daño de naturaleza',
       shadowDamage: 'daño de sombras', attackPower: 'poder de ataque',
       rangedAttackPower: 'poder de ataque a distancia', hit: 'golpe',
-      rangedHit: 'golpe a distancia', crit: 'golpe crítico', spellCrit: 'crítico con hechizos',
+      rangedHit: 'golpe a distancia', crit: 'golpe crítico', attackCrit: 'crítico físico',
+      spellCrit: 'crítico con hechizos',
       spellPiercing: 'penetración de hechizos', mana5: 'maná cada 5 s', health5: 'salud cada 5 s',
       defense: 'defensa', dodge: 'esquivar', parry: 'parar', block: 'bloquear',
       blockValue: 'valor de bloqueo', armor: 'armadura', dps: 'daño por segundo',

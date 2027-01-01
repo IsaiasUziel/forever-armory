@@ -478,6 +478,7 @@ export const en = {
       count === 1
         ? '1 piece with an effect we cannot compare'
         : `${count} pieces with effects we cannot compare`,
+    highest: (count: number) => `These are the ${count} with the highest item level.`,
     nothing: 'We know of nothing clearly better for this slot at your level and playstyle.',
     nothingIn: (zone: string) => `We know of nothing clearly better for this slot in ${zone}.`,
     gets: 'How to get it',
@@ -630,7 +631,8 @@ export const en = {
       frostDamage: 'Frost Damage', holyDamage: 'Holy Damage', natureDamage: 'Nature Damage',
       shadowDamage: 'Shadow Damage', attackPower: 'Attack Power',
       rangedAttackPower: 'Ranged Attack Power', hit: 'Hit', rangedHit: 'Ranged Hit',
-      crit: 'Critical Strike', spellCrit: 'Spell Critical Strike',
+      crit: 'Critical Strike', attackCrit: 'Physical Critical Strike',
+      spellCrit: 'Spell Critical Strike',
       spellPiercing: 'Spell Piercing', mana5: 'Mana per 5 sec', health5: 'Health per 5 sec',
       defense: 'Defense', dodge: 'Dodge', parry: 'Parry', block: 'Block',
       blockValue: 'Block Value', armor: 'Armor', dps: 'damage per second',

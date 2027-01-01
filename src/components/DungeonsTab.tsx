@@ -19,6 +19,7 @@ import {
   openSlots,
   reviewLoot,
   slotSource,
+  statsOf,
   wearCollected,
   type CollectedDrop,
   type Dungeon,
@@ -307,7 +308,7 @@ function LootRow({ drop }: { drop: RatedDrop }) {
                 {dropSource(bosses, t.dungeons.sources)}
               </span>
             </p>
-            {!Object.keys(piece.stats).length && <p>{t.dungeons.noStats}</p>}
+            {!Object.keys(statsOf(piece)).length && <p>{t.dungeons.noStats}</p>}
             {mayVary(piece) && <p>{t.dungeons.mayVary}</p>}
             {verdict !== 'worn' &&
               replaces.map((worn) => <Worn key={worn.slot} item={worn} />)}

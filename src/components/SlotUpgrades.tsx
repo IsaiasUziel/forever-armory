@@ -318,7 +318,7 @@ export function SlotUpgradeList({
   const pick = (pieces: Upgrade[]) =>
     filter ? filterUpgrades(pieces, filter, catalog.quests) : pieces;
   const shown = pick(near);
-  const uncertain = pick(nearUnrated).slice(0, MOST_ROWS);
+  const uncertain = pick(nearUnrated);
   return (
     <>
       <p className="muted">
@@ -351,7 +351,10 @@ export function SlotUpgradeList({
           <summary>
             {t.upgrades.unrated(uncertain.length)} <ChevronDown size={15} aria-hidden="true" />
           </summary>
-          <Rows upgrades={uncertain} knownLoss={knownLoss} {...props} />
+          <Rows upgrades={uncertain.slice(0, MOST_ROWS)} knownLoss={knownLoss} {...props} />
+          {uncertain.length > MOST_ROWS && (
+            <p className="muted">{t.upgrades.highest(MOST_ROWS)}</p>
+          )}
         </details>
       )}
       <details className="loot-about">

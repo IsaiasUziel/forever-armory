@@ -1,4 +1,4 @@
-import type { StatKey } from './item-stats';
+import { effectStats, total, type StatKey } from './item-stats';
 import { survivalIsCore, worth, type Playstyle } from './playstyles';
 
 interface EffectRule {
@@ -74,6 +74,8 @@ const RULES: EffectRule[] = [
 ];
 
 const helps = (effect: string, style: Playstyle, slot: string): boolean => {
+  const { steady, extra } = effectStats(effect);
+  if (extra) return worth(total([steady, extra]), style, slot) > 0;
   const rule = RULES.find(({ says, unless }) => says.test(effect) && !unless?.test(effect));
   return (
     !rule ||
@@ -88,3 +90,13 @@ export const mayHelp = (
   style: Playstyle,
   slot: string,
 ): boolean => effects?.some((effect) => helps(effect, style, slot)) ?? false;
+
+export function mostExtra(
+  effects: string[] | undefined,
+  style: Playstyle,
+  slot: string,
+): number | null {
+  const useful = (effects ?? []).filter((effect) => helps(effect, style, slot));
+  const extras = useful.flatMap((effect) => effectStats(effect).extra ?? []);
+  return extras.length === useful.length ? worth(total(extras), style, slot) : null;
+}
