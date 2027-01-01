@@ -458,6 +458,8 @@ export const en = {
     close: 'Close upgrades',
     emptyBasis: (style: string) => `Ordered for ${style}.`,
     basis: (style: string) => `Compared with what you wear, for ${style}.`,
+    zone: 'You are in',
+    anyZone: 'Any zone',
     filter: 'Filter the pieces',
     all: 'All',
     filters: {
@@ -476,6 +478,7 @@ export const en = {
         ? '1 piece with an effect we cannot compare'
         : `${count} pieces with effects we cannot compare`,
     nothing: 'We know of nothing clearly better for this slot at your level and playstyle.',
+    nothingIn: (zone: string) => `We know of nothing clearly better for this slot in ${zone}.`,
     gets: 'How to get it',
     inLog: 'In your quest log',
     ways: {

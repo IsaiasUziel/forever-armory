@@ -99,6 +99,8 @@ test('a slot list says once what changing the worn piece loses', () => {
       <SlotUpgradeList
         chosen={null}
         onChoose={() => {}}
+        zone={null}
+        onZone={() => {}}
         slot="HEAD"
         catalog={{
           build: '1', generatedAt: '2026-12-31T00:00:00.000Z', quests: {}, dungeons: {},

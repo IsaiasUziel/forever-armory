@@ -4080,6 +4080,18 @@ footer {
 .enchant-ways {
   padding: 6px 34px 18px 0;
 }
+.zone-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 360px;
+  margin-top: 14px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.zone-field select {
+  margin-top: 0;
+}
 .upgrade-filter {
   display: flex;
   flex-wrap: wrap;

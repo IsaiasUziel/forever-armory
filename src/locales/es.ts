@@ -470,6 +470,8 @@ export const es: Messages = {
     close: 'Cerrar las mejoras',
     emptyBasis: (style) => `Ordenado para ${style}.`,
     basis: (style) => `Comparado con lo que llevas, para ${style}.`,
+    zone: 'Estás en',
+    anyZone: 'Cualquier zona',
     filter: 'Filtrar las piezas',
     all: 'Todo',
     filters: {
@@ -488,6 +490,7 @@ export const es: Messages = {
         ? '1 pieza con un efecto que no podemos comparar'
         : `${count} piezas con efectos que no podemos comparar`,
     nothing: 'No conocemos nada claramente mejor para esta casilla con tu nivel y tu estilo.',
+    nothingIn: (zone) => `No conocemos nada claramente mejor para esta casilla en ${zone}.`,
     gets: 'Cómo se consigue',
     inLog: 'En tu registro',
     ways: {
