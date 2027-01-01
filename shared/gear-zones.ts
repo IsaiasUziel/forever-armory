@@ -102,10 +102,14 @@ export const upgradesIn = (zone: string, upgrades: Upgrade[], zonesOf: ZonesOf):
     return ways.length ? [{ ...upgrade, ways }] : [];
   });
 
-export function zoneCounts(upgrades: Upgrade[], zonesOf: ZonesOf): [string, number][] {
-  const counts = new Map<string, number>();
-  for (const { ways } of upgrades)
-    for (const zone of new Set(ways.flatMap(zonesOf)))
-      counts.set(zone, (counts.get(zone) ?? 0) + 1);
+export function zoneCounts(
+  upgrades: Upgrade[],
+  unrated: Upgrade[],
+  zonesOf: ZonesOf,
+): [string, number][] {
+  const zonesIn = (pieces: Upgrade[]) =>
+    pieces.flatMap(({ ways }) => [...new Set(ways.flatMap(zonesOf))]);
+  const counts = new Map(zonesIn(unrated).map((zone) => [zone, 0]));
+  for (const zone of zonesIn(upgrades)) counts.set(zone, (counts.get(zone) ?? 0) + 1);
   return [...counts].sort(([a], [b]) => a.localeCompare(b));
 }

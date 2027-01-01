@@ -106,6 +106,10 @@ test('follows the next step of a chain, and a quest found inside a dungeon', () 
   assert.deepEqual(zones(fromQuest, hero(), inside, unknown), []);
 });
 
+const unratedHelm = (zone: string): GearItem => ({
+  ...piece('Odd Helm', [{ kind: 'vendor', name: 'Odd Vendor', place: zone }]),
+  stats: {}, effects: ['Use: Does something odd.'],
+});
 const items = {
   10: piece('Both Helm', [fromQuest, { kind: 'dungeon', dungeon: 'uldaman', bosses: [] }]),
   11: piece('Vendor Helm', [{ kind: 'vendor', name: 'Test Vendor', place: 'Wetlands' }]),
@@ -116,7 +120,7 @@ test('counts the pieces of each zone and keeps only the ways that are there', ()
   const catalog = catalogOf(items);
   const { upgrades } = reviewSlot(catalog, hero(), style, 'HEAD');
   const zonesOf = zoneFinder(catalog, hero());
-  assert.deepEqual(zoneCounts(upgrades, zonesOf), [['Badlands', 1], ['Wetlands', 2]]);
+  assert.deepEqual(zoneCounts(upgrades, [], zonesOf), [['Badlands', 1], ['Wetlands', 2]]);
   assert.deepEqual(
     upgradesIn('Badlands', upgrades, zonesOf).map(({ rating, ways }) => [
       rating.piece.name, ways.map(({ source }) => source.kind),
@@ -149,8 +153,32 @@ test('the list follows the chosen zone, also in a slot with nothing there', () =
   const empty = list('Desolace');
   assert.deepEqual(shown(empty), []);
   assert.ok(empty.includes(en.upgrades.nothingIn('Desolace')));
-  assert.ok(empty.includes('Desolace (0)'));
+  assert.ok(empty.includes('>Desolace</option>'));
   assert.ok(empty.includes('Wetlands (2)'));
+});
+
+test('the number of a zone leaves out the pieces that cannot be compared', () => {
+  const labels = (zone: string) => {
+    const html = renderToStaticMarkup(
+      <SlotUpgradeList
+        chosen={null}
+        onChoose={() => {}}
+        zone={null}
+        onZone={() => {}}
+        catalog={catalogOf({ ...items, 14: unratedHelm(zone) })}
+        character={hero()}
+        style={style}
+        slot="HEAD"
+        collected={new Set()}
+        goals={[]}
+        onGoals={() => {}}
+      />,
+    );
+    assert.ok(html.includes('Odd Helm'));
+    return [...html.matchAll(/<option value="[^"]+"[^>]*>([^<]*)</g)].map(([, label]) => label);
+  };
+  assert.deepEqual(labels('Desolace'), ['Badlands (1)', 'Desolace', 'Wetlands (2)']);
+  assert.deepEqual(labels('Wetlands'), ['Badlands (1)', 'Wetlands (2)']);
 });
 
 test('cities of the opposing faction come last, in their own group', () => {

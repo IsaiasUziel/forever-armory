@@ -262,7 +262,7 @@ function ZoneField({
   const enemyCities = listed.filter(([name]) => isEnemyCity(name, character));
   const option = ([name, count]: readonly [string, number]) => (
     <option key={name} value={name} lang="en">
-      {name} ({count})
+      {count ? `${name} (${count})` : name}
     </option>
   );
   return (
@@ -306,7 +306,7 @@ export function SlotUpgradeList({
     const zonesOf = zoneFinder(catalog, character, chains);
     const inZone = (pieces: Upgrade[]) => (zone ? upgradesIn(zone, pieces, zonesOf) : pieces);
     return {
-      zones: zoneCounts([...upgrades, ...unrated], zonesOf),
+      zones: zoneCounts(upgrades, unrated, zonesOf),
       near: inZone(upgrades),
       nearUnrated: inZone(unrated),
     };
