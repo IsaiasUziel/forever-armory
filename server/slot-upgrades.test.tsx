@@ -469,3 +469,15 @@ test('the quest reward file matches the slot files', () => {
   assert.deepEqual(written, JSON.parse(JSON.stringify(expected)));
   assert.ok(Object.keys(written.items).length > 1000);
 });
+
+test('a special effect leaves a piece without comparison only when it may help', () => {
+  const plain = { stats: { intellect: 5 } };
+  const wearing = hero({ equipment: [worn('HEAD')] });
+  const items = {
+    10: piece([fromQuest], { ...plain, effects: ['Equip: Increases movement speed slightly.'] }),
+    11: piece([fromQuest], { ...plain, effects: ['Use: Stuns the target for 5 sec.'] }),
+  };
+  const { upgrades, unrated } = review(items, 'HEAD', wearing);
+  assert.deepEqual(upgrades, []);
+  assert.deepEqual(unrated.map(({ rating }) => rating.item), [11]);
+});
