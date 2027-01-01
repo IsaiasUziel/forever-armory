@@ -12,6 +12,7 @@ import {
 } from './dungeon-loot';
 import type { SheetQuest } from './dungeon-sheet';
 import { WINGS } from './dungeon-wings';
+import { mayHelp } from './item-effects';
 import { addStat, type ItemStats, type StatKey } from './item-stats';
 import { playstyleAt, worth, type Playstyle } from './playstyles';
 import type { Character } from './types';
@@ -310,7 +311,8 @@ export function reviewSlot(
     const upgrade = rateGear(Number(id), item, ways, catalog, character, style, slot);
     const { rating } = upgrade;
     if (isUpgrade(upgrade)) upgrades.push(upgrade);
-    else if (rating.verdict === 'check' && rating.piece.effects) unrated.push(upgrade);
+    else if (rating.verdict === 'check' && mayHelp(rating.piece.effects, style, slot))
+      unrated.push(upgrade);
   }
   return { upgrades: upgrades.sort(biggestGainFirst), unrated: unrated.sort(strongestFirst) };
 }

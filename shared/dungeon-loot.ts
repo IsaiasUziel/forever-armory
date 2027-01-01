@@ -1,5 +1,6 @@
 import { armorWeight, heaviestArmor } from './armor';
 import { reviewGear } from './endgame';
+import { mayHelp } from './item-effects';
 import { addStat, weaponSpeed, wornStats, type ItemStats, type StatKey } from './item-stats';
 import { lootEquipment } from './loot-equipment';
 import {
@@ -297,9 +298,9 @@ export function rate(
     const clearlyBetter = gain >= LEAST_GAIN && next >= before * CLEARLY_BETTER;
     if (clearlyBetter && improvesRole) return 'better';
     if (
-      piece.effects ||
+      mayHelp(piece.effects, style, slot) ||
       mayVary(piece) ||
-      replaces.some(({ details }) => details?.spells.length)
+      replaces.some((item) => mayHelp(item.details?.spells, style, item.slot))
     )
       return 'check';
     if (clearlyBetter) return 'sturdier';

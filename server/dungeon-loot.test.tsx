@@ -102,6 +102,22 @@ test('a piece whose bonuses change with each drop is left for the player to comp
   assert.equal(review(helm, hero({ equipment }), 'elemental').verdict, 'check');
 });
 
+test('a worn piece with an effect is compared unless that effect may help', () => {
+  const helm = piece({ stats: { intellect: 1 } });
+  const wearing = (text: string) =>
+    hero({
+      equipment: [
+        worn('HEAD', [], {
+          details: { lines: [{ text: '+20 Intellect' }], requirements: [], spells: [text] },
+        }),
+      ],
+    });
+  const stealth = wearing('Equip: Increases your effective stealth level by 1.');
+  assert.equal(review(helm, stealth, 'elemental').verdict, 'worse');
+  const stun = wearing('Use: Stuns the target for 5 sec.');
+  assert.equal(review(helm, stun, 'elemental').verdict, 'check');
+});
+
 test('a piece the character already wears is not suggested', () => {
   const wearing = hero({ equipment: [worn('HEAD', [], { id: 900 })] });
   assert.equal(review(piece(), wearing, 'elemental').verdict, 'worn');

@@ -361,11 +361,12 @@ export function worth(stats: ItemStats, { value, rangedDps }: Playstyle, slot: s
   );
 }
 
+export const survivalIsCore = ({ value }: Playstyle) => value.stamina === TANK.stamina;
+
 export function coreWorth(
   { stamina = 0, armor = 0, ...core }: ItemStats,
   style: Playstyle,
   slot: string,
 ): number {
-  const survivalIsCore = style.value.stamina === TANK.stamina;
-  return worth(survivalIsCore ? { ...core, stamina, armor } : core, style, slot);
+  return worth(survivalIsCore(style) ? { ...core, stamina, armor } : core, style, slot);
 }
