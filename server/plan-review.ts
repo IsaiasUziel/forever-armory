@@ -5,6 +5,8 @@ const REPEATED_ENTRIES = 2;
 const ORDER_CLAIM = /\bantes de\b|\bprimer[oa]\b|\bbefore\b|\bfirst\b(?! aid)/i;
 const LEARNING_TOPIC =
   /\blearn|\btrain|\bunlock|\brank|class quest|quest for\b|\baprend|\bentren|instructor|\bdesbloque|\brango|misi[oó]n(?:es)? de (?:tu )?clase|misi[oó]n para\b/i;
+const TRAVEL_CLAIM =
+  /(?<!\p{L})(?:zon[ae]s?|recorr\p{L}*|camino|viaj\p{L}*|cerca|cercan\p{L}*|lejos|ruta|de paso|desv[ií]\p{L}*|travel\p{L}*|trip|near(?:by)?|route|on (?:your|the) way|detour)(?!\p{L})/iu;
 const PRIORITIES: GuideAction['priority'][] = ['high', 'medium', 'low'];
 
 const escaped = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -20,6 +22,9 @@ export function repeatsStep(reason: string, { groups = [] }: Pick<GuideAction, '
   );
   return named.size >= REPEATED_ENTRIES;
 }
+
+export const claimsTravel = (reason: string, { location }: Pick<GuideAction, 'location'>) =>
+  TRAVEL_CLAIM.test(reason) || (location !== null && mentions(reason, location));
 
 export function teachesListedSpell(
   { title, category }: Pick<GuideAction, 'title' | 'category'>,
