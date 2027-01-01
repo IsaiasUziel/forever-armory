@@ -472,6 +472,7 @@ export const es: Messages = {
     basis: (style) => `Comparado con lo que llevas, para ${style}.`,
     zone: 'Estás en',
     anyZone: 'Cualquier zona',
+    enemyCities: 'Ciudades enemigas',
     filter: 'Filtrar las piezas',
     all: 'Todo',
     filters: {

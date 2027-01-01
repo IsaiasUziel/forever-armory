@@ -11,7 +11,7 @@ import {
   type GearQuest,
   type GearSource,
 } from '../shared/gear-upgrades';
-import { entranceZones, upgradesIn, zoneCounts, zoneFinder } from '../shared/gear-zones';
+import { entranceZones, isEnemyCity, upgradesIn, zoneCounts, zoneFinder } from '../shared/gear-zones';
 import loot from '../shared/loot-catalog.json';
 import { playstylesFor } from '../shared/playstyles';
 import type { QuestChains } from '../shared/quest-chains';
@@ -43,6 +43,7 @@ const catalogOf = (items: Record<string, GearItem>, quests = { 7: quest() }): Ge
   build: '1', generatedAt: '2026-12-28T00:00:00.000Z', items, quests,
   dungeons: {
     uldaman: { name: 'Uldaman', levels: [35, 45] },
+    ragefire: { name: 'Ragefire Chasm', levels: [35, 45] },
     spire: { name: 'Lower Blackrock Spire', levels: [35, 45] },
   },
   suffixes: {}, sets: {},
@@ -150,6 +151,43 @@ test('the list follows the chosen zone, also in a slot with nothing there', () =
   assert.ok(empty.includes(en.upgrades.nothingIn('Desolace')));
   assert.ok(empty.includes('Desolace (0)'));
   assert.ok(empty.includes('Wetlands (2)'));
+});
+
+test('cities of the opposing faction come last, in their own group', () => {
+  const list = (faction: string, zone: string | null = null) =>
+    renderToStaticMarkup(
+      <SlotUpgradeList
+        chosen={null}
+        onChoose={() => {}}
+        zone={zone}
+        onZone={() => {}}
+        catalog={catalogOf({
+          ...items,
+          13: piece('Chasm Helm', [{ kind: 'dungeon', dungeon: 'ragefire', bosses: [] }]),
+        })}
+        character={hero({ faction })}
+        style={style}
+        slot="HEAD"
+        collected={new Set()}
+        goals={[]}
+        onGoals={() => {}}
+      />,
+    );
+  const options = (html: string) => {
+    const [open, enemy = ''] = html.split(`<optgroup label="${en.upgrades.enemyCities}">`);
+    return [open, enemy].map((part) => [...part.matchAll(/<option value="([^"]+)"/g)].map(([, name]) => name));
+  };
+  assert.deepEqual(options(list('Alliance')), [['Badlands', 'Wetlands'], ['Orgrimmar']]);
+  assert.deepEqual(options(list('Horde')), [['Badlands', 'Orgrimmar', 'Wetlands'], []]);
+  assert.deepEqual(options(list('Alliance', 'The Undercity')), [
+    ['Badlands', 'Wetlands'], ['The Undercity', 'Orgrimmar'],
+  ]);
+  const enemies = (faction: string) =>
+    ['Darnassus', 'Ironforge', 'Stormwind', 'Orgrimmar', 'The Undercity', 'Thunder Bluff', 'Wetlands']
+      .filter((zone) => isEnemyCity(zone, { faction }));
+  assert.deepEqual(enemies('Alliance'), ['Orgrimmar', 'The Undercity', 'Thunder Bluff']);
+  assert.deepEqual(enemies('Horde'), ['Darnassus', 'Ironforge', 'Stormwind']);
+  assert.deepEqual(enemies('Unknown'), []);
 });
 
 test('every dungeon with a known place has the same entrance here', () => {

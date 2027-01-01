@@ -11,7 +11,7 @@ import {
   type Upgrade,
   type UpgradeFilter,
 } from '../../shared/gear-upgrades';
-import { upgradesIn, zoneCounts, zoneFinder } from '../../shared/gear-zones';
+import { isEnemyCity, upgradesIn, zoneCounts, zoneFinder } from '../../shared/gear-zones';
 import { lootEquipment } from '../../shared/loot-equipment';
 import { gearPlaystyle, playstyleAt, type Playstyle } from '../../shared/playstyles';
 import { lossesBeyond, lostBonuses, type LostBonus } from '../../shared/set-bonuses';
@@ -246,26 +246,34 @@ function FilterRow({
 }
 
 function ZoneField({
+  character,
   zones,
   zone,
   onZone,
 }: {
+  character: Character;
   zones: [string, number][];
   zone: string | null;
   onZone: (zone: string | null) => void;
 }) {
   const { t } = useI18n();
   const isListed = zones.some(([name]) => name === zone);
+  const listed = zone && !isListed ? [[zone, 0] as const, ...zones] : zones;
+  const enemyCities = listed.filter(([name]) => isEnemyCity(name, character));
+  const option = ([name, count]: readonly [string, number]) => (
+    <option key={name} value={name} lang="en">
+      {name} ({count})
+    </option>
+  );
   return (
     <label className="zone-field">
       {t.upgrades.zone}
       <select value={zone ?? ''} onChange={(event) => onZone(event.target.value || null)}>
         <option value="">{t.upgrades.anyZone}</option>
-        {(zone && !isListed ? [[zone, 0] as const, ...zones] : zones).map(([name, count]) => (
-          <option key={name} value={name} lang="en">
-            {name} ({count})
-          </option>
-        ))}
+        {listed.filter((entry) => !enemyCities.includes(entry)).map(option)}
+        {enemyCities.length > 0 && (
+          <optgroup label={t.upgrades.enemyCities}>{enemyCities.map(option)}</optgroup>
+        )}
       </select>
     </label>
   );
@@ -322,7 +330,7 @@ export function SlotUpgradeList({
           <Bookmark size={14} aria-hidden="true" /> {t.goals.markHint}
         </p>
       )}
-      {(zones.length > 0 || zone) && <ZoneField {...{ zones, zone, onZone }} />}
+      {(zones.length > 0 || zone) && <ZoneField {...{ character, zones, zone, onZone }} />}
       {filters.length > 0 && (
         <FilterRow filters={filters} filter={filter} onChoose={onChoose} />
       )}
