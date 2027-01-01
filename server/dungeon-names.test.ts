@@ -35,8 +35,6 @@ test('no name of the catalogs is mistaken for a dungeon', () => {
       : value && typeof value === 'object'
         ? [...Object.keys(value), ...Object.values(value).flatMap(names)]
         : [];
-  const changed = [lootData, questData, spellData]
-    .flatMap(names)
-    .filter((name) => withDungeonNames(name) !== name);
-  assert.deepEqual([...new Set(changed)], []);
+  const distinct = new Set([lootData, questData, spellData].flatMap(names));
+  assert.deepEqual([...distinct].filter((name) => withDungeonNames(name) !== name), []);
 });
