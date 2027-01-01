@@ -41,6 +41,10 @@ const dungeons = new Set(
   ),
 );
 
+export const questPlaces: string[] = [
+  ...new Set(Object.values(quests).flatMap(({ place }) => (place ? [place] : []))),
+];
+
 const TOO_HARD_ABOVE = 5;
 
 const highestTrivialLevel = (level: number) =>
