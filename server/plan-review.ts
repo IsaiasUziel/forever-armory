@@ -41,7 +41,7 @@ const STAT_CLAIMS: [RegExp, StatKey[]][] = [
   ],
   [
     /(?<!\p{L})(?:cr[ií]tic[oa]s?|crit(?:ical)?s?)(?!\p{L})/iu,
-    ['crit', 'spellCrit', 'agility', 'intellect'],
+    ['crit', 'attackCrit', 'spellCrit', 'agility', 'intellect'],
   ],
 ];
 const PRIORITIES: GuideAction['priority'][] = ['high', 'medium', 'low'];

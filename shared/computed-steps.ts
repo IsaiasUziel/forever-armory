@@ -26,7 +26,7 @@ import {
   type PlacedGoal,
 } from './gear-goals';
 import { enchantFor } from './enchant-reference';
-import type { ItemStats } from './item-stats';
+import { isOnlyStats, type ItemStats } from './item-stats';
 import { gearFile } from './gear-upgrades';
 import {
   isForLater,
@@ -883,7 +883,7 @@ const addedBy = ({ upgrade: { rating: { piece, changes } } }: GearGoal): AddedSt
   stats: Object.fromEntries(
     changes.filter(({ value }) => value > 0).map(({ key, value }) => [key, value]),
   ),
-  effects: piece.effects ?? [],
+  effects: (piece.effects ?? []).filter((effect) => !isOnlyStats(effect)),
 });
 
 function laterGoalStep(

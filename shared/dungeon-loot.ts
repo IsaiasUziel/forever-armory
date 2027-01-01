@@ -1,7 +1,14 @@
 import { armorWeight, heaviestArmor } from './armor';
 import { reviewGear } from './endgame';
-import { mayHelp } from './item-effects';
-import { addStat, weaponSpeed, wornStats, type ItemStats, type StatKey } from './item-stats';
+import { mayHelp, mostExtra } from './item-effects';
+import {
+  total,
+  weaponSpeed,
+  withEffects,
+  wornStats,
+  type ItemStats,
+  type StatKey,
+} from './item-stats';
 import { lootEquipment } from './loot-equipment';
 import {
   coreWorth,
@@ -174,15 +181,11 @@ export const slotsFor = (
 ): string[] =>
   slot === 'One-Hand' && DUAL_WIELD.has(characterClass) ? [...SLOTS[slot], 'OFF_HAND'] : SLOTS[slot];
 
+export const statsOf = ({ stats, effects }: Pick<LootItem, 'stats' | 'effects'>): ItemStats =>
+  withEffects(stats, effects);
+
 export const mayVary = ({ stats, effects }: LootItem): boolean =>
   !effects && Object.keys(stats).every((key) => key === 'armor' || key === 'dps');
-
-function total(pieces: ItemStats[]): ItemStats {
-  const sum: ItemStats = {};
-  for (const stats of pieces)
-    for (const [key, value] of Object.entries(stats)) addStat(sum, key as StatKey, value);
-  return sum;
-}
 
 function changesBetween(next: ItemStats, current: ItemStats): StatChange[] {
   const keys = new Set([...Object.keys(next), ...Object.keys(current)] as StatKey[]);
@@ -236,6 +239,7 @@ export function rate(
   only?: string,
 ): Rating {
   const style = playstyleAt(playstyle, character.level);
+  const pieceStats = statsOf(piece);
   const worn = new Map(character.equipment.map((item) => [item.slot, item]));
   const mainHand = worn.get('MAIN_HAND');
   const usesTwoHands = mainHand?.twoHanded === true;
@@ -273,7 +277,7 @@ export function rate(
       : stats;
   const compareIn = (slot: string) => {
     const replaces = wornIn(slot);
-    const offered = counted([inHand(piece.stats, piece.details, slot)], replaces);
+    const offered = counted([inHand(pieceStats, piece.details, slot)], replaces);
     const given = counted(
       replaces.map((item) => inHand(wornStats(item), item.details, item.slot)), replaces,
     );
@@ -295,15 +299,16 @@ export function rate(
     if (character.equipment.some(({ id }) => id === drop.item)) return 'worn';
     if (needsOneHander || givesUpShield) return 'check';
     if (!replaces.length && next > 0) return 'empty';
-    const clearlyBetter = gain >= LEAST_GAIN && next >= before * CLEARLY_BETTER;
-    if (clearlyBetter && improvesRole) return 'better';
-    if (
-      mayHelp(piece.effects, style, slot) ||
-      mayVary(piece) ||
-      replaces.some((item) => mayHelp(item.details?.spells, style, item.slot))
-    )
+    const isClearlyBetter = (value: number) =>
+      value - before >= LEAST_GAIN && value >= before * CLEARLY_BETTER;
+    if (isClearlyBetter(next) && improvesRole) return 'better';
+    const extra = mostExtra(piece.effects, style, slot);
+    if (extra === null || (extra > 0 && isClearlyBetter(next + extra)) || mayVary(piece))
       return 'check';
-    if (clearlyBetter) return 'sturdier';
+    if (isClearlyBetter(next))
+      return replaces.some((item) => mayHelp(item.details?.spells, style, item.slot))
+        ? 'check'
+        : 'sturdier';
     return Math.abs(gain) < Math.max(LEAST_GAIN, before * (CLEARLY_BETTER - 1))
       ? 'similar'
       : 'worse';
@@ -315,7 +320,7 @@ export function rate(
     verdict: verdict(),
     gain,
     replaces,
-    changes: changesBetween(piece.stats, total(replaces.map(wornStats))),
+    changes: changesBetween(pieceStats, total(replaces.map(wornStats))),
     capped: offered.capped,
     counted: offered.stats,
     lostBonuses: lostBonuses(replaces, [piece.name]),

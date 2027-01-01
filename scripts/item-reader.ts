@@ -76,7 +76,7 @@ export async function readEach<T>(
 type Rule = [RegExp, ...StatKey[]];
 const N = String.raw`(\d+(?:\.\d+)?)`;
 const RULES: Rule[] = [
-  [new RegExp(`damage and healing (?:of|from) all spells and magic effects by up to ${N}\\.?$`), 'spellDamage', 'healing'],
+  [new RegExp(`damage and healing (?:of|from|caused by) all spells and magic effects by up to ${N}(?: points)?\\.?$`), 'spellDamage', 'healing'],
   [new RegExp(`healing effect of all spells and magic effects by up to ${N}(?: points)?,? and (?:the )?damage(?: effect)? by up to ${N}(?: points)?\\.?$`), 'healing', 'spellDamage'],
   [new RegExp(`healing effect of spells by up to ${N}\\.?$`), 'healing'],
   [new RegExp(`damage dealt by all spells and magic effects by up to ${N}\\.?$`), 'spellDamage'],

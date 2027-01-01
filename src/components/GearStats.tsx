@@ -1,6 +1,6 @@
 import { useState, type RefObject } from 'react';
 import { Shield } from 'lucide-react';
-import type { Rating, StatChange } from '../../shared/dungeon-loot';
+import { statsOf, type Rating, type StatChange } from '../../shared/dungeon-loot';
 import {
   RATING_PER_PERCENT,
   SCHOOLS,
@@ -77,7 +77,7 @@ export function mainGains(
 ): ShownStat[] {
   const usefulShare = (key: ShownKey) => {
     const stat = capped.find((entry) => entry === key);
-    return stat ? (counted[stat] ?? 0) / (piece.stats[stat] ?? 1) : 1;
+    return stat ? (counted[stat] ?? 0) / (statsOf(piece)[stat] ?? 1) : 1;
   };
   return mostUseful(
     merged(changes.filter((change) => change.value > 0)),

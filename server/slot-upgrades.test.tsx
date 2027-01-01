@@ -481,3 +481,39 @@ test('a special effect leaves a piece without comparison only when it may help',
   assert.deepEqual(upgrades, []);
   assert.deepEqual(unrated.map(({ rating }) => rating.item), [11]);
 });
+
+test('a bonus against some enemies leaves a piece without comparison only when it could be enough', () => {
+  const details = { lines: [{ text: '+20 Strength' }], requirements: [], spells: [] };
+  const wearing = hero({ class: 'Warrior', equipment: [worn('HEAD', { details })] });
+  const against = (amount: number) =>
+    piece([fromQuest], {
+      stats: { strength: 10 }, effects: [`Equip: Attack power against undead increased by ${amount}.`],
+    });
+  const damage = playstylesFor('Warrior').find(({ id }) => id === 'damage')!;
+  const { upgrades, unrated } = reviewSlot(
+    catalogOf({ 10: against(10), 11: against(60) }), wearing, damage, 'HEAD',
+  );
+  assert.deepEqual(upgrades, []);
+  assert.deepEqual(unrated.map(({ rating }) => rating.item), [11]);
+});
+
+test('the list says how many pieces cannot be compared, also those it does not show', () => {
+  const stuns = { stats: { intellect: 1 }, effects: ['Use: Stuns the target for 5 sec.'] };
+  const items = (count: number) =>
+    Object.fromEntries(
+      Array.from({ length: count }, (_, index) => [100 + index, piece([fromQuest], stuns)]),
+    );
+  const wearing = hero({ equipment: [worn('HEAD')] });
+  const shown = (count: number) =>
+    renderToStaticMarkup(
+      <SlotUpgradeList
+        slot="HEAD" catalog={catalogOf(items(count))} character={wearing} style={style}
+        collected={new Set()} chosen={null} onChoose={() => {}} zone={null} onZone={() => {}}
+        goals={[]} onGoals={() => {}}
+      />,
+    );
+  assert.match(shown(25), /25 pieces with effects we cannot compare/);
+  assert.equal(shown(25).match(/class="loot-row/g)?.length, 20);
+  assert.ok(shown(25).includes(en.upgrades.highest(20)));
+  assert.ok(!shown(20).includes(en.upgrades.highest(20)));
+});
