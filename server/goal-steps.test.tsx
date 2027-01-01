@@ -141,20 +141,20 @@ const chains: QuestChains = {
     4: { name: 'Inner Start', giver: 'Chain Giver', zone: 'Desolace' },
   },
 };
-const chainGoals = (
+const chainSteps = (
   items: number[],
   { done = [], active = [], language = 'en' }: {
     done?: number[]; active?: Character['questsInProgress']; language?: 'en' | 'es';
   } = {},
 ) =>
-  actionsOf(
-    computedSteps(
-      hero({
-        questsInProgress: active, completedQuests: done.map((id) => ({ id, name: '' })),
-      }),
-      'dungeons', language, [], null, [], { ...wanted(...items), chains },
-    ),
-  ).get('gear-goals')!;
+  computedSteps(
+    hero({
+      questsInProgress: active, completedQuests: done.map((id) => ({ id, name: '' })),
+    }),
+    'dungeons', language, [], null, [], { ...wanted(...items), chains },
+  );
+const chainGoals = (...args: Parameters<typeof chainSteps>) =>
+  actionsOf(chainSteps(...args)).get('gear-goals')!;
 
 test('a quest of a chain sends the player to the zone of the next step', () => {
   const start = chainGoals([1]);
@@ -317,6 +317,36 @@ test('a reason about the trip to the goals gives way to the one of the app', () 
     'It adds intellect, so your spells last longer.',
   ])
     assert.equal(reasonOf(reason), reason);
+});
+
+test('the summary never says a piece is won where only the next quest is', () => {
+  const summaryOf = (
+    summary: string, steps: ReturnType<typeof stepsFor>, answersQuestion = false,
+  ) =>
+    reviewGuide(
+      { summary, missingInformation: [], actions: [], computedSteps: {} },
+      'model', hero(), '', 'es', steps, false, [], [], answersQuestion,
+    ).guide.summary;
+  const pending = chainSteps([1], { language: 'es' });
+  const wrong = 'Revisa tus hechizos. Luego consigue Quest Helm en Desolace y mejora tus manos. Sube de nivel.';
+  assert.equal(
+    summaryOf(wrong, pending),
+    'Revisa tus hechizos. Avanza 1 de tus objetivos en Desolace. Sube de nivel.',
+  );
+  assert.equal(summaryOf(wrong, pending, true), wrong);
+  assert.equal(
+    summaryOf('Get Quest Helm in Desolace.', chainSteps([1])),
+    'Work on 1 of your gear goals in Desolace.',
+  );
+  for (const right of [
+    'Empieza First Part en Desolace para conseguir Quest Helm.',
+    'Start First Part in Desolace to get Quest Helm.',
+    'Consigue Quest Helm cuando termines su cadena.',
+    'Consigue experiencia en Desolace.',
+  ])
+    assert.equal(summaryOf(right, pending), right);
+  const ready = 'Consigue Quest Helm en Wetlands.';
+  assert.equal(summaryOf(ready, chainSteps([1], { done: [1, 2, 3], language: 'es' })), ready);
 });
 
 test('a tip that names goals only in its text is dropped, unless it can answer a question', () => {
