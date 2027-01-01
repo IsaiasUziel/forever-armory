@@ -407,6 +407,69 @@ test('a tip that names goals only in its text is dropped, unless it can answer a
   assert.deepEqual(kept(stepsFor([1]), false), [tip.title, other.title]);
 });
 
+test('a tip that repeats a quest of the goals or the weak gear is dropped, unless it can answer a question', () => {
+  const kept = (
+    tip: GuideAction, steps: ReturnType<typeof stepsFor>, answersQuestion = false, dismissed = false,
+  ) =>
+    reviewGuide(
+      { summary: 'Summary', missingInformation: [], actions: [tip], computedSteps: {} },
+      'model', hero(), '', 'es', dismissed ? stepsFor([]) : steps, false,
+      dismissed ? steps.filter(({ id }) => id === 'gear-goals') : [], [], answersQuestion,
+    ).guide.actions.some(({ computed }) => !computed);
+  const pending = chainSteps([1], { language: 'es' });
+  const ready = chainSteps([1], { done: [1, 2, 3], language: 'es' });
+  const first = written('Termina First Part en Desolace', 'route');
+  const reward = written('Completa A Test Quest', 'route');
+  assert.equal(kept(first, pending), false);
+  assert.equal(kept(first, pending, false, true), false);
+  assert.equal(kept(first, pending, true), true);
+  assert.equal(kept(first, ready), true);
+  assert.equal(kept(reward, pending), false);
+  assert.equal(kept(reward, ready), false);
+  assert.equal(kept({ ...first, category: 'training' }, pending), true);
+  assert.equal(kept(written('Termina First Partner en Desolace', 'route'), pending), true);
+
+  const weak = { ...written('Revisa los espacios atrasados'), nextStep: 'Mira Hombros y Cintura.' };
+  const gear = stepsFor([], { language: 'es' });
+  assert.deepEqual(
+    gear.find(({ id }) => id === 'upgrade')!.action.groups![0].entries.map(({ name }) => name),
+    ['Hombros', 'Cintura'],
+  );
+  assert.equal(kept(weak, gear), false);
+  assert.equal(kept(weak, gear, true), true);
+  assert.equal(kept({ ...weak, nextStep: 'Mira Hombros.' }, gear), true);
+  assert.equal(kept({ ...weak, title: 'Encanta tus piezas' }, gear), true);
+});
+
+test('the summary never says that an earlier quest gives the piece', () => {
+  const summaryOf = (summary: string, steps: ReturnType<typeof stepsFor>, answersQuestion = false) =>
+    reviewGuide(
+      { summary, missingInformation: [], actions: [], computedSteps: {} },
+      'model', hero(), '', 'es', steps, false, [], [], answersQuestion,
+    ).guide.summary;
+  const pending = chainSteps([1], { language: 'es' });
+  const wrong = 'Revisa tus hechizos. Luego termina First Part para obtener Quest Helm y sube de nivel.';
+  assert.equal(
+    summaryOf(wrong, pending),
+    'Revisa tus hechizos. Luego termina First Part para acercarte a Quest Helm y sube de nivel.',
+  );
+  assert.equal(summaryOf(wrong, pending, true), wrong);
+  assert.equal(
+    summaryOf('Completa First Part para conseguir el casco Quest Helm.', pending),
+    'Completa First Part para acercarte al casco Quest Helm.',
+  );
+  assert.equal(
+    summaryOf('Finish First Part to get the Quest Helm.', chainSteps([1])),
+    'Finish First Part to get closer to the Quest Helm.',
+  );
+  assert.equal(
+    summaryOf('Termina First Part y consigue Quest Helm.', pending),
+    'Avanza 1 de tus objetivos en Desolace.',
+  );
+  const ready = 'Termina A Test Quest para obtener Quest Helm.';
+  assert.equal(summaryOf(ready, chainSteps([1], { done: [1, 2, 3], language: 'es' })), ready);
+});
+
 const request = (extra: Partial<GuideRequest> = {}): GuideRequest => ({
   character: { region: 'us', name: 'Test', surname: 'Hero' }, goal: 'dungeons', spellRanks: [],
   location: '', budgetGold: null, question: '', language: 'en', ...extra,

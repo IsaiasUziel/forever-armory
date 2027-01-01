@@ -90,12 +90,18 @@ export interface AddedStats {
   effects: string[];
 }
 
+export interface PendingGoal {
+  piece: string;
+  quest: string;
+}
+
 export interface ComputedStep {
   id: ComputedStepId;
   covers: (tip: Pick<GuideAction, 'title' | 'category'> & { nextStep?: string }) => boolean;
   settles: RegExp | null;
   leads?: true;
-  pendingPieces?: string[];
+  pending?: PendingGoal[];
+  quests?: string[];
   adds?: AddedStats[];
   keepsPriority?: true;
   action: GuideAction;
@@ -841,6 +847,15 @@ function placeAndLevel(goal: PlacedGoal, language: Language): string[] {
   return [goalPlace(goal, language), ...(level ? [text[language].atLevel(level)] : [])];
 }
 
+function questOf(
+  { upgrade: { rating, ways: [{ source }] } }: GearGoal,
+  catalogs: GearCatalogs,
+): string[] {
+  return source.kind === 'quest'
+    ? [catalogs.get(gearFile(rating.slot)!)!.quests[source.quest].name]
+    : [];
+}
+
 const listGoals = (listing: { goal: GearGoal; details: string[] }[], language: Language) =>
   text[language].goals(
     listing
@@ -939,8 +954,15 @@ function goalStep(
   const unlisted = nextPlaces.length - LISTED_PLACES;
   const namesGoal = aboutGoals([...trip.goals, ...trip.next]);
   const isInstance = dungeon !== undefined || kind === 'raid';
-  const pendingPieces = trip.goals.filter(stepOf).map(({ upgrade }) => upgrade.rating.piece.name);
-  const title = pendingPieces.length ? t.goalsProgressTitle : t.goalsTitle;
+  const pending = trip.goals.flatMap((goal) => {
+    const step = stepOf(goal);
+    return step ? [{ piece: goal.upgrade.rating.piece.name, quest: step.name }] : [];
+  });
+  const quests = new Set([
+    ...pending.map(({ quest }) => quest),
+    ...trip.goals.flatMap((goal) => questOf(goal, catalogs)),
+  ]);
+  const title = pending.length ? t.goalsProgressTitle : t.goalsTitle;
   return {
     id: 'gear-goals',
     keepsPriority: true,
@@ -951,7 +973,8 @@ function goalStep(
         (aboutDungeonLoot(tip.title) ||
           (tip.title.toLowerCase().includes(placeKey(place!)) && !ERRAND_TOPIC.test(tip.title)))),
     settles: null,
-    pendingPieces,
+    pending,
+    quests: [...quests],
     adds: here.map(({ goal }) => addedBy(goal)),
     action: action({
       title: title(trip.goals.length, whereToGo(trip, language)),

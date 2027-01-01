@@ -1,4 +1,4 @@
-import type { AddedStats, ComputedStep } from '../shared/computed-steps';
+import type { AddedStats, ComputedStep, PendingGoal } from '../shared/computed-steps';
 import type { StatKey } from '../shared/item-stats';
 import { statLines } from '../shared/loot-equipment';
 import type { Character, GuideAction } from '../shared/types';
@@ -11,6 +11,9 @@ const TRAVEL_CLAIM =
   /(?<!\p{L})(?:zon[ae]s?|recorr\p{L}*|camino|viaj\p{L}*|cerca|cercan\p{L}*|lejos|ruta|de paso|desv[ií]\p{L}*|travel\p{L}*|trip|near(?:by)?|route|on (?:your|the) way|detour)(?!\p{L})/iu;
 const GET_ORDER =
   /(?<!\p{L})(?:consigue|consíguel[oa]|obt[eé]n|recoge|hazte con|(?<!\bto )(?:get|obtain|collect|pick up|grab))(?!\p{L})/iu;
+const FINISH_QUEST = String.raw`(?<!\p{L})(?:termin|complet|finaliz|acab|entreg|finish|turn in)`;
+const TO_GET = String.raw`(?:(para) (?:obtener|conseguir|recibir|ganar)|(to) (?:get|obtain|earn|receive))( el)?`;
+const GEAR_CARE_TOPIC = /enchant|encant|repair|repar/i;
 const SENTENCE_END = /(?<=[.!?])\s+(?=[\p{Lu}¿¡])/u;
 const STAT_CLAIMS: [RegExp, StatKey[]][] = [
   [/(?<!\p{L})(?:aguante|stamina)(?!\p{L})/iu, ['stamina']],
@@ -50,6 +53,22 @@ export function repeatsStep(reason: string, { groups = [] }: Pick<GuideAction, '
   return named.size >= REPEATED_ENTRIES;
 }
 
+const isAboutGear = ({ category }: Pick<GuideAction, 'category'>) =>
+  category === 'gear' || category === 'route';
+
+export const repeatsListed = (
+  tip: Pick<GuideAction, 'title' | 'category' | 'nextStep'>,
+  steps: ComputedStep[],
+) =>
+  isAboutGear(tip) &&
+  steps.some(
+    ({ id, quests = [], action }) =>
+      quests.some((quest) => mentions(tip.title, quest)) ||
+      (id === 'upgrade' &&
+        !GEAR_CARE_TOPIC.test(tip.title) &&
+        repeatsStep(`${tip.title}. ${tip.nextStep}`, action)),
+  );
+
 export const claimsTravel = (reason: string, { location }: Pick<GuideAction, 'location'>) =>
   TRAVEL_CLAIM.test(reason) || (location !== null && mentions(reason, location));
 
@@ -72,17 +91,30 @@ export const describeAdded = ({ piece, stats, effects }: AddedStats) => ({
   ...(effects.length ? { effects } : {}),
 });
 
+const withQuestAsStep = (sentence: string, { piece, quest }: PendingGoal) =>
+  sentence.replace(
+    new RegExp(
+      `(${FINISH_QUEST}.*?${escaped(quest)}.*?)${TO_GET}(?= (?:\\p{L}+ ){0,3}${escaped(piece)})`,
+      'iu',
+    ),
+    (_, before: string, spanish?: string, _english?: string, article?: string) =>
+      `${before}${spanish ? `para acercarte a${article ? 'l' : ''}` : 'to get closer to'}`,
+  );
+
 export function withPendingGoals(summary: string, steps: ComputedStep[]): string {
-  const step = steps.find(({ pendingPieces }) => pendingPieces?.length);
-  const location = step?.action.location;
-  if (!step || !location) return summary;
+  const step = steps.find(({ pending }) => pending?.length);
+  if (!step) return summary;
+  const { pending = [], action: { location, title } } = step;
   const isWrong = (sentence: string) =>
     GET_ORDER.test(sentence) &&
-    mentions(sentence, location) &&
-    step.pendingPieces!.some((piece) => mentions(sentence, piece));
+    pending.some(
+      ({ piece, quest }) =>
+        mentions(sentence, piece) &&
+        (mentions(sentence, quest) || (location !== null && mentions(sentence, location))),
+    );
   const sentences = summary
     .split(SENTENCE_END)
-    .map((sentence) => (isWrong(sentence) ? `${step.action.title}.` : sentence));
+    .map((sentence) => (isWrong(sentence) ? `${title}.` : pending.reduce(withQuestAsStep, sentence)));
   return [...new Set(sentences)].join(' ');
 }
 
