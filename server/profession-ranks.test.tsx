@@ -127,14 +127,14 @@ test('the step replaces advice to raise a capped profession and leaves the rest'
       summary: 'Summary', missingInformation: [], computedSteps: {},
       actions: [
         written('Sube cocina con carne'), written('Aprende el rango Expert de Alchemy'),
-        written('Sube Alchemy con hierbas'),
+        written('Sube Alchemy a 150 con hierbas'),
       ],
     },
     'model', character, '', 'es', computedSteps(character, 'leveling', 'es'),
   );
   const titles = guide.actions.map(({ title }) => title);
   assert.ok(titles.includes('Aprende el siguiente rango de Cooking'));
-  assert.ok(titles.includes('Sube Alchemy con hierbas'));
+  assert.ok(titles.includes('Sube Alchemy a 150 con hierbas'));
   assert.ok(!titles.some((title) => /cocina|Expert/.test(title)));
   assert.ok(guide.sources.some(({ id }) => id === 'forever-professions'));
   assert.match(computedStepsPrompt, /profession-rank step/);

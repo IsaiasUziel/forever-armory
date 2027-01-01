@@ -1,6 +1,10 @@
 import type { AddedStats, ComputedStep, PendingGoal } from '../shared/computed-steps';
+import { RAIDS } from '../shared/endgame';
 import type { StatKey } from '../shared/item-stats';
 import { statLines } from '../shared/loot-equipment';
+import lootData from '../shared/loot-catalog.json';
+import { professionPattern, skillOf } from '../shared/profession-skill';
+import { questPlaces } from '../shared/quest-catalog';
 import type { Character, GuideAction } from '../shared/types';
 
 const REPEATED_ENTRIES = 2;
@@ -14,6 +18,9 @@ const GET_ORDER =
 const FINISH_QUEST = String.raw`(?<!\p{L})(?:termin|complet|finaliz|acab|entreg|finish|turn in)`;
 const TO_GET = String.raw`(?:(para) (?:obtener|conseguir|recibir|ganar)|(to) (?:get|obtain|earn|receive))( el)?`;
 const GEAR_CARE_TOPIC = /enchant|encant|repair|repar/i;
+const QUEST_TOPIC = /(?<!\p{L})(?:misi[oó]n(?:es)?|quests?)(?!\p{L})/iu;
+const PROFESSION_TOPIC = /(?<!\p{L})(?:profesi[oó]n(?:es)?|oficios?|professions?)(?!\p{L})/iu;
+const RANK_NAME = /(?<!\p{L})(?:rangos?|ranks?|journeyman|expert|artisan)(?!\p{L})/iu;
 const SENTENCE_END = /(?<=[.!?])\s+(?=[\p{Lu}¿¡])/u;
 const STAT_CLAIMS: [RegExp, StatKey[]][] = [
   [/(?<!\p{L})(?:aguante|stamina)(?!\p{L})/iu, ['stamina']],
@@ -116,6 +123,46 @@ export function withPendingGoals(summary: string, steps: ComputedStep[]): string
     .split(SENTENCE_END)
     .map((sentence) => (isWrong(sentence) ? `${title}.` : pending.reduce(withQuestAsStep, sentence)));
   return [...new Set(sentences)].join(' ');
+}
+
+const places = [
+  ...new Set(
+    [
+      ...questPlaces,
+      ...lootData.dungeons.map(({ name }) => name),
+      ...RAIDS.flatMap(({ name, location }) => [name, location]),
+    ].map((name) => name.replace(/^The /, '')),
+  ),
+];
+
+export function isVague(
+  { title, nextStep, category, location, trainer }: GuideAction,
+  { professions = [], questsInProgress = [] }: Partial<
+    Pick<Character, 'professions' | 'questsInProgress'>
+  >,
+): boolean {
+  if (category === 'talents' || category === 'gear' || location || trainer) return false;
+  const text = `${title}. ${nextStep}`;
+  const named = professions.filter(({ name }) =>
+    new RegExp(`(?<!\\p{L})(?:${professionPattern(name)})(?!\\p{L})`, 'iu').test(text),
+  );
+  if (PROFESSION_TOPIC.test(title) || named.some(({ name }) => mentions(title, name))) {
+    const figures = (text.match(/\d+/g) ?? []).map(Number);
+    return !(
+      RANK_NAME.test(text) ||
+      named.some(
+        (profession) =>
+          figures.some((figure) => figure > skillOf(profession).level) ||
+          profession.tiers.some(({ recipes }) => recipes.some(({ name }) => mentions(text, name))),
+      )
+    );
+  }
+  if (category !== 'route' || !QUEST_TOPIC.test(title)) return false;
+  return !(
+    [...places, ...questsInProgress.flatMap(({ area }) => area ?? [])].some((place) =>
+      mentions(text, place),
+    ) || questsInProgress.some(({ name, area }) => !area && mentions(text, name))
+  );
 }
 
 export function teachesListedSpell(

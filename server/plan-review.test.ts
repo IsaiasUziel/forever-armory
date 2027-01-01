@@ -4,6 +4,7 @@ import { computedSteps } from '../shared/computed-steps';
 import type { Character, GuideAction } from '../shared/types';
 import { reviewGuide } from './guide';
 import { repeatsStep } from './plan-review';
+import { spanishWords } from './spanish-words';
 
 const hero = {
   region: 'us', name: 'Test', surname: 'Hero', slug: 'test-hero', level: 25,
@@ -119,4 +120,71 @@ test('dungeon names are corrected in every text of the plan', () => {
   );
   assert.ok(!JSON.stringify(guide).includes('Cavernes'));
   assert.equal(guide.actions[0].location, 'Wailing Caverns');
+});
+
+const crafter = {
+  ...hero,
+  questsInProgress: [...hero.questsInProgress, { id: 9_000_002, name: 'A Lost Errand' }],
+  professions: [
+    { id: null, name: 'Leatherworking', kind: 'primary', tiers: [
+      { name: 'Journeyman', level: 93, max: 150, recipes: [{ id: null, name: 'Toughened Leather Armor' }] },
+    ] },
+    { id: null, name: 'First Aid', kind: 'secondary', tiers: [
+      { name: 'Journeyman', level: 55, max: 150, recipes: [] },
+    ] },
+  ],
+} as unknown as Character;
+const written = (action: Partial<GuideAction>, answersQuestion = false, withSteps = true) =>
+  reviewGuide(
+    { summary: 'Resumen', missingInformation: [], computedSteps: {},
+      actions: [tip(action), tip({ title: 'Compra agua', nextStep: 'Busca un vendedor.' })] },
+    'model', crafter, '', 'es', withSteps ? computedSteps(crafter, 'leveling', 'es') : [],
+    false, [], [], answersQuestion,
+  ).guide.actions.filter(({ computed }) => !computed);
+
+test('a tip about quests or professions that names nothing exact is dropped', () => {
+  const vague: Partial<GuideAction>[] = [
+    { title: 'Completa misiones de tu registro', nextStep: 'Elige una misión de nivel 25.' },
+    { title: 'Aprovecha tus misiones', nextStep: 'Avanza misiones como Blackrock Bounty.' },
+    { title: 'Usa tus profesiones para subir', nextStep: 'Revisa qué recetas de Leatherworking puedes hacer.' },
+    { title: 'Sube Leatherworking', nextStep: 'Reúne cuero mientras llegas a nivel 28.' },
+  ];
+  for (const action of vague) {
+    assert.equal(written(action).length, 1, action.title);
+    assert.equal(written(action, true).length, 2, action.title);
+    assert.equal(written(action, false, false).length, 2, action.title);
+  }
+  const exact: Partial<GuideAction>[] = [
+    { title: 'Revisa tus misiones de grupo', nextStep: 'Haz una cadena en Eastern Plaguelands.' },
+    { title: 'Entrega tus misiones', nextStep: 'Habla con quien te la dio.', location: 'Stormwind' },
+    { title: 'Termina tu misión suelta', nextStep: 'Completa A Lost Errand.' },
+    { title: 'Sube Leatherworking a 150', nextStep: 'Reúne cuero.' },
+    { title: 'Mejora First Aid', nextStep: 'Consigue tela hasta llegar a 150.' },
+    { title: 'Usa tus profesiones', nextStep: 'Fabrica Toughened Leather Armor con Leatherworking.' },
+    { title: 'Aprende el siguiente rango de Leatherworking', nextStep: 'Busca un instructor.' },
+    { title: 'Repara tu equipo', nextStep: 'Visita a un vendedor.' },
+  ];
+  for (const action of exact) assert.equal(written(action).length, 2, action.title);
+});
+
+test('bandages and skinning keep their Spanish names', () => {
+  const [{ reason, nextStep }] = written({
+    title: 'Mejora First Aid a 150',
+    reason: 'Las bandas más fuertes te ayudan a aguantar.',
+    nextStep: 'Fabrica bandas para subir First Aid hasta 150.',
+  });
+  assert.equal(reason, 'Las vendas más fuertes te ayudan a aguantar.');
+  assert.equal(nextStep, 'Fabrica vendas para subir First Aid hasta 150.');
+  const general = spanishWords();
+  const aid = spanishWords('Sube First Aid a 225');
+  assert.equal(general('Aprovecha los cuerpos que esquilas.'), 'Aprovecha los cuerpos que desuellas.');
+  assert.equal(general('Esquila bestias y sigue esquilando.'), 'Desuella bestias y sigue desollando.');
+  assert.equal(general('Puedes esquilar osos.'), 'Puedes desollar osos.');
+  assert.equal(general('Lleva bandas de seda.'), 'Lleva vendas de seda.');
+  for (const text of ['Prepárate para tu primera banda.', 'Tus bandas más fuertes llegan a nivel 60.'])
+    assert.equal(general(text), text);
+  for (const text of [
+    'Haz vendas de seda para sobrevivir en banda.', 'Te ayuda en las bandas.', 'Es útil para bandas.',
+  ])
+    assert.equal(aid(text), text);
 });
