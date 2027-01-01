@@ -3,7 +3,9 @@ import test from 'node:test';
 import { computedSteps } from '../shared/computed-steps';
 import type { Character, GuideAction } from '../shared/types';
 import { reviewGuide } from './guide';
+import { withoutInternals } from './internal-text';
 import { repeatsStep } from './plan-review';
+import { withQuestZones } from './quest-zones';
 import { spanishWords } from './spanish-words';
 
 const hero = {
@@ -146,6 +148,7 @@ test('a tip about quests or professions that names nothing exact is dropped', ()
   const vague: Partial<GuideAction>[] = [
     { title: 'Completa misiones de tu registro', nextStep: 'Elige una misión de nivel 25.' },
     { title: 'Aprovecha tus misiones', nextStep: 'Avanza misiones como Blackrock Bounty.' },
+    { title: 'Completa Blackrock Bounty', nextStep: 'Es de nivel 25.' },
     { title: 'Usa tus profesiones para subir', nextStep: 'Revisa qué recetas de Leatherworking puedes hacer.' },
     { title: 'Sube Leatherworking', nextStep: 'Reúne cuero mientras llegas a nivel 28.' },
   ];
@@ -187,4 +190,57 @@ test('bandages and skinning keep their Spanish names', () => {
     'Haz vendas de seda para sobrevivir en banda.', 'Te ayuda en las bandas.', 'Es útil para bandas.',
   ])
     assert.equal(aid(text), text);
+});
+
+test('a quest of the log keeps the zone Blizzard gives for it', () => {
+  const zoned = withQuestZones([
+    { id: 1, name: 'Blackrock Bounty', area: 'Redridge Mountains' },
+    { id: 2, name: 'Deviate Hides', area: 'The Deadmines' },
+    { id: 3, name: 'The Broken Hammer' },
+  ]);
+  for (const [text, expected] of [
+    ['Completa Blackrock Bounty en las Tierras de la Tierras de la Costa Oeste',
+      'Completa Blackrock Bounty en Redridge Mountains'],
+    ['Termina Blackrock Bounty en las Tierras de la Costa Oeste. Es de nivel 25.',
+      'Termina Blackrock Bounty en Redridge Mountains. Es de nivel 25.'],
+    ['Entrega tu botín. Haz «Blackrock Bounty» en Duskwood y descansa.',
+      'Entrega tu botín. Haz «Blackrock Bounty» en Redridge Mountains y descansa.'],
+    ['Finish Blackrock Bounty in the Barrens, then rest.',
+      'Finish Blackrock Bounty in Redridge Mountains, then rest.'],
+  ])
+    assert.equal(zoned(text), expected);
+  for (const text of [
+    'Completa Blackrock Bounty en Redridge.', 'Completa Blackrock Bounty en grupo.',
+    'Haz Deviate Hides en Deadmines.', 'Entrega Blackrock Bounty en Stormwind.',
+    'Haz The Broken Hammer en Desolace.', 'Viaja a Duskwood.',
+  ])
+    assert.equal(zoned(text), text);
+});
+
+test('internal names never reach the plan', () => {
+  for (const [text, expected] of [
+    ['Habla con Gest en Orgrimmar. Marca como needs-verification y cita forever-trainers.',
+      'Habla con Gest en Orgrimmar.'],
+    ['Entra a Darkspear Islands. Esta información fue revisada en blizzard-battleground, así que marca el consejo como blizzard-reference.',
+      'Entra a Darkspear Islands.'],
+    ['Habla con Gest, marcado como needs-verification.', 'Habla con Gest.'],
+    ['Visit Gest (source: forever-trainers) first.', 'Visit Gest first.'],
+    ['Lo dice questsInProgress.', ''],
+  ])
+    assert.equal(withoutInternals(text), expected);
+  for (const text of ['Blizzard lo publicó. World of Warcraft: Forever.', 'Usa McGowan, Mac y Forever-only.'])
+    assert.equal(withoutInternals(text), text);
+
+  const own = steps.find(({ id }) => id === 'quests')!.action.reason;
+  assert.equal(questReason('Marca como needs-verification.'), own);
+  const { guide } = reviewGuide(
+    {
+      summary: 'Cita forever-api.', missingInformation: ['playerReported está vacío.', 'Tu oro.'],
+      actions: [tip({ title: 'Compra agua', nextStep: 'Cita forever-api.' })], computedSteps: {},
+    },
+    'model', hero, '', 'es', steps,
+  );
+  assert.equal(guide.summary, `${steps[0].action.title}.`);
+  assert.deepEqual(guide.missingInformation, ['Tu oro.']);
+  assert.ok(guide.actions.every(({ computed }) => computed));
 });
