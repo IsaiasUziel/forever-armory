@@ -313,10 +313,48 @@ test('a reason about the trip to the goals gives way to the one of the app', () 
     assert.equal(reasonOf(claim, true), claim);
   }
   for (const reason of [
-    'Te da más poder con hechizos para tu daño Elemental.',
+    'Te da más intelecto para tu daño Elemental.',
     'It adds intellect, so your spells last longer.',
   ])
     assert.equal(reasonOf(reason), reason);
+});
+
+test('a reason that names an attribute the pieces do not add gives way to the one of the app', () => {
+  const extra = {
+    equipment: [
+      ...without('HEAD'),
+      { ...worn('HEAD', 77), details: {
+        lines: [{ text: '+5 Intellect' }, { text: '+9 Stamina' }], requirements: [], spells: [],
+      } },
+    ],
+  };
+  const steps = stepsFor([1], { extra });
+  const own = steps.find(({ id }) => id === 'gear-goals')!.action.reason;
+  const reasonOf = (reason: string, reviewed = steps, answersQuestion = false) =>
+    reviewGuide(
+      {
+        summary: 'Summary', missingInformation: [], actions: [],
+        computedSteps: { 'gear-goals': { priority: 'high', reason } },
+      },
+      'model', hero(), '', 'en', reviewed, false, [], [], answersQuestion,
+    ).guide.actions.find(({ stepId }) => stepId === 'gear-goals')!.reason;
+  for (const claim of [
+    'Te da aguante e intelecto.', 'It adds stamina.', 'Suma poder de hechizo.', 'Más espíritu.',
+    'It raises your attack power.', 'Te da fuerza.',
+  ]) {
+    assert.equal(reasonOf(claim), own, claim);
+    assert.equal(reasonOf(claim, steps, true), claim);
+  }
+  for (const reason of [
+    'Te da intelecto y más críticos con hechizos.', 'Te ayuda a aguantar más combates.',
+  ])
+    assert.equal(reasonOf(reason), reason);
+  assert.equal(reasonOf('Te da intelecto.', stepsFor([6])), 'Te da intelecto.');
+  assert.notEqual(reasonOf('Te da aguante.', stepsFor([6])), 'Te da aguante.');
+  const [step] = buildGuideContext(
+    request({ gearGoals: wanted(1).goals }), hero(extra), { catalogs },
+  ).computedSteps!.filter(({ id }) => id === 'gear-goals');
+  assert.deepEqual(step.adds, [{ piece: 'Quest Helm', stats: ['+15 Intellect'] }]);
 });
 
 test('the summary never says a piece is won where only the next quest is', () => {
