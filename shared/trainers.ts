@@ -8,7 +8,7 @@ type City =
 
 export const TRAINER_LIST = 'https://www.warcrafttavern.com/forever/guides/class-trainers/';
 
-const CITY_FACTION: Partial<Record<City, Faction>> = {
+export const CITY_FACTION: Partial<Record<City, Faction>> = {
   Ironforge: 'Alliance', Stormwind: 'Alliance', Darnassus: 'Alliance',
   Orgrimmar: 'Horde', 'Thunder Bluff': 'Horde', Undercity: 'Horde',
 };

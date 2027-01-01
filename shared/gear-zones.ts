@@ -1,7 +1,8 @@
-import { isPartOf } from './dungeon-sheet';
+import { isPartOf, placeKey } from './dungeon-sheet';
 import { RAIDS } from './endgame';
 import type { GearCatalog, Upgrade, Way } from './gear-upgrades';
 import { nextStep, type ChainPlayer, type QuestChains } from './quest-chains';
+import { CITY_FACTION } from './trainers';
 
 const ENTRANCES: Record<string, string[]> = {
   'Alcaz Prison': ['Dustwallow Marsh'],
@@ -43,6 +44,16 @@ function zonesAt(place: string | undefined): string[] {
   if (!place) return [];
   const inside = entranceZones(place);
   return inside.length ? inside : [OTHER_NAMES[place] ?? place];
+}
+
+const OPPOSING: Record<string, string> = { Alliance: 'Horde', Horde: 'Alliance' };
+const CITY_SIDES = new Map(
+  Object.entries(CITY_FACTION).map(([city, side]) => [placeKey(city), side]),
+);
+
+export function isEnemyCity(zone: string, { faction }: Pick<ChainPlayer, 'faction'>): boolean {
+  const side = CITY_SIDES.get(placeKey(zone));
+  return side !== undefined && side === OPPOSING[faction];
 }
 
 export type ZonesOf = (way: Way) => string[];

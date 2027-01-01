@@ -460,6 +460,7 @@ export const en = {
     basis: (style: string) => `Compared with what you wear, for ${style}.`,
     zone: 'You are in',
     anyZone: 'Any zone',
+    enemyCities: 'Enemy cities',
     filter: 'Filter the pieces',
     all: 'All',
     filters: {
