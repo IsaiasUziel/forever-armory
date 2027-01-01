@@ -1,4 +1,6 @@
-import type { ComputedStep } from '../shared/computed-steps';
+import type { AddedStats, ComputedStep } from '../shared/computed-steps';
+import type { StatKey } from '../shared/item-stats';
+import { statLines } from '../shared/loot-equipment';
 import type { Character, GuideAction } from '../shared/types';
 
 const REPEATED_ENTRIES = 2;
@@ -10,6 +12,28 @@ const TRAVEL_CLAIM =
 const GET_ORDER =
   /(?<!\p{L})(?:consigue|consíguel[oa]|obt[eé]n|recoge|hazte con|(?<!\bto )(?:get|obtain|collect|pick up|grab))(?!\p{L})/iu;
 const SENTENCE_END = /(?<=[.!?])\s+(?=[\p{Lu}¿¡])/u;
+const STAT_CLAIMS: [RegExp, StatKey[]][] = [
+  [/(?<!\p{L})(?:aguante|stamina)(?!\p{L})/iu, ['stamina']],
+  [/(?<!\p{L})(?:fuerza|strength)(?!\p{L})/iu, ['strength']],
+  [/(?<!\p{L})(?:agilidad|agility)(?!\p{L})/iu, ['agility']],
+  [/(?<!\p{L})(?:intelecto|inteligencia|intellect)(?!\p{L})/iu, ['intellect']],
+  [/(?<!\p{L})(?:esp[ií]ritu|spirit)(?!\p{L})/iu, ['spirit']],
+  [
+    /(?<!\p{L})(?:poder (?:con|de) (?:los )?hechizos?|spell power)(?!\p{L})/iu,
+    [
+      'spellDamage', 'healing', 'arcaneDamage', 'fireDamage', 'frostDamage', 'holyDamage',
+      'natureDamage', 'shadowDamage',
+    ],
+  ],
+  [
+    /(?<!\p{L})(?:poder de ataque|attack power)(?!\p{L})/iu,
+    ['attackPower', 'rangedAttackPower', 'strength', 'agility'],
+  ],
+  [
+    /(?<!\p{L})(?:cr[ií]tic[oa]s?|crit(?:ical)?s?)(?!\p{L})/iu,
+    ['crit', 'spellCrit', 'agility', 'intellect'],
+  ],
+];
 const PRIORITIES: GuideAction['priority'][] = ['high', 'medium', 'low'];
 
 const escaped = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -28,6 +52,25 @@ export function repeatsStep(reason: string, { groups = [] }: Pick<GuideAction, '
 
 export const claimsTravel = (reason: string, { location }: Pick<GuideAction, 'location'>) =>
   TRAVEL_CLAIM.test(reason) || (location !== null && mentions(reason, location));
+
+export const claimsMissingStat = (reason: string, adds: AddedStats[]) =>
+  STAT_CLAIMS.some(
+    ([claim, keys]) =>
+      claim.test(reason) &&
+      !adds.some(
+        ({ stats, effects }) => keys.some((key) => stats[key]) || effects.some((text) => claim.test(text)),
+      ),
+  );
+
+export const describeAdded = ({ piece, stats, effects }: AddedStats) => ({
+  piece,
+  stats: [
+    ...statLines(stats).map(({ text }) => text),
+    ...(stats.armor ? [`+${stats.armor} Armor`] : []),
+    ...(stats.dps ? [`+${stats.dps} weapon damage per second`] : []),
+  ],
+  ...(effects.length ? { effects } : {}),
+});
 
 export function withPendingGoals(summary: string, steps: ComputedStep[]): string {
   const step = steps.find(({ pendingPieces }) => pendingPieces?.length);

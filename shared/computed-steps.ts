@@ -26,6 +26,7 @@ import {
   type PlacedGoal,
 } from './gear-goals';
 import { enchantFor } from './enchant-reference';
+import type { ItemStats } from './item-stats';
 import { gearFile } from './gear-upgrades';
 import {
   isForLater,
@@ -83,12 +84,19 @@ export type ComputedStepId =
   | 'attunement'
   | 'first-raid';
 
+export interface AddedStats {
+  piece: string;
+  stats: ItemStats;
+  effects: string[];
+}
+
 export interface ComputedStep {
   id: ComputedStepId;
   covers: (tip: Pick<GuideAction, 'title' | 'category'> & { nextStep?: string }) => boolean;
   settles: RegExp | null;
   leads?: true;
   pendingPieces?: string[];
+  adds?: AddedStats[];
   keepsPriority?: true;
   action: GuideAction;
 }
@@ -855,6 +863,14 @@ function aboutGoals(goals: GearGoal[]): ComputedStep['covers'] {
   };
 }
 
+const addedBy = ({ upgrade: { rating: { piece, changes } } }: GearGoal): AddedStats => ({
+  piece: piece.name,
+  stats: Object.fromEntries(
+    changes.filter(({ value }) => value > 0).map(({ key, value }) => [key, value]),
+  ),
+  effects: piece.effects ?? [],
+});
+
 function laterGoalStep(
   goals: PlacedGoal[],
   catalogs: GearCatalogs,
@@ -870,6 +886,7 @@ function laterGoalStep(
     keepsPriority: true,
     covers: aboutGoals(goals),
     settles: null,
+    adds: listing.map(({ goal }) => addedBy(goal)),
     action: action({
       title: t.goalsLaterTitle(levelOf(goals[0])),
       category: 'gear',
@@ -935,6 +952,7 @@ function goalStep(
           (tip.title.toLowerCase().includes(placeKey(place!)) && !ERRAND_TOPIC.test(tip.title)))),
     settles: null,
     pendingPieces,
+    adds: here.map(({ goal }) => addedBy(goal)),
     action: action({
       title: title(trip.goals.length, whereToGo(trip, language)),
       category: 'gear',
