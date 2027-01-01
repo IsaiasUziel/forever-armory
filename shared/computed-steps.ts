@@ -88,6 +88,7 @@ export interface ComputedStep {
   covers: (tip: Pick<GuideAction, 'title' | 'category'> & { nextStep?: string }) => boolean;
   settles: RegExp | null;
   leads?: true;
+  pendingPieces?: string[];
   keepsPriority?: true;
   action: GuideAction;
 }
@@ -921,7 +922,8 @@ function goalStep(
   const unlisted = nextPlaces.length - LISTED_PLACES;
   const namesGoal = aboutGoals([...trip.goals, ...trip.next]);
   const isInstance = dungeon !== undefined || kind === 'raid';
-  const title = trip.goals.some(stepOf) ? t.goalsProgressTitle : t.goalsTitle;
+  const pendingPieces = trip.goals.filter(stepOf).map(({ upgrade }) => upgrade.rating.piece.name);
+  const title = pendingPieces.length ? t.goalsProgressTitle : t.goalsTitle;
   return {
     id: 'gear-goals',
     keepsPriority: true,
@@ -932,6 +934,7 @@ function goalStep(
         (aboutDungeonLoot(tip.title) ||
           (tip.title.toLowerCase().includes(placeKey(place!)) && !ERRAND_TOPIC.test(tip.title)))),
     settles: null,
+    pendingPieces,
     action: action({
       title: title(trip.goals.length, whereToGo(trip, language)),
       category: 'gear',
