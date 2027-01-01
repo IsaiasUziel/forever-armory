@@ -16,8 +16,11 @@ const longest = Math.max(...dungeons.map(({ words }) => words.length));
 function distance(written: string[], known: string[]): number {
   if (written.length !== known.length) return Infinity;
   return written.reduce((total, word, index) => {
+    const { length } = known[index];
+    const allowed = Math.floor(length / LETTERS_PER_EDIT);
+    if (total === Infinity || Math.abs(word.length - length) > allowed) return Infinity;
     const wrong = edits(word, known[index]);
-    return wrong <= Math.floor(known[index].length / LETTERS_PER_EDIT) ? total + wrong : Infinity;
+    return wrong <= allowed ? total + wrong : Infinity;
   }, 0);
 }
 
