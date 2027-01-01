@@ -316,6 +316,8 @@ test('shows where each piece comes from and how to get it', () => {
     <SlotUpgradeList
       chosen={null}
       onChoose={() => {}}
+      zone={null}
+      onZone={() => {}}
       catalog={catalogOf(items)}
       character={hero({ level: 36 })}
       style={style}
@@ -340,6 +342,8 @@ test('keeps the chosen filter only in slots that offer it', () => {
       <SlotUpgradeList
         chosen={chosen}
         onChoose={() => {}}
+        zone={null}
+        onZone={() => {}}
         catalog={catalogOf({
           10: piece([fromQuest], { name: 'Quest Helm' }),
           11: piece([{ kind: 'world' }], { ...tradable, name: 'World Helm' }),
@@ -364,6 +368,8 @@ test('says so when nothing known improves the slot', () => {
     <SlotUpgradeList
       chosen={null}
       onChoose={() => {}}
+      zone={null}
+      onZone={() => {}}
       catalog={catalogOf({})}
       character={hero()}
       style={style}

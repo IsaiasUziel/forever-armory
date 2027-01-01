@@ -227,6 +227,8 @@ test('shows in the slot list which pieces are goals', () => {
     <SlotUpgradeList
       chosen={null}
       onChoose={() => {}}
+      zone={null}
+      onZone={() => {}}
       catalog={catalogs.get('head')!}
       character={finished}
       style={style}

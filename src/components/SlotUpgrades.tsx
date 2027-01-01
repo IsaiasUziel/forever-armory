@@ -11,6 +11,7 @@ import {
   type Upgrade,
   type UpgradeFilter,
 } from '../../shared/gear-upgrades';
+import { upgradesIn, zoneCounts, zoneFinder } from '../../shared/gear-zones';
 import { lootEquipment } from '../../shared/loot-equipment';
 import { gearPlaystyle, playstyleAt, type Playstyle } from '../../shared/playstyles';
 import { lossesBeyond, lostBonuses, type LostBonus } from '../../shared/set-bonuses';
@@ -244,11 +245,39 @@ function FilterRow({
   );
 }
 
+function ZoneField({
+  zones,
+  zone,
+  onZone,
+}: {
+  zones: [string, number][];
+  zone: string | null;
+  onZone: (zone: string | null) => void;
+}) {
+  const { t } = useI18n();
+  const isListed = zones.some(([name]) => name === zone);
+  return (
+    <label className="zone-field">
+      {t.upgrades.zone}
+      <select value={zone ?? ''} onChange={(event) => onZone(event.target.value || null)}>
+        <option value="">{t.upgrades.anyZone}</option>
+        {(zone && !isListed ? [[zone, 0] as const, ...zones] : zones).map(([name, count]) => (
+          <option key={name} value={name} lang="en">
+            {name} ({count})
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 export function SlotUpgradeList({
   slot,
   collected,
   chosen,
   onChoose,
+  zone,
+  onZone,
   ...props
 }: ListProps &
   GoalMarks & {
@@ -256,21 +285,32 @@ export function SlotUpgradeList({
     collected: ReadonlySet<number>;
     chosen: UpgradeFilter | null;
     onChoose: (filter: UpgradeFilter | null) => void;
+    zone: string | null;
+    onZone: (zone: string | null) => void;
   }) {
   const { t, lang } = useI18n();
-  const { catalog, character, style } = props;
+  const { catalog, character, style, chains } = props;
   const { upgrades, unrated } = useMemo(
     () => reviewSlot(catalog, character, style, slot, collected),
     [catalog, character, style, slot, collected],
   );
+  const { zones, near, nearUnrated } = useMemo(() => {
+    const zonesOf = zoneFinder(catalog, character, chains);
+    const inZone = (pieces: Upgrade[]) => (zone ? upgradesIn(zone, pieces, zonesOf) : pieces);
+    return {
+      zones: zoneCounts([...upgrades, ...unrated], zonesOf),
+      near: inZone(upgrades),
+      nearUnrated: inZone(unrated),
+    };
+  }, [catalog, character, chains, upgrades, unrated, zone]);
   const worn = character.equipment.find((item) => item.slot === slot);
   const knownLoss = worn ? lostBonuses([worn], []) : [];
-  const filters = usefulFilters(upgrades, catalog.quests);
+  const filters = usefulFilters(near, catalog.quests);
   const filter = chosen && filters.includes(chosen) ? chosen : null;
   const pick = (pieces: Upgrade[]) =>
     filter ? filterUpgrades(pieces, filter, catalog.quests) : pieces;
-  const shown = pick(upgrades);
-  const uncertain = pick(unrated).slice(0, MOST_ROWS);
+  const shown = pick(near);
+  const uncertain = pick(nearUnrated).slice(0, MOST_ROWS);
   return (
     <>
       <p className="muted">
@@ -282,15 +322,16 @@ export function SlotUpgradeList({
           <Bookmark size={14} aria-hidden="true" /> {t.goals.markHint}
         </p>
       )}
+      {(zones.length > 0 || zone) && <ZoneField {...{ zones, zone, onZone }} />}
       {filters.length > 0 && (
         <FilterRow filters={filters} filter={filter} onChoose={onChoose} />
       )}
-      {!shown.length && <p className="upgrade-none">{t.upgrades.nothing}</p>}
+      {!shown.length && <p className="upgrade-none">{zone ? t.upgrades.nothingIn(zone) : t.upgrades.nothing}</p>}
       {GEAR_GROUPS.map((group) => ({ group, upgrades: inGroup(shown, group) }))
         .filter((entry) => entry.upgrades.length)
         .map((entry) => (
           <UpgradeGroup
-            key={`${filter}-${entry.group}`}
+            key={`${zone}-${filter}-${entry.group}`}
             title={t.upgrades.groups[entry.group]}
             upgrades={entry.upgrades}
             knownLoss={knownLoss}
@@ -336,6 +377,7 @@ export function SlotUpgrades({
   const { t } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
   const [chosen, setChosen] = useState<UpgradeFilter | null>(null);
+  const [zone, setZone] = useState<string | null>(null);
   const file = slot ? gearFile(slot) : undefined;
   const { catalogs, failed, retry } = useGearCatalogs(file ? [file] : []);
   const catalog = file && catalogs?.get(file);
@@ -413,6 +455,8 @@ export function SlotUpgrades({
                 collected={collected}
                 chosen={chosen}
                 onChoose={setChosen}
+                zone={zone}
+                onZone={setZone}
                 goals={goals}
                 onGoals={onGoals}
               />
