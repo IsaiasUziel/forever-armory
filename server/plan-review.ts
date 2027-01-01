@@ -6,6 +6,7 @@ import lootData from '../shared/loot-catalog.json';
 import { professionPattern, skillOf } from '../shared/profession-skill';
 import { questPlaces } from '../shared/quest-catalog';
 import type { Character, GuideAction } from '../shared/types';
+import { SENTENCE_END } from './internal-text';
 
 const REPEATED_ENTRIES = 2;
 const ORDER_CLAIM = /\bantes de\b|\bprimer[oa]\b|\bbefore\b|\bfirst\b(?! aid)/i;
@@ -21,7 +22,6 @@ const GEAR_CARE_TOPIC = /enchant|encant|repair|repar/i;
 const QUEST_TOPIC = /(?<!\p{L})(?:misi[oó]n(?:es)?|quests?)(?!\p{L})/iu;
 const PROFESSION_TOPIC = /(?<!\p{L})(?:profesi[oó]n(?:es)?|oficios?|professions?)(?!\p{L})/iu;
 const RANK_NAME = /(?<!\p{L})(?:rangos?|ranks?|journeyman|expert|artisan)(?!\p{L})/iu;
-const SENTENCE_END = /(?<=[.!?])\s+(?=[\p{Lu}¿¡])/u;
 const STAT_CLAIMS: [RegExp, StatKey[]][] = [
   [/(?<!\p{L})(?:aguante|stamina)(?!\p{L})/iu, ['stamina']],
   [/(?<!\p{L})(?:fuerza|strength)(?!\p{L})/iu, ['strength']],
@@ -157,7 +157,9 @@ export function isVague(
       )
     );
   }
-  if (category !== 'route' || !QUEST_TOPIC.test(title)) return false;
+  const isAboutQuests =
+    QUEST_TOPIC.test(title) || questsInProgress.some(({ name }) => mentions(title, name));
+  if (category !== 'route' || !isAboutQuests) return false;
   return !(
     [...places, ...questsInProgress.flatMap(({ area }) => area ?? [])].some((place) =>
       mentions(text, place),
