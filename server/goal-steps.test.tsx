@@ -292,6 +292,33 @@ test('the model can neither bury the goals nor repeat them', () => {
   );
 });
 
+test('a reason about the trip to the goals gives way to the one of the app', () => {
+  const steps = stepsFor([1]);
+  const own = steps.find(({ id }) => id === 'gear-goals')!.action.reason;
+  const reasonOf = (reason: string, answersQuestion = false) =>
+    reviewGuide(
+      {
+        summary: 'Summary', missingInformation: [], actions: [],
+        computedSteps: { 'gear-goals': { priority: 'high', reason } },
+      },
+      'model', hero(), '', 'en', steps, false, [], [], answersQuestion,
+    ).guide.actions.find(({ stepId }) => stepId === 'gear-goals')!.reason;
+  const claims = [
+    'Te da intelecto, y la misión está en una zona que ya recorres.',
+    'Te queda cerca y suma intelecto.', 'Te pilla de paso.', 'You already travel there.',
+    'It is on your way.', 'The quest is nearby.', 'You are already in Wetlands.',
+  ];
+  for (const claim of claims) {
+    assert.equal(reasonOf(claim), own, claim);
+    assert.equal(reasonOf(claim, true), claim);
+  }
+  for (const reason of [
+    'Te da más poder con hechizos para tu daño Elemental.',
+    'It adds intellect, so your spells last longer.',
+  ])
+    assert.equal(reasonOf(reason), reason);
+});
+
 test('a tip that names goals only in its text is dropped, unless it can answer a question', () => {
   const tip = {
     ...written('Collect your pieces from two dungeons', 'route'),
