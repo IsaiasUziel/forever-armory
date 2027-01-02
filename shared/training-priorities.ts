@@ -97,7 +97,7 @@ export function upcomingCoreRanks(
     .filter((spell) => spell.priority === 'core')
     .flatMap((spell) => {
       const entry = spells.find((item) => item.key === spell.key);
-      const next = entry?.ranks.find((rank) => rank.level > level);
+      const next = entry?.ranks.find((rank) => rank.level > level && !rank.book);
       return entry && next && next.level <= level + within
         ? [{ key: entry.key, name: entry.name, rank: next.rank, unlocksAtLevel: next.level }]
         : [];

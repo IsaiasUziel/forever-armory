@@ -3,9 +3,10 @@ import test from 'node:test';
 import lootCatalog from '../shared/loot-catalog.json';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { computedSteps, talentsComplete } from '../shared/computed-steps';
+import { spellBooks } from '../scripts/spell-books';
 import { reviewLevelingQuests, withQuestReference } from '../shared/quest-catalog';
 import { attunementProgress } from '../shared/endgame';
-import type { Character, EquipmentItem, GuideAction, GuideRequest, Specialization } from '../shared/types';
+import type { Character, EquipmentItem, GuideAction, GuideRequest, SelectedSpell, Specialization } from '../shared/types';
 import { PlanView } from '../src/components/PlanView';
 import { buildGuideContext, normalizeGuide } from './guide';
 
@@ -283,6 +284,68 @@ test('the training step names the reference trainer when there is one', () => {
   assert.equal(training.trainer, 'Brandur Ironhammer');
   assert.equal(training.location, 'Ironforge');
   assert.deepEqual(training.sourceIds, ['forever-spellbook', 'forever-trainers']);
+});
+
+const rogue = (level: number) =>
+  hero({
+    level, class: 'Rogue', classId: 4, race: 'Troll', raceId: 8,
+    specialization: {
+      name: 'Subtlety', spentPoints: 51, totalPoints: 51, unspentPoints: 0, talents: [],
+      branches: [{ name: 'Subtlety', spentPoints: 51, talents: [] }],
+    },
+  });
+
+test('at the cap the training step lists only the latest ranks a trainer teaches', () => {
+  const [training] = computedSteps(rogue(60), 'pvp', 'es').filter(({ id }) => id === 'training');
+  const { title, reason, nextStep, priority, trainer, groups } = training.action;
+  assert.equal(title, 'Revisa tus últimos rangos de hechizos');
+  assert.match(reason, /del nivel 51 al 60/);
+  assert.equal(priority, 'medium');
+  assert.equal(trainer, 'Gest');
+  assert.match(nextStep, /Backstab rango 8/);
+  assert.match(nextStep, /con un libro: .*Backstab rango 9 \(Handbook of Backstab IX\)/);
+  assert.match(nextStep, /Instant Poison VI[,.]/);
+  assert.ok(!nextStep.includes('Evasion'));
+  assert.deepEqual(groups!.map((group) => group.title), [
+    'Búscalos en tu libro de hechizos', 'Se aprenden con un libro',
+  ]);
+});
+
+test('confirmed ranks leave the training step at the cap', () => {
+  const listed = (reported: SelectedSpell[]) =>
+    computedSteps(rogue(60), 'pvp', 'en', reported).find(({ id }) => id === 'training')?.action;
+  const spells = listed([])!.groups!.flatMap(({ entries }) => entries);
+  const reported = (entries: typeof spells) =>
+    entries.map(({ name, spell }): SelectedSpell => ({ name, ...spell!, source: 'player-reported' }));
+  assert.ok(!listed(reported(spells.filter(({ name }) => name === 'Backstab')))!.nextStep.includes('Backstab'));
+  assert.equal(listed(reported(spells)), undefined);
+});
+
+test('ranks from books never count as coming soon from the trainer', () => {
+  const { nextStep } = computedSteps(rogue(56), 'pvp', 'en').find(({ id }) => id === 'training')!.action;
+  assert.match(nextStep, /Not available yet: .*rank/);
+  assert.ok(!nextStep.includes('Backstab rank 9') && !nextStep.includes('Eviscerate rank 9'));
+});
+
+test('a spell book is an item above common quality that teaches the spell', () => {
+  const books = spellBooks(
+    [
+      { ID: '1', OverallQualityID: '3', Display_lang: 'Handbook' },
+      { ID: '2', OverallQualityID: '1', Display_lang: 'Leftover' },
+      { ID: '3', OverallQualityID: '2', Display_lang: 'Grimoire' },
+    ],
+    [
+      { ID: '11', TriggerType: '6', SpellID: '100' },
+      { ID: '12', TriggerType: '6', SpellID: '200' },
+      { ID: '13', TriggerType: '0', SpellID: '300' },
+    ],
+    [
+      { ItemID: '1', ItemEffectID: '11' }, { ItemID: '2', ItemEffectID: '12' },
+      { ItemID: '3', ItemEffectID: '13' },
+    ],
+    [{ SpellID: '300', Effect: '36', EffectTriggerSpell: '301' }],
+  );
+  assert.deepEqual([...books], [[100, 'Handbook'], [301, 'Grimoire']]);
 });
 
 test('below the cap only advice on the same subject is dropped', () => {

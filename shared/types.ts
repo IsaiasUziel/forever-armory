@@ -279,6 +279,7 @@ export interface CatalogSpellRank {
   range?: string;
   castTime?: string;
   cooldown?: string;
+  book?: string;
 }
 
 export interface SpellTrainingPriority {

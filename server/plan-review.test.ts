@@ -108,6 +108,18 @@ test('tips that use a listed spell or teach another subject stay', () => {
   assert.deepEqual(titles(others).sort(), others.map(({ title }) => title).sort());
 });
 
+test('with the training step no other tip sends the player to the class trainer', () => {
+  const trainer = steps.find(({ id }) => id === 'training')!.action.trainer!;
+  const tips = [
+    tip({ title: 'Consigue tus venenos', nextStep: `Pregunta a ${trainer}.` }),
+    tip({ title: 'Compra reactivos', trainer }),
+    tip({ title: 'Reinicia tus talentos', category: 'talents', nextStep: `Habla con ${trainer}.` }),
+    tip({ title: 'Repara tu equipo', nextStep: 'Visita a un vendedor.' }),
+  ];
+  assert.deepEqual(titles(tips), ['Reinicia tus talentos', 'Repara tu equipo']);
+  assert.equal(titles(tips, true).length, 4);
+});
+
 test('dungeon names are corrected in every text of the plan', () => {
   const { guide } = reviewGuide(
     {
