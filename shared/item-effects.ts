@@ -47,7 +47,7 @@ const RULES: EffectRule[] = [
     helps: ['survival', 'block', 'blockValue'],
   },
   {
-    says: /^Equip: .*(?:melee (?:weapon )?attacks?\b|off-hand attacks|attacks being dodged or parried)/i,
+    says: /^Equip: .*(?:melee (?:weapon )?attacks?\b|off-hand attacks)/i,
     unless: /spell|ranged|all stats/i,
     helps: ['dps'],
   },

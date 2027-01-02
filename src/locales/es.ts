@@ -644,7 +644,7 @@ export const es: Messages = {
       shadowDamage: 'daño de sombras', attackPower: 'poder de ataque',
       rangedAttackPower: 'poder de ataque a distancia', hit: 'golpe',
       rangedHit: 'golpe a distancia', crit: 'golpe crítico', attackCrit: 'crítico físico',
-      spellCrit: 'crítico con hechizos',
+      spellCrit: 'crítico con hechizos', haste: 'celeridad', expertise: 'pericia',
       spellPiercing: 'penetración de hechizos', mana5: 'maná cada 5 s', health5: 'salud cada 5 s',
       defense: 'defensa', dodge: 'esquivar', parry: 'parar', block: 'bloquear',
       blockValue: 'valor de bloqueo', armor: 'armadura', dps: 'daño por segundo',

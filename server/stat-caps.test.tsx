@@ -77,6 +77,20 @@ test('defense counts half once raid bosses cannot crit the tank', () => {
   assert.equal(counted(120, ['Increases your Defense Skill by 20.']), 5);
 });
 
+test('expertise counts until a boss stops dodging, and half against its parries for tanks', () => {
+  const counted = (id: string, expertise: number, talents: string[] = []) =>
+    statCaps(
+      hero('Warrior', [worn('CHEST', [`+${expertise} Expertise`])], talents), style('Warrior', id),
+    )({ expertise: 10 }, new Set()).stats.expertise;
+  assert.equal(counted('damage', 55), 10);
+  assert.equal(counted('damage', 60), 5);
+  assert.equal(counted('damage', 65), 0);
+  const talent = 'Reduces the chance for your attacks to be Dodged or Parried by 2%.';
+  assert.equal(counted('damage', 45, [talent]), 0);
+  assert.equal(counted('tank', 65), 5);
+  assert.equal(counted('tank', 165), 0);
+});
+
 test('a hit piece stops being an upgrade once the rest of the gear reaches the cap', () => {
   const rating = (hit: number) =>
     rate(
@@ -118,6 +132,14 @@ test('ranged hit grows with hit, and healers still ignore both', () => {
   assert.ok(Math.abs(hit! - 1.4) < 1e-9);
   assert.ok(Math.abs(rangedHit! - 0.7) < 1e-9);
   assert.equal(playstyleAt(style('Priest', 'healer'), 60).value.hit, undefined);
+});
+
+test('expertise and haste grow at the pace of hit', () => {
+  const shareOfMax = (stat: 'hit' | 'expertise' | 'haste') =>
+    playstyleAt(style('Rogue', 'damage'), 40).value[stat]! /
+    playstyleAt(style('Rogue', 'damage'), 60).value[stat]!;
+  assert.ok(Math.abs(shareOfMax('expertise') - shareOfMax('hit')) < 1e-9);
+  assert.ok(Math.abs(shareOfMax('haste') - shareOfMax('hit')) < 1e-9);
 });
 
 test('the same hit piece beats strength at level 60 but not at level 40', () => {

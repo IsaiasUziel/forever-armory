@@ -632,7 +632,7 @@ export const en = {
       shadowDamage: 'Shadow Damage', attackPower: 'Attack Power',
       rangedAttackPower: 'Ranged Attack Power', hit: 'Hit', rangedHit: 'Ranged Hit',
       crit: 'Critical Strike', attackCrit: 'Physical Critical Strike',
-      spellCrit: 'Spell Critical Strike',
+      spellCrit: 'Spell Critical Strike', haste: 'Haste', expertise: 'Expertise',
       spellPiercing: 'Spell Piercing', mana5: 'Mana per 5 sec', health5: 'Health per 5 sec',
       defense: 'Defense', dodge: 'Dodge', parry: 'Parry', block: 'Block',
       blockValue: 'Block Value', armor: 'Armor', dps: 'damage per second',

@@ -31,10 +31,10 @@ export const SIM_STATS: Record<number, StatKey> = {
   0: 'strength', 1: 'agility', 2: 'stamina', 3: 'intellect', 4: 'healing', 5: 'spellDamage',
   6: 'arcaneDamage', 7: 'fireDamage', 8: 'frostDamage', 9: 'holyDamage', 10: 'natureDamage',
   11: 'shadowDamage', 12: 'spellPiercing', 13: 'spirit', 14: 'attackPower',
-  15: 'rangedAttackPower', 17: 'hit', 18: 'crit', 22: 'defense', 23: 'block', 24: 'blockValue',
-  25: 'dodge', 26: 'parry', 27: 'armor', 28: 'armor', 31: 'mana5', 32: 'arcaneResistance',
-  33: 'fireResistance', 34: 'frostResistance', 35: 'natureResistance', 36: 'shadowResistance',
-  38: 'armor', 39: 'health5',
+  15: 'rangedAttackPower', 17: 'hit', 18: 'crit', 19: 'haste', 21: 'expertise', 22: 'defense',
+  23: 'block', 24: 'blockValue', 25: 'dodge', 26: 'parry', 27: 'armor', 28: 'armor', 31: 'mana5',
+  32: 'arcaneResistance', 33: 'fireResistance', 34: 'frostResistance', 35: 'natureResistance',
+  36: 'shadowResistance', 38: 'armor', 39: 'health5',
 };
 
 interface SimDrop {

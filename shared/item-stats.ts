@@ -7,7 +7,7 @@ export const STAT_KEYS = [
   'spellDamage', 'healing',
   'arcaneDamage', 'fireDamage', 'frostDamage', 'holyDamage', 'natureDamage', 'shadowDamage',
   'attackPower', 'rangedAttackPower', 'hit', 'rangedHit', 'crit', 'attackCrit', 'spellCrit',
-  'spellPiercing',
+  'haste', 'expertise', 'spellPiercing',
   'mana5', 'health5', 'defense', 'dodge', 'parry', 'block', 'blockValue',
   'armor', 'dps',
   'arcaneResistance', 'fireResistance', 'frostResistance', 'holyResistance',
@@ -17,7 +17,8 @@ export type StatKey = (typeof STAT_KEYS)[number];
 export type ItemStats = Partial<Record<StatKey, number>>;
 
 export const RATING_PER_PERCENT = {
-  hit: 10, rangedHit: 10, crit: 14, attackCrit: 14, spellCrit: 14, dodge: 12, parry: 15, block: 5,
+  hit: 10, rangedHit: 10, crit: 14, attackCrit: 14, spellCrit: 14, haste: 10, expertise: 10,
+  dodge: 12, parry: 15, block: 5,
 } as const satisfies Partial<Record<StatKey, number>>;
 
 export const GAME_NAMES: Record<Exclude<StatKey, 'dps'>, string> = {
@@ -27,7 +28,7 @@ export const GAME_NAMES: Record<Exclude<StatKey, 'dps'>, string> = {
   holyDamage: 'Holy Damage', natureDamage: 'Nature Damage', shadowDamage: 'Shadow Damage',
   attackPower: 'Attack Power', rangedAttackPower: 'Ranged Attack Power', hit: 'Hit',
   rangedHit: 'Ranged Hit', crit: 'Critical Strike', attackCrit: 'Physical Critical Strike',
-  spellCrit: 'Spell Critical Strike',
+  spellCrit: 'Spell Critical Strike', haste: 'Haste', expertise: 'Expertise',
   spellPiercing: 'Spell Piercing', mana5: 'Mana Regeneration per 5 sec',
   health5: 'Health Regeneration per 5 sec', defense: 'Defense', dodge: 'Dodge', parry: 'Parry',
   block: 'Block', blockValue: 'Block Value', armor: 'Bonus Armor',
@@ -77,6 +78,8 @@ const WORDINGS: Wording[] = [
   wording(`(?:Improves your chance to get|Increases your chance to deal) a critical strike by ${N}%`, 'crit'),
   wording(`Increases your chance of hitting a target by ${N}%`, 'hit'),
   wording(`Improves your chance to hit with ranged weapons by ${N}%`, 'rangedHit'),
+  wording(`Increases your haste by ${N}%`, 'haste'),
+  wording(`Reduces the chance (?:of|for) your attacks (?:being|to be) dodged or parried by ${N}%`, 'expertise'),
   wording(`Increases damage and healing (?:done by|from) ${SPELLS} ${UP_TO}`, 'spellDamage', 'healing'),
   wording(`Increases damage and healing done ${UP_TO} for ${SPELLS}`, 'spellDamage', 'healing'),
   wording(`Increases spell damage and healing ${UP_TO}`, 'spellDamage', 'healing'),
