@@ -183,7 +183,7 @@ export function FloatingTooltip({
     >
       {children}
     </div>,
-    document.body,
+    anchor.current?.closest('dialog') ?? document.body,
   );
 }
 

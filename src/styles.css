@@ -3140,6 +3140,11 @@ footer {
   padding-top: 14px;
   border-top: 1px solid var(--line-strong);
 }
+.item-dialog .item-tip > .item-tip-body {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
 
 /* Item tooltip, worded and coloured as the in-game one. */
 .item-tip {
@@ -3824,6 +3829,37 @@ footer {
 }
 .disclosure .loot-row + .loot-row {
   margin-top: 0;
+}
+.piece-tiles,
+.disclosure .piece-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.disclosure .piece-tiles li {
+  margin: 0;
+}
+.piece-tile {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+.piece-tile .item-icon {
+  width: 44px;
+  height: 44px;
+}
+.piece-tile:hover .item-icon {
+  filter: brightness(1.2);
+}
+.piece-tile[aria-pressed='true'] {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
 }
 .loot-row {
   position: relative;

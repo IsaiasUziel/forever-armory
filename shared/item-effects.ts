@@ -14,7 +14,108 @@ const OFFENSIVE_GAIN =
 const MORE_THAN_MANA =
   /damage|attack|strength|agility|stamina|all stats|critical|haste|heal|health|\bHP\b|rage|energy|armor/i;
 
+const MORE_THAN_CONTROL =
+  /\bdeal(?:s|ing)?\b|weapon damage|attack (?:power|speed)|attacks? (?:interval|speed)|critical|haste|heal\b|\bHP\b|restor|\d+ (?:rage|energy|armor)|armor by|absorb|resistances?\b|strength|agility|stamina|endurance|intell|spirit\b/i;
+const MORE_THAN_PROTECTION =
+  /\bdeal(?:s|ing)?\b|healing spells|your attack|critical|haste|spell (?:power|damage)|mana\b|\brage\b|\benergy\b|\bpet\b|summon|fight/i;
+
+const anyOf = (...wordings: RegExp[]) =>
+  new RegExp(wordings.map(({ source }) => source).join('|'), 'i');
+
+const OUTSIDE_A_FIGHT = anyOf(
+  /\bEXP\b|experience gained/,
+  /treasure|dig a grave|find the angolo|see further|untraceable/,
+  /skin a humanoid|search and disruption|lodes of|deconstruction|disenchant/,
+  /resurrect|soul shard|teleports? you|distance between enemies/,
+  /\blava\b|shadow flames?\b|in the arena/,
+  /bec[ao]mes? the|to reforge/,
+  /^\w+: \w+ damage (?:received|taken) increased/,
+  /increasing the cast time of all spells|mana from the attacker/,
+);
+const WEAKENS_ATTACKERS = anyOf(
+  /(?:target|enemy|enemies)[^.]*(?:attack interval|attack speed|attack power|us(?:e|ing) (?:their )?weapons?)/,
+  /(?:decreases|reduces) (?:the )?attack power|disarming/,
+);
+const CONTROL = anyOf(
+  /\bstun|\broot(?:ed|s)?\b|immobiliz|freeze|slow|knockback|silence|disarm|\bfear\b/,
+  /\bcharm|mind control|control (?:a|the) |polymorph|transforms|transformation (?:and|effects)|chicken|decoy/,
+  /dispel|\bremov(?:e|es|ed|ing) |duration of all/,
+  /run(?:ning)? speed|movement (?:speed|restriction|impair)|speed for \d+ sec/,
+  /cooldown of your vanish|duration of your sprint/,
+);
+const PROTECTS = anyOf(
+  /absorbs? \d+|max(?:imum)? health|healing received|dodge|divine shield|reflects/,
+  /resistances? (?:increased )?by \d+|increases armor by|\d+ armor for|armor by \d+/,
+  /damage (?:you (?:receive|take)|received|taken)[^.]* by \d+|next physical damage/,
+);
+
 const RULES: EffectRule[] = [
+  {
+    says: /^Chance on hit: .*(?:(?:decreases|reduces|reducing) (?:the target's )?(?:armor|magic resistance)|increasing (?:the )?physical damage)/i,
+    helps: ['dps'],
+  },
+  {
+    says: /^Chance on hit: heals|(?:any|every) enemy that hits you/i,
+    unless: /strength|agility|critical|haste/i,
+    helps: ['survival'],
+  },
+  {
+    says: /^Equip: your (?:melee and ranged )?attacks\b/i,
+    unless: /spell/i,
+    helps: ['attackPower', 'rangedAttackPower'],
+  },
+  {
+    says: /^Use: increases (?:strength|agility)\b/i,
+    unless: /stamina|intellect|spirit|spell|all stats/i,
+    helps: ['strength', 'agility'],
+  },
+  {
+    says: OUTSIDE_A_FIGHT,
+    unless: /agility|strength|attack speed/i,
+    helps: [],
+  },
+  { says: /^Equip: .*threats? generated (?:is|are) increased|increases? (?:your )?threat/i, helps: ['survival'] },
+  { says: /\bthreat\b|threats? generated/i, unless: MORE_THAN_CONTROL, helps: [] },
+  {
+    says: WEAKENS_ATTACKERS,
+    unless: /\bdeal(?:s|ing)?\b|your attack/i,
+    helps: ['survival'],
+  },
+  {
+    says: CONTROL,
+    unless: MORE_THAN_CONTROL,
+    helps: [],
+  },
+  {
+    says: PROTECTS,
+    unless: MORE_THAN_PROTECTION,
+    helps: ['survival'],
+  },
+  {
+    says: /(?:restor(?:es?|ing)|heals|regenerates) [^.]*\d+[^.]*(?:health|\bHP\b|damage over)/i,
+    unless: /\bdeal(?:s|ing)?\b|strength|agility|critical|\bmana\b|\brage\b|\benergy\b|\bpet\b|summon|fight/i,
+    helps: ['survival', 'healing'],
+  },
+  {
+    says: /(?:HP|health) to mana|(?:health|HP)[^.]* and [^.]*mana|healing and mana potions|mana regeneration/i,
+    unless: /\bdeal(?:s|ing)?\b|attack|strength|agility|critical|haste|\brage\b|\benergy\b|\bpet\b/i,
+    helps: ['mana5', 'intellect'],
+  },
+  { says: /^Use: rage increased/i, helps: ['attackPower'] },
+  { says: /^Equip: spirit increased/i, helps: ['spirit'] },
+  {
+    says: /^Equip: .*(?:\bskills? increased|weapon damage increased|weapon \+\d|to your weapon attacks)/i,
+    helps: ['attackPower', 'rangedAttackPower'],
+  },
+  {
+    says: /spell hit chance|^Use: increases the damage dealt by [^.]*spells/i,
+    unless: /attacks?\b/i,
+    helps: ['spellDamage'],
+  },
+  {
+    says: /^Use: increases the healing and damage of spells/i,
+    helps: ['spellDamage', 'healing'],
+  },
   { says: /^Chance on hit:/i, helps: ['dps'] },
   {
     says: /(?:movement|run|running|swimming|mount|riding|moving) .*speed|speed .*(?:riding|running)|stealth|breathing underwater|(?:mining|herbalism|herbology|skinning|cooking|unlock) .*(?:skill|speed|\+)|unlock \+|\block\b|pick pocket|smelting/i,

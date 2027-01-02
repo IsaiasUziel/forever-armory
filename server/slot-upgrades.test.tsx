@@ -475,7 +475,7 @@ test('a special effect leaves a piece without comparison only when it may help',
   const wearing = hero({ equipment: [worn('HEAD')] });
   const items = {
     10: piece([fromQuest], { ...plain, effects: ['Equip: Increases movement speed slightly.'] }),
-    11: piece([fromQuest], { ...plain, effects: ['Use: Stuns the target for 5 sec.'] }),
+    11: piece([fromQuest], { ...plain, effects: ['Use: Summons a wolf to fight for you.'] }),
   };
   const { upgrades, unrated } = review(items, 'HEAD', wearing);
   assert.deepEqual(upgrades, []);
@@ -497,8 +497,8 @@ test('a bonus against some enemies leaves a piece without comparison only when i
   assert.deepEqual(unrated.map(({ rating }) => rating.item), [11]);
 });
 
-test('the list says how many pieces cannot be compared, also those it does not show', () => {
-  const stuns = { stats: { intellect: 1 }, effects: ['Use: Stuns the target for 5 sec.'] };
+test('every piece that cannot be compared is an icon with its name', () => {
+  const stuns = { stats: { intellect: 1 }, effects: ['Use: Summons a wolf to fight for you.'] };
   const items = (count: number) =>
     Object.fromEntries(
       Array.from({ length: count }, (_, index) => [100 + index, piece([fromQuest], stuns)]),
@@ -513,9 +513,8 @@ test('the list says how many pieces cannot be compared, also those it does not s
       />,
     );
   assert.match(shown(25), /25 pieces with effects we cannot compare/);
-  assert.equal(shown(25).match(/class="loot-row/g)?.length, 20);
-  assert.ok(shown(25).includes(en.upgrades.highest(20)));
-  assert.ok(!shown(20).includes(en.upgrades.highest(20)));
+  assert.equal(shown(25).match(/class="piece-tile" aria-pressed="false" aria-label="/g)?.length, 25);
+  assert.doesNotMatch(shown(25), /class="loot-row/);
 });
 
 test('pieces with expertise or haste keep them in the catalog', () => {

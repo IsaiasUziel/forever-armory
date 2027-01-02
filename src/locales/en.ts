@@ -478,7 +478,6 @@ export const en = {
       count === 1
         ? '1 piece with an effect we cannot compare'
         : `${count} pieces with effects we cannot compare`,
-    highest: (count: number) => `These are the ${count} with the highest item level.`,
     nothing: 'We know of nothing clearly better for this slot at your level and playstyle.',
     nothingIn: (zone: string) => `We know of nothing clearly better for this slot in ${zone}.`,
     gets: 'How to get it',
