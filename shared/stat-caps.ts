@@ -5,16 +5,19 @@ import {
   type ItemStats,
   type StatKey,
 } from './item-stats';
-import type { Playstyle } from './playstyles';
+import { survivalIsCore, type Playstyle } from './playstyles';
 import type { Character } from './types';
 
 export const ATTACK_HIT_PERCENT = 8;
 export const SPELL_HIT_PERCENT = 17;
 export const DUAL_WIELD_HIT_PERCENT = 27;
+export const BOSS_DODGE_PERCENT = 6.5;
+export const BOSS_PARRY_PERCENT = 16.5;
 export const CRIT_IMMUNE_DEFENSE = 140;
 
 const EXTRA_HIT_FOR_TWO_WEAPONS = 0.3;
 const DEFENSE_WITHOUT_CRIT_IMMUNITY = 0.5;
+const EXPERTISE_AGAINST_PARRIES_ONLY = 0.5;
 
 interface StatCap {
   keys: StatKey[];
@@ -26,6 +29,7 @@ interface StatCap {
 const HIT_TALENT =
   /(?:hit chance|chance to hit)(?: with (?:all )?(?:(\w+) )?spells)? by ([\d.]+)%/i;
 const DEFENSE_TALENT = /increases your defense skill by (\d+)/i;
+const EXPERTISE_TALENT = /attacks to be dodged or parried by ([\d.]+)%/i;
 
 const castsSpells = ({ value }: Playstyle) =>
   value.spellCrit !== undefined && value.dps === undefined;
@@ -47,12 +51,15 @@ function fromTalents({ specialization }: Pick<Character, 'specialization'>, styl
     descriptions.reduce((total, description) => total + read(description), 0);
   return {
     hit: sum((description) => talentHit(description, style)) * RATING_PER_PERCENT.hit,
+    expertise:
+      sum((description) => Number(EXPERTISE_TALENT.exec(description)?.[1] ?? 0)) *
+      RATING_PER_PERCENT.expertise,
     defense: sum((description) => Number(DEFENSE_TALENT.exec(description)?.[1] ?? 0)),
   };
 }
 
 function capsFor(style: Playstyle, twoWeapons: boolean): StatCap[] {
-  const { hit, rangedHit, defense } = style.value;
+  const { hit, rangedHit, expertise, defense } = style.value;
   const percent = castsSpells(style) ? SPELL_HIT_PERCENT : ATTACK_HIT_PERCENT;
   const swingsBoth = twoWeapons && !castsSpells(style) && style.value.dps !== undefined;
   return [
@@ -62,6 +69,14 @@ function capsFor(style: Playstyle, twoWeapons: boolean): StatCap[] {
           full: percent * RATING_PER_PERCENT.hit,
           beyond: swingsBoth ? EXTRA_HIT_FOR_TWO_WEAPONS : 0,
           end: DUAL_WIELD_HIT_PERCENT * RATING_PER_PERCENT.hit,
+        }]
+      : []),
+    ...(expertise
+      ? [{
+          keys: ['expertise'] as StatKey[],
+          full: BOSS_DODGE_PERCENT * RATING_PER_PERCENT.expertise,
+          beyond: survivalIsCore(style) ? EXPERTISE_AGAINST_PARRIES_ONLY : 0,
+          end: BOSS_PARRY_PERCENT * RATING_PER_PERCENT.expertise,
         }]
       : []),
     ...(defense

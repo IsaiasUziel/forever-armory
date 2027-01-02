@@ -23,26 +23,28 @@ type Values = Playstyle['value'];
 const SURVIVAL: Values = { stamina: 0.3, armor: 0.02 };
 const CASTER: Values = {
   ...SURVIVAL, spellDamage: 1, intellect: 0.5, spirit: 0.25, mana5: 0.8,
-  crit: 0.7, spellCrit: 0.7, hit: 0.9, spellPiercing: 0.3,
+  crit: 0.7, spellCrit: 0.7, hit: 0.9, haste: 0.75, spellPiercing: 0.3,
 };
 const HEALER: Values = {
   stamina: 0.15, armor: 0.01, healing: 1, intellect: 0.3, spirit: 0.2, mana5: 0.45,
-  crit: 0.4, spellCrit: 0.4,
+  crit: 0.4, spellCrit: 0.4, haste: 0.3,
 };
 const MELEE: Values = {
-  ...SURVIVAL, attackPower: 0.5, hit: 0.9, crit: 0.9, dps: 5,
+  ...SURVIVAL, attackPower: 0.5, hit: 0.9, crit: 0.9, expertise: 0.4, haste: 0.3, dps: 5,
 };
 const STRENGTH: Values = { ...MELEE, strength: 1, agility: 0.6 };
 const AGILITY: Values = { ...MELEE, agility: 1, strength: 0.5 };
 const TANK: Values = {
   stamina: 1, armor: 0.07, defense: 0.5, dodge: 0.15, parry: 0.15, blockValue: 0.7,
   strength: 0.55, agility: 0.5, hit: 0.4, crit: 0.4, attackPower: 0.25, health5: 0.1, dps: 1.2,
+  expertise: 0.9, haste: 0.15,
 };
 
 const PALADIN_HEALER: Values = { ...HEALER, intellect: 0.45, spirit: 0.1 };
 const SHOCKADIN: Values = {
   ...SURVIVAL, spellDamage: 1, holyDamage: 1, strength: 1, agility: 0.6, intellect: 0.6,
   attackPower: 0.45, hit: 1.1, crit: 1.2, spellCrit: 0.5, mana5: 0.3, dps: 6,
+  expertise: 0.85, haste: 0.3,
 };
 
 const CASTER_HIT_AT_MAX_LEVEL = 1.2;
@@ -135,13 +137,14 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
     {
       ...style('retribution', 'Retribution', 'Retribution', ['Retribution'], {
         ...STRENGTH, spellDamage: 0.75, holyDamage: 0.75, intellect: 0.55, crit: 1.2, dps: 7,
+        expertise: 0.75,
       }),
       hitAtMaxLevel: 2.5,
       strikes: 0.7,
     },
     shieldTank({
       ...TANK, spellDamage: 0.4, holyDamage: 0.4, intellect: 0.3, block: 0.35, crit: 0.3,
-      blockValue: 0.25,
+      blockValue: 0.25, expertise: 1, haste: 0.35,
     }),
   ],
   Hunter: [
@@ -149,7 +152,7 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
       ...style('ranged', 'Ranged damage', 'Daño a distancia',
         ['Beast Mastery', 'Marksmanship', 'Survival'], {
           ...SURVIVAL, agility: 1, attackPower: 0.4, rangedAttackPower: 0.4, hit: 0.9,
-          rangedHit: 0.9, crit: 0.8, intellect: 0.4, spirit: 0.15, mana5: 0.6,
+          rangedHit: 0.9, crit: 0.8, haste: 0.55, intellect: 0.4, spirit: 0.15, mana5: 0.6,
         }),
       hitAtMaxLevel: 1.3,
       rangedDps: 5,
@@ -159,7 +162,7 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
     {
       ...style('melee', 'Melee damage', 'Daño cuerpo a cuerpo', ['Survival'], {
         ...SURVIVAL, agility: 1, strength: 0.4, attackPower: 0.35, rangedAttackPower: 0.1,
-        hit: 1.5, crit: 1.1, intellect: 0.5, mana5: 0.2, dps: 4.2,
+        hit: 1.5, crit: 1.1, expertise: 1.2, haste: 0.75, intellect: 0.5, mana5: 0.2, dps: 4.2,
       }),
       hitAtMaxLevel: 2.3,
       strikes: 0.5,
@@ -168,7 +171,8 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
     {
       ...style('weaving', 'Ranged and melee', 'Distancia y cuerpo a cuerpo', ['Survival'], {
         ...SURVIVAL, agility: 1, strength: 0.25, attackPower: 0.2, rangedAttackPower: 0.2,
-        hit: 1, rangedHit: 0.5, crit: 0.8, intellect: 0.4, mana5: 0.1, dps: 2.1,
+        hit: 1, rangedHit: 0.5, crit: 0.8, expertise: 0.45, haste: 0.35, intellect: 0.4,
+        mana5: 0.1, dps: 2.1,
       }),
       hitAtMaxLevel: 1.4,
       rangedDps: 1.7,
@@ -189,23 +193,23 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
     {
       ...style('smite', 'Smite (Holy damage)', 'Smite (daño sagrado)', ['Discipline', 'Holy'], {
         ...SURVIVAL, spellDamage: 1, holyDamage: 0.8, shadowDamage: 0.2, intellect: 0.6,
-        spirit: 0.55, mana5: 1.45, hit: 0.4, crit: 0.3, spellCrit: 0.3,
+        spirit: 0.55, mana5: 1.45, hit: 0.4, crit: 0.3, spellCrit: 0.3, haste: 0.45,
       }),
       fits: smitesEnemies,
       trainsAs: ['Smite'],
     },
     caster('shadow', 'Shadow', 'Shadow', ['Shadow', 'Shadow Magic'], {
-      ...CASTER, shadowDamage: 1, spirit: 0.4,
+      ...CASTER, shadowDamage: 1, spirit: 0.4, haste: 0,
     }),
   ],
   Shaman: [
     caster('elemental', 'Elemental', 'Elemental', ['Elemental', 'Elemental Combat'], {
-      ...CASTER, natureDamage: 0.8, fireDamage: 0.3,
+      ...CASTER, natureDamage: 0.8, fireDamage: 0.3, haste: 0.9,
     }),
     {
       ...style('enhancement', 'Enhancement', 'Enhancement', ['Enhancement'], {
         ...STRENGTH, agility: 0.75, intellect: 1.1, spellDamage: 0.7, natureDamage: 0.35,
-        fireDamage: 0.35, hit: 1.1, crit: 1.45, dps: 7,
+        fireDamage: 0.35, hit: 1.1, crit: 1.45, expertise: 0.7, haste: 0.35, dps: 7,
       }),
       hitAtMaxLevel: 3.5,
       strikes: 0.7,
@@ -221,7 +225,7 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
   ],
   Warlock: [
     caster('shadow', 'Shadow damage', 'Daño Shadow', ['Affliction', 'Demonology'], {
-      ...CASTER, shadowDamage: 1, stamina: 0.5, spirit: 0.15,
+      ...CASTER, shadowDamage: 1, stamina: 0.5, spirit: 0.15, haste: 0.45,
     }),
     caster('destruction', 'Destruction', 'Destruction', ['Destruction'], {
       ...CASTER, shadowDamage: 0.8, fireDamage: 0.5, stamina: 0.4, spirit: 0.15,
@@ -239,12 +243,13 @@ const PLAYSTYLES: Record<string, Playstyle[]> = {
       ...CASTER, natureDamage: 0.5, arcaneDamage: 0.5,
     }),
     style('cat', 'Feral (cat)', 'Feral (gato)', ['Feral Combat'], {
-      ...AGILITY, strength: 1, dps: 4.5,
+      ...AGILITY, strength: 1, dps: 4.5, expertise: 0.9, haste: 0.35,
     }),
     {
       ...style('bear', 'Feral (bear)', 'Feral (oso)', ['Feral Combat'], {
         ...TANK, armor: 0.15, defense: 0.8, dodge: 0.1, parry: 0, blockValue: 0, strength: 0.4,
         agility: 0.4, hit: 0.6, crit: 0.3, attackPower: 0.2, health5: 0.05, dps: 2.6,
+        expertise: 1.8,
       }),
       fits: fightsAsBear,
     },
@@ -320,7 +325,7 @@ const HIT_GROWS_FROM_LEVEL = 40;
 
 export function playstyleAt(style: Playstyle, level: number): Playstyle {
   const { value, hitAtMaxLevel } = style;
-  const { hit, rangedHit } = value;
+  const { hit, rangedHit, expertise, haste } = value;
   if (!hit || !hitAtMaxLevel || level <= HIT_GROWS_FROM_LEVEL) return style;
   const progress = Math.min(
     1, (level - HIT_GROWS_FROM_LEVEL) / (MAX_LEVEL - HIT_GROWS_FROM_LEVEL),
@@ -332,6 +337,8 @@ export function playstyleAt(style: Playstyle, level: number): Playstyle {
       ...value,
       hit: hit * growth,
       ...(rangedHit ? { rangedHit: rangedHit * growth } : {}),
+      ...(expertise ? { expertise: expertise * growth } : {}),
+      ...(haste ? { haste: haste * growth } : {}),
     },
   };
 }

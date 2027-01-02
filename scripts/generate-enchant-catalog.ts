@@ -18,7 +18,7 @@ const SLOTS: Record<number, string[]> = {
 };
 const HOLDINGS: Record<number, Holding> = { 1: 'two-hand', 2: 'shield', 5: 'off-hand' };
 const PERCENT_AURAS: Record<string, keyof typeof RATING_PER_PERCENT> = {
-  49: 'dodge', 51: 'block', 52: 'crit', 54: 'hit', 290: 'crit',
+  49: 'dodge', 51: 'block', 52: 'crit', 54: 'hit', 290: 'crit', 342: 'haste',
 };
 
 interface SimEnchant {

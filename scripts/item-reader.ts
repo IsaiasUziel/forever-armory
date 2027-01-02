@@ -89,6 +89,8 @@ const RULES: Rule[] = [
   [new RegExp(`chance to hit with ranged weapons by ${N}%\\.?$`), 'rangedHit'],
   [new RegExp(`your critical strike chance by ${N}%\\.?$`), 'crit'],
   [new RegExp(`critical strike chance of your spells by ${N}%\\.?$`), 'spellCrit'],
+  [new RegExp(`^Increases your haste by ${N}%\\.?$`), 'haste'],
+  [new RegExp(`^Reduces the chance of your attacks being dodged or parried by ${N}%\\.?$`), 'expertise'],
   [new RegExp(`^Regenerates ${N} mana every 5 seconds\\.?$`), 'mana5'],
   [new RegExp(`^Restores ${N} HP every 5 seconds\\.?$`), 'health5'],
   [new RegExp(`magic resistance of your spell target by ${N}\\.?$`), 'spellPiercing'],

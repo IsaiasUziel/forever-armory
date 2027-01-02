@@ -35,6 +35,9 @@ test('reads stats that always count, in the words of the game and of the catalog
     ],
     ['Increases the chance of you blocking attacks with your shield by 1%.', { block: 5 }],
     ['Increases the Block value of your shield by 12 points.', { blockValue: 12 }],
+    ['Increases your haste by 1.5%.', { haste: 15 }],
+    ['Reduces the chance of your attacks being dodged or parried by 1.1%.', { expertise: 11 }],
+    ['Reduces the chance for your attacks to be dodged or parried by 2%.', { expertise: 20 }],
   ];
   for (const [text, stats] of byText) assert.deepEqual(always(text), stats, text);
 });
@@ -71,6 +74,7 @@ test('leaves alone every text it does not fully understand', () => {
   for (const effect of [
     'Equip: Strength increased by 50 for 10 seconds.',
     'Equip: Spirit increased by 5%.',
+    'Use: Increases your attack speed by 50% for 30 seconds.(3 minute cooldown)',
     'Equip: Restores 9 mana per 5 sec to your Imp.',
     'Equip: Increases healing done by Flash of Light by up to 53.',
     'Equip: Increases damage and healing done by magical spells and effects of all party members within 30 yards by up to 33.',
@@ -92,6 +96,23 @@ test('critical strikes of attacks are worth nothing to casters', () => {
   assert.ok(value('Hunter', 'ranged') > 0);
   assert.equal(value('Mage', 'arcane'), 0);
   assert.equal(value('Priest', 'healer'), 0);
+});
+
+test('expertise helps only those who strike in melee', () => {
+  const value = (characterClass: string, id: string) =>
+    worth(
+      { expertise: 10 },
+      playstylesFor(characterClass).find((style) => style.id === id)!,
+      'HANDS',
+    );
+  for (const [characterClass, id] of [
+    ['Rogue', 'damage'], ['Warrior', 'tank'], ['Druid', 'bear'], ['Hunter', 'melee'],
+  ])
+    assert.ok(value(characterClass, id) > 0, `${characterClass} ${id}`);
+  for (const [characterClass, id] of [
+    ['Mage', 'fire'], ['Priest', 'healer'], ['Paladin', 'holy'], ['Hunter', 'ranged'],
+  ])
+    assert.equal(value(characterClass, id), 0, `${characterClass} ${id}`);
 });
 
 test('tells a text that is only stats from one that says something more', () => {

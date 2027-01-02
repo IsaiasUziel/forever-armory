@@ -517,3 +517,16 @@ test('the list says how many pieces cannot be compared, also those it does not s
   assert.ok(shown(25).includes(en.upgrades.highest(20)));
   assert.ok(!shown(20).includes(en.upgrades.highest(20)));
 });
+
+test('pieces with expertise or haste keep them in the catalog', () => {
+  const statsIn = (file: string, item: number) =>
+    (JSON.parse(
+      readFileSync(new URL(`../shared/gear-upgrades/${file}.json`, import.meta.url), 'utf8'),
+    ) as GearCatalog).items[item].stats;
+  const EDGEMASTERS_HANDGUARDS = 14551;
+  const DEEPWELL_ARMGUARDS = 278657;
+  const RING_OF_ROOT_AND_STAR = 278506;
+  assert.equal(statsIn('hands', EDGEMASTERS_HANDGUARDS).expertise, 10);
+  assert.equal(statsIn('wrist', DEEPWELL_ARMGUARDS).haste, 10);
+  assert.equal(statsIn('finger', RING_OF_ROOT_AND_STAR).expertise, 11);
+});
