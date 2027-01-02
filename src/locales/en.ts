@@ -612,6 +612,11 @@ export const en = {
       `This would take you past the ${stats.join(' and ')} cap. What is left over counts for little or nothing.`,
     averageHit: (next: number, current: number) =>
       `Average hit: ${next}, yours is ${current}. Your main attacks depend on it.`,
+    byEffect: 'For its effect',
+    effect: (gains: string[]) => `Its effect counts, on average, as ${gains.join(' and ')}.`,
+    wornEffect: (name: string, gains: string[]) =>
+      `The effect of ${name}, which you wear, counts as ${gains.join(' and ')}.`,
+    effectDamage: (damage: number) => `${damage.toLocaleString('en')} damage per second`,
     losesSet: 'Loses a set bonus',
     lostBonus: (set: string) => `Set bonus you would lose (${set}):`,
     fromLevel: (level: number) => `From level ${level}`,

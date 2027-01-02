@@ -20,6 +20,13 @@ import {
 } from './playstyles';
 import { lostBonuses, type LostBonus } from './set-bonuses';
 import { statCaps, type CapReader } from './stat-caps';
+import {
+  effectGain,
+  effectWorth,
+  isFelt,
+  unratedEffects,
+  type EffectGain,
+} from './temporary-effects';
 import type { Character, EquipmentItem, ItemDetails } from './types';
 
 export type LootDetails = Partial<
@@ -93,6 +100,8 @@ export interface RatedDrop extends Drop {
   counted: ItemStats;
   lostBonuses: LostBonus[];
   averageHit: { next: number; current: number } | null;
+  effect: EffectGain | null;
+  wornEffects: (EffectGain & { name: string })[];
   fromLevel: number | null;
 }
 
@@ -281,17 +290,29 @@ export function rate(
     const given = counted(
       replaces.map((item) => inHand(wornStats(item), item.details, item.slot)), replaces,
     );
-    const next = worth(offered.stats, style, slot);
-    const before = worth(given.stats, style, slot);
-    return { slot, replaces, offered, given, next, before, gain: next - before };
+    const effect = effectGain(drop.item, style, slot);
+    const wornEffects = replaces.map((item) => ({
+      name: item.name, slot: item.slot, ...effectGain(item.id, style, item.slot),
+    }));
+    const valueWith = (worthOf: typeof worth) => ({
+      next: worthOf(offered.stats, style, slot) + effectWorth(effect, style, slot, worthOf),
+      before: wornEffects.reduce(
+        (sum, entry) => sum + effectWorth(entry, style, entry.slot, worthOf),
+        worthOf(given.stats, style, slot),
+      ),
+    });
+    const { next, before } = valueWith(worth);
+    const core = valueWith(coreWorth);
+    return {
+      slot, replaces, offered, effect, wornEffects, next, before, gain: next - before,
+      improvesRole: core.next > core.before,
+    };
   };
-  const { slot, replaces, offered, given, next, before, gain } = (
+  const { slot, replaces, offered, effect, wornEffects, next, before, gain, improvesRole } = (
     only ? [only] : [...SLOTS[piece.slot], ...(fitsOffHand ? ['OFF_HAND'] : [])]
   )
     .map(compareIn)
     .reduce((best, option) => (option.gain > best.gain ? option : best));
-  const improvesRole =
-    coreWorth(offered.stats, style, slot) > coreWorth(given.stats, style, slot);
   const needsOneHander =
     (OFF_HAND_ONLY.has(piece.slot) || (only === 'OFF_HAND' && !fitsOffHand)) && usesTwoHands;
   const givesUpShield = style.usesShield === true && piece.slot === TWO_HAND;
@@ -302,11 +323,13 @@ export function rate(
     const isClearlyBetter = (value: number) =>
       value - before >= LEAST_GAIN && value >= before * CLEARLY_BETTER;
     if (isClearlyBetter(next) && improvesRole) return 'better';
-    const extra = mostExtra(piece.effects, style, slot);
+    const extra = mostExtra(unratedEffects(drop.item, piece.effects), style, slot);
     if (extra === null || (extra > 0 && isClearlyBetter(next + extra)) || mayVary(piece))
       return 'check';
     if (isClearlyBetter(next))
-      return replaces.some((item) => mayHelp(item.details?.spells, style, item.slot))
+      return replaces.some((item) =>
+        mayHelp(unratedEffects(item.id, item.details?.spells), style, item.slot),
+      )
         ? 'check'
         : 'sturdier';
     return Math.abs(gain) < Math.max(LEAST_GAIN, before * (CLEARLY_BETTER - 1))
@@ -325,6 +348,10 @@ export function rate(
     counted: offered.stats,
     lostBonuses: lostBonuses(replaces, [piece.name]),
     averageHit: changesAttacks ? null : averageHits(piece, replaces, style, slot),
+    effect: isFelt(effect) ? effect : null,
+    wornEffects: wornEffects
+      .filter(isFelt)
+      .map(({ name, stats, damage }) => ({ name, stats, damage })),
     fromLevel: piece.requiredLevel > character.level ? piece.requiredLevel : null,
   };
 }

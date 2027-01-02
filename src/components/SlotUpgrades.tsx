@@ -24,6 +24,7 @@ import { useGearCatalogs } from '../lib/use-gear-catalog';
 import { useQuestChains } from '../lib/use-quest-chains';
 import { useWayText } from '../lib/use-way-text';
 import { EnchantPicks } from './EnchantPicks';
+import { EffectNote } from './EffectNote';
 import { ItemIcon, mainGains, merged, useStatText } from './GearStats';
 import { GoalToggle, type GoalMarks } from './GoalToggle';
 import { ItemTooltipBody } from './ItemTooltip';
@@ -66,7 +67,7 @@ export function UpgradeRow({
   const statText = useStatText();
   const { title, facts } = useWayText(catalog, character, chains);
   const { rating, ways, suffix } = upgrade;
-  const { piece, replaces, changes, capped, averageHit, verdict } = rating;
+  const { piece, replaces, changes, capped, averageHit, effect, wornEffects, verdict } = rating;
   const [first] = ways;
   const lost = lossesBeyond(rating.lostBonuses, knownLoss);
   const item = useMemo(
@@ -106,7 +107,9 @@ export function UpgradeRow({
           <span className={`loot-gain is-${verdict}`}>
             {gains.length
               ? gains.map(({ key, value }) => <span key={key}>{statText(key, value)}</span>)
-              : t.dungeons.verdicts[verdict]}
+              : effect && verdict !== 'check'
+                ? t.dungeons.byEffect
+                : t.dungeons.verdicts[verdict]}
           </span>
           <ChevronDown size={18} aria-hidden="true" />
         </summary>
@@ -136,6 +139,7 @@ export function UpgradeRow({
                 </ul>
               </>
             )}
+            <EffectNote effect={effect} wornEffects={wornEffects} />
             {averageHit && <p>{t.dungeons.averageHit(averageHit.next, averageHit.current)}</p>}
             {capped.length > 0 && (
               <p>{t.dungeons.capped(capped.map((key) => t.dungeons.stats[key]))}</p>

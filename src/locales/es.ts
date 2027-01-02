@@ -625,6 +625,10 @@ export const es: Messages = {
       `Con esta pieza pasas del tope de ${stats.join(' y ')}. Lo que sobra cuenta poco o nada.`,
     averageHit: (next, current) =>
       `Daño medio por golpe: ${next}, el tuyo es ${current}. Tus ataques principales dependen de él.`,
+    byEffect: 'Por su efecto',
+    effect: (gains) => `Su efecto cuenta, de media, como ${gains.join(' y ')}.`,
+    wornEffect: (name, gains) => `El efecto de ${name}, que llevas, cuenta como ${gains.join(' y ')}.`,
+    effectDamage: (damage) => `${damage.toLocaleString('es')} de daño por segundo`,
     losesSet: 'Pierdes un bono de conjunto',
     lostBonus: (set) => `Bono de conjunto que perderías (${set}):`,
     fromLevel: (level: number) => `Desde nivel ${level}`,
