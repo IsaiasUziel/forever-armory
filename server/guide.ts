@@ -21,8 +21,8 @@ import { readGearReferences } from './gear-catalogs';
 import { withDungeonNames } from './dungeon-names';
 import { withoutInternals } from './internal-text';
 import {
-  afterChosenZone, claimsMissingStat, claimsTravel, describeAdded, isVague, repeatsListed, repeatsStep, teachesListedSpell,
-  withPendingGoals,
+  afterChosenZone, claimsMissingStat, claimsTravel, describeAdded, isVague, repeatsListed, repeatsStep,
+  sendsToClassTrainer, teachesListedSpell, withPendingGoals,
 } from './plan-review';
 import { professionFacts } from './profession-claims';
 import { withQuestZones } from './quest-zones';
@@ -199,7 +199,8 @@ export function reviewGuide(
   );
   const summary = withFacts(parsed.summary) || (steps[0] ? `${steps[0].action.title}.` : parsed.summary);
   const guideSources = guideSourcesFor(character, language);
-  const trainers = trainersFor(character).map((t) => t.name.toLowerCase());
+  const classTrainers = trainersFor(character).map(({ name }) => name);
+  const trainers = classTrainers.map((name) => name.toLowerCase());
   const said = userText.toLowerCase();
   const knownTrainer = (name: string | null) => {
     const value = name?.trim().toLowerCase();
@@ -237,6 +238,7 @@ export function reviewGuide(
       !isCovered(action, dismissed, answersQuestion) &&
       (answersQuestion ||
         (!teachesListedSpell(action, [...steps, ...dismissed]) &&
+          !sendsToClassTrainer(action, [...steps, ...dismissed], classTrainers) &&
           !(steps.length && isVague(action, character)))) &&
       !decidedTips.some((title) => sameTitle(title, action.title)),
   );

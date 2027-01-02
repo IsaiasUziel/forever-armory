@@ -2,7 +2,7 @@
   "source": "WCLBox WoW Forever Database",
   "sourceUrl": "https://wowforever.wclbox.com",
   "build": "1.60.1.71619",
-  "generatedAt": "2026-12-27T00:15:22.902Z",
+  "generatedAt": "2027-01-02T01:41:22.164Z",
   "classes": {
     "druid": {
       "name": "Druid",
@@ -563,7 +563,8 @@
               "description": "Deals 490 to 576 arcane damage to the target.",
               "cost": "340 mana",
               "range": "30 yards.",
-              "castTime": "Cast time 3.5 seconds"
+              "castTime": "Cast time 3.5 seconds",
+              "book": "Book of Starfire VII"
             }
           ]
         },
@@ -1203,7 +1204,8 @@
               "description": "Final skill, based on combo points to determine the damage caused, and each additional energy points into 3.3 additional damage, this damage will be affected by the attack power bonus:\n1:245-321 Damage\n2 Points: 426-502 Damage\n3 Points: 607-683 Damage\n4 Points: 788-864 Damage\n5 Points: 969-1045 Damage",
               "cost": "35 points of energy",
               "range": "melee range",
-              "castTime": "Instant"
+              "castTime": "Instant",
+              "book": "Book of Ferocious Bite V"
             }
           ]
         },
@@ -1605,7 +1607,8 @@
               "description": "Heals friendly targets from 2139 to 2525 health.",
               "cost": "840 mana",
               "range": "40 yards.",
-              "castTime": "Cast time 3.5 seconds"
+              "castTime": "Cast time 3.5 seconds",
+              "book": "Book of Healing Touch XI"
             }
           ]
         },
@@ -1783,7 +1786,8 @@
               "description": "Heal target, recovers 776 HP in 12 seconds.",
               "cost": "360 mana",
               "range": "40 yards.",
-              "castTime": "Instant"
+              "castTime": "Instant",
+              "book": "Book of Rejuvenation XI"
             }
           ]
         },
@@ -2113,7 +2117,8 @@
               "description": "All members of the party and party receive the effect of Wild Blessing, increasing armor by 324, all attributes by 14, and all resistances by 20. Lasts for 1 hour.",
               "cost": "900 mana",
               "range": "40 yards.",
-              "castTime": "Instant"
+              "castTime": "Instant",
+              "book": "Book: Gift of the Wild"
             },
             {
               "rank": 2,
@@ -2122,7 +2127,8 @@
               "description": "All members of the party and party receive the effect of Wild Blessing, increasing armor by 385, all attributes by 16, and all resistances by 27. Lasts for 1 hour.",
               "cost": "1200 mana",
               "range": "40 yards.",
-              "castTime": "Instant"
+              "castTime": "Instant",
+              "book": "Book: Gift of the Wild II"
             }
           ]
         }
@@ -2226,7 +2232,8 @@
               "spellId": 25296,
               "description": "Hunter gains Guardian of the Eagle, increasing ranged attack power by 120. A Hunter can only activate one Guardian at a time.",
               "cost": "120 mana",
-              "castTime": "Instant"
+              "castTime": "Instant",
+              "book": "Guide: Aspect of the Hawk VII"
             }
           ]
         },
@@ -2588,7 +2595,8 @@
               "cost": "270 mana",
               "range": "8-35 yards",
               "castTime": "Instant",
-              "cooldown": "Cooldown: 20 seconds"
+              "cooldown": "Cooldown: 20 seconds",
+              "book": "Tome of Tranquilizing Shot"
             }
           ]
         },
@@ -2693,7 +2701,8 @@
               "description": "Stings a target, dealing 675 Nature damage over 15 seconds. Each Hunter can only use one type of sting on one target at a time.",
               "cost": "250 mana",
               "range": "8-35 yards",
-              "castTime": "Instant"
+              "castTime": "Instant",
+              "book": "Guide: Serpent Sting IX"
             }
           ]
         },
@@ -3894,7 +3903,8 @@
               "spellId": 28612,
               "description": "Magically synthesize 10 cinnamon loaves for the mage and his allies to eat.\n\nThese items will disappear 15 minutes after the owner logs out of the game.",
               "cost": "705 mana",
-              "castTime": "Cast time 3 seconds"
+              "castTime": "Cast time 3 seconds",
+              "book": "Tome of Conjure Food VII"
             }
           ]
         },
@@ -3974,7 +3984,8 @@
               "description": "Launches Arcane Missiles at the target, dealing 236 damage each second for 5 sec.",
               "cost": "655 mana",
               "range": "30 yards.",
-              "castTime": "Channel"
+              "castTime": "Channel",
+              "book": "Tome of Arcane Missiles VIII"
             }
           ]
         },
@@ -4693,7 +4704,8 @@
               "description": "Infuses intelligence into the target's party and party, increasing their intelligence by 31 for 1 hour.",
               "cost": "3400 mana",
               "range": "40 yards.",
-              "castTime": "Instant"
+              "castTime": "Instant",
+              "book": "Tome of Arcane Brilliance"
             }
           ]
         },
@@ -4726,7 +4738,8 @@
               "description": "Turn an enemy into a bull and cause it to roam around for up to 50 seconds. During this time, the bull cannot attack or cast spells, but heals health quickly. Any damage will return the bull to normal. Each mage can only transform one target at a time. Can only be cast on beasts, humanoid creatures, and small animals.",
               "cost": "150 mana",
               "range": "30 yards.",
-              "castTime": "Cast time 1.5 seconds"
+              "castTime": "Cast time 1.5 seconds",
+              "book": "Tome of Polymorph: Cow"
             }
           ]
         },
@@ -4842,7 +4855,8 @@
               "description": "Hurls a fiery ball that deals 480 to 612 Fire damage plus an additional 60 damage over 8 sec.",
               "cost": "410 mana",
               "range": "35 yards.",
-              "castTime": "Cast time 3.5 seconds"
+              "castTime": "Cast time 3.5 seconds",
+              "book": "Tome of Fireball XII"
             }
           ]
         },
@@ -5297,7 +5311,8 @@
               "description": "Shoots an ice arrow at the target, dealing 457 to 493 frost damage and reducing movement speed by 40% for 9 seconds.",
               "cost": "290 mana",
               "range": "30 yards.",
-              "castTime": "Cast time 3 seconds"
+              "castTime": "Cast time 3 seconds",
+              "book": "Tome of Frostbolt XI"
             }
           ]
         },
@@ -5456,7 +5471,8 @@
               "description": "Absorbs 913 frost damage for 30 seconds.",
               "cost": "320 mana",
               "castTime": "Instant",
-              "cooldown": "cooldown time: 30 seconds"
+              "cooldown": "cooldown time: 30 seconds",
+              "book": "Tome of Frost Ward V"
             }
           ]
         },
@@ -5716,7 +5732,8 @@
               "description": "Heals friendly targets from 1495 to 1665 health.",
               "cost": "660 mana",
               "range": "40 yards.",
-              "castTime": "Cast time 2.5 seconds"
+              "castTime": "Cast time 2.5 seconds",
+              "book": "Libram: Holy Light IX"
             }
           ]
         },
@@ -5955,7 +5972,8 @@
               "description": "Blessing an allied target. Regenerates 40 mana every 5 seconds for 1 hour. Each paladin can bestow only one blessing on the target at a time. Blessings of the same type cannot overlap.",
               "cost": "125 mana",
               "range": "30 yards.",
-              "castTime": "Instant"
+              "castTime": "Instant",
+              "book": "Libram: Blessing of Wisdom VI"
             }
           ]
         },
@@ -6932,7 +6950,8 @@
               "description": "Blessing on friendly targets increases melee attack power by 133 for 1 hour. Each paladin can only bestow one blessing on the target at a time. Blessing of the same type cannot overlap.",
               "cost": "130 mana",
               "range": "30 yards.",
-              "castTime": "Instant"
+              "castTime": "Instant",
+              "book": "Libram: Blessing of Might VII"
             }
           ]
         },
@@ -7845,7 +7864,8 @@
               "description": "Holy energy fills party and party members, increasing their stamina by 56 for 1 hour.",
               "cost": "2600 mana",
               "range": "40 yards.",
-              "castTime": "Instant"
+              "castTime": "Instant",
+              "book": "Codex: Prayer of Fortitude"
             },
             {
               "rank": 2,
@@ -7854,7 +7874,8 @@
               "description": "Holy energy fills party and party members, increasing their stamina by 70 for 1 hour.",
               "cost": "3400 mana",
               "range": "40 yards.",
-              "castTime": "Instant"
+              "castTime": "Instant",
+              "book": "Codex: Prayer of Fortitude II"
             }
           ]
         },
@@ -8084,7 +8105,8 @@
               "description": "Heal target, recovers 830 HP in 15 seconds.",
               "cost": "410 mana",
               "range": "40 yards.",
-              "castTime": "Instant"
+              "castTime": "Instant",
+              "book": "Codex of Renew X"
             }
           ]
         },
@@ -8625,7 +8647,8 @@
               "description": "Powerful Prayer heals the target and party, restoring 631 to 667 health. Party members must be within 40 yards of the target.",
               "cost": "1070 mana",
               "range": "40 yards.",
-              "castTime": "Cast time 3 seconds"
+              "castTime": "Cast time 3 seconds",
+              "book": "Codex of Prayer of Healing V"
             }
           ]
         },
@@ -8695,7 +8718,8 @@
               "description": "Slow casting spell that heals 1853 to 2067 damage on a single target.",
               "cost": "710 mana",
               "range": "40 yards.",
-              "castTime": "Cast time 3 seconds"
+              "castTime": "Cast time 3 seconds",
+              "book": "Codex of Greater Heal V"
             }
           ]
         },
@@ -9531,7 +9555,8 @@
               "description": "Power infuses all party and raid members, increasing their Shadow Resistance by 60 for 20 minutes.",
               "cost": "1300 mana",
               "range": "40 yards.",
-              "castTime": "Instant"
+              "castTime": "Instant",
+              "book": "Codex: Prayer of Shadow Protection"
             }
           ]
         }
@@ -9647,7 +9672,8 @@
               "description": "Finishing skill, deals damage based on combo points, damage is increased by attack power:\n1 point: 249-369 damage\n2 points: 438-558 damage\n3 points: 627-747 damage\n4 points: 816-936 damage\n5 points: 1005-1125 damage",
               "cost": "35 points of energy",
               "range": "melee range",
-              "castTime": "Instant"
+              "castTime": "Instant",
+              "book": "Manual of Eviscerate IX"
             }
           ]
         },
@@ -10126,7 +10152,8 @@
               "description": "Backstab target, dealing 150% weapon damage plus 150 damage. Must be launched from behind the target. Your master must have a dagger in his hand. Reward: 1 combo point.",
               "cost": "60 Energy",
               "range": "melee range",
-              "castTime": "Instant"
+              "castTime": "Instant",
+              "book": "Handbook of Backstab IX"
             }
           ]
         },
@@ -10338,7 +10365,8 @@
               "cost": "20 points of energy",
               "range": "melee range",
               "castTime": "Instant",
-              "cooldown": "cooldown of 10 seconds"
+              "cooldown": "cooldown of 10 seconds",
+              "book": "Handbook of Feint V"
             }
           ]
         },
@@ -10909,7 +10937,8 @@
               "level": 60,
               "spellId": 25347,
               "description": "Immerse a weapon with poison. Lasts for 30 minutes.\nEach strike has a 30% chance of poisoning the enemy for 124 Nature damage over 12 sec. Stacks up to 5 times on a single target. 240 charges.",
-              "castTime": "Cast time 3 seconds"
+              "castTime": "Cast time 3 seconds",
+              "book": "Handbook of Deadly Poison V"
             }
           ]
         },
@@ -11266,7 +11295,8 @@
               "cost": "410 mana",
               "range": "20 yards distance",
               "castTime": "Instant",
-              "cooldown": "cooldown time 6 seconds"
+              "cooldown": "cooldown time 6 seconds",
+              "book": "Tablet of Flame Shock VI"
             }
           ]
         },
@@ -11890,7 +11920,8 @@
               "spellId": 25361,
               "description": "Summon a Power of Earth totem with 5 health next to the caster. This totem can increase the Strength of all team or party members within a 30-yard radius by 53 points for 5 minutes.",
               "cost": "275 mana",
-              "castTime": "Instant"
+              "castTime": "Instant",
+              "book": "Tablet of Strength of Earth Totem V"
             }
           ]
         },
@@ -12345,7 +12376,8 @@
               "spellId": 25359,
               "description": "Summons a totem of Wind Grace with 5 health next to the caster. This totem increases Agility of party or party members within a 30 yard radius by 89 for 5 minutes.",
               "cost": "310 mana",
-              "castTime": "Instant"
+              "castTime": "Instant",
+              "book": "Tablet of Grace of Air Totem III"
             }
           ]
         },
@@ -12443,7 +12475,8 @@
               "description": "Heals friendly targets from 1508 to 1722 health.",
               "cost": "620 mana",
               "range": "40 yards.",
-              "castTime": "Cast time 3 seconds"
+              "castTime": "Cast time 3 seconds",
+              "book": "Tablet of Healing Wave X"
             }
           ]
         },
@@ -12869,7 +12902,8 @@
               "description": "Corrupts the target, dealing 438 damage over 18 seconds.",
               "cost": "340 mana",
               "range": "30 yards.",
-              "castTime": "Cast time 2 seconds"
+              "castTime": "Cast time 2 seconds",
+              "book": "Grimoire of Corruption VII"
             }
           ]
         },
@@ -13989,7 +14023,8 @@
               "description": "Absorbs 920 Shadow Damage for 30 seconds.",
               "cost": "320 mana",
               "castTime": "Instant",
-              "cooldown": "cooldown time: 30 seconds"
+              "cooldown": "cooldown time: 30 seconds",
+              "book": "Grimoire of Shadow Ward IV"
             }
           ]
         },
@@ -14039,7 +14074,8 @@
               "cost": "100% of base mana",
               "range": "30 yards.",
               "castTime": "Cast time 2 seconds",
-              "cooldown": "cooldown of 1 hour"
+              "cooldown": "cooldown of 1 hour",
+              "book": "Grimoire of Inferno"
             }
           ]
         },
@@ -14057,7 +14093,8 @@
               "cost": "100% of base mana",
               "range": "30 yards.",
               "castTime": "Channel",
-              "cooldown": "cooldown of 1 hour"
+              "cooldown": "cooldown of 1 hour",
+              "book": "Grimoire of Portal of Summoning"
             }
           ]
         },
@@ -14075,7 +14112,8 @@
               "cost": "100% of base mana",
               "range": "30 yards.",
               "castTime": "Channel",
-              "cooldown": "cooldown of 1 hour"
+              "cooldown": "cooldown of 1 hour",
+              "book": "Grimoire of Doom"
             }
           ]
         },
@@ -14155,7 +14193,8 @@
               "description": "Scorch enemies, dealing 158 fire damage and an additional 275 fire damage over 15 seconds.",
               "cost": "380 mana",
               "range": "30 yards.",
-              "castTime": "Cast time 2 seconds"
+              "castTime": "Cast time 2 seconds",
+              "book": "Grimoire of Immolate VIII"
             }
           ]
         },
@@ -14253,7 +14292,8 @@
               "description": "Fires a Shadow Arrow at an enemy, dealing 253 to 283 Shadow damage.",
               "cost": "380 mana",
               "range": "30 yards.",
-              "castTime": "Cast time 3 seconds"
+              "castTime": "Cast time 3 seconds",
+              "book": "Grimoire of Shadow Bolt X"
             }
           ]
         },
@@ -14543,7 +14583,8 @@
               "description": "Powerful attack, increases melee damage by 157 and deals a lot of threat.",
               "cost": "15 points of anger",
               "range": "melee range",
-              "castTime": "Next melee attack"
+              "castTime": "Next melee attack",
+              "book": "Manual of Heroic Strike IX"
             }
           ]
         },
@@ -14964,7 +15005,8 @@
               "spellId": 25289,
               "description": "The Warrior roars, increasing melee attack power of all party or party members within a 20 yard radius by 139 for 3 minutes.",
               "cost": "10 points of anger",
-              "castTime": "Instant"
+              "castTime": "Instant",
+              "book": "Manual of Battle Shout VII"
             }
           ]
         },
@@ -15551,7 +15593,8 @@
               "cost": "5 rage",
               "range": "melee range",
               "castTime": "Instant",
-              "cooldown": "Cooldown 5 seconds"
+              "cooldown": "Cooldown 5 seconds",
+              "book": "Manual of Revenge VI"
             }
           ]
         },

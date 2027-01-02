@@ -113,6 +113,7 @@ const about = (topic: RegExp): Pick<ComputedStep, 'covers' | 'settles'> => ({
 });
 
 const UPCOMING_RANKS = 3;
+const LAST_RANKS_FROM = 51;
 const LISTED_PIECES = 3;
 const LISTED_DROPS = 4;
 const LISTED_QUEST_DROPS = 3;
@@ -148,6 +149,7 @@ const text = {
       'The Talents tab of this app marks the talents that can take a point now. The total is estimated from your level, so confirm it in game.',
     talentsReason: 'You have fewer points spent than your level allows.',
     trainingTitle: (level: number) => `Check your main spells for level ${level}`,
+    lastRanksTitle: 'Check your latest spell ranks',
     rank: (name: string, rank: number) => `${name} rank ${rank}`,
     training: (ranks: string) =>
       `Look in your spellbook for these ranks, newest first: ${ranks}. If one is missing, ask your class trainer.`,
@@ -159,6 +161,10 @@ const text = {
     upcoming: (ranks: string) => `Not available yet: ${ranks}.`,
     trainingReason: (build: string) =>
       `These are the main ranks for ${build} at your level, according to the Forever spell reference.`,
+    lastRanksReason: (build: string, from: number, to: number) =>
+      `These are the main ranks for ${build} that open from level ${from} to ${to}, according to the Forever spell reference.`,
+    fromBooks: (ranks: string) => `Trainers do not teach these, a book does: ${ranks}.`,
+    booksGroup: 'Learned from a book',
     questsTitle: (count: number, zone: string) =>
       count === 1 ? `Finish your quest in ${zone}` : `Work on your ${count} quests in ${zone}`,
     dungeonTitle: (count: number, dungeon: string) =>
@@ -310,6 +316,7 @@ const text = {
       'La pestaña Talentos de esta app marca los talentos que ya admiten un punto. El total se estima según tu nivel, así que confírmalo en el juego.',
     talentsReason: 'Tienes menos puntos gastados de los que permite tu nivel.',
     trainingTitle: (level: number) => `Revisa tus hechizos principales de nivel ${level}`,
+    lastRanksTitle: 'Revisa tus últimos rangos de hechizos',
     rank: (name: string, rank: number) => `${name} rango ${rank}`,
     training: (ranks: string) =>
       `Busca estos rangos en tu libro de hechizos, del más reciente al más antiguo: ${ranks}. Si falta alguno, consulta al instructor de tu clase.`,
@@ -321,6 +328,10 @@ const text = {
     upcoming: (ranks: string) => `Todavía no disponibles: ${ranks}.`,
     trainingReason: (build: string) =>
       `Son los rangos principales de ${BUILD_NAMES_ES[build] ?? build} para tu nivel, según la referencia de hechizos de Forever.`,
+    lastRanksReason: (build: string, from: number, to: number) =>
+      `Son los rangos principales de ${BUILD_NAMES_ES[build] ?? build} que se abren del nivel ${from} al ${to}, según la referencia de hechizos de Forever.`,
+    fromBooks: (ranks: string) => `Estos no los enseña el instructor, se aprenden con un libro: ${ranks}.`,
+    booksGroup: 'Se aprenden con un libro',
     questsTitle: (count: number, zone: string) =>
       count === 1 ? `Completa tu misión de ${zone}` : `Avanza tus ${count} misiones de ${zone}`,
     dungeonTitle: (count: number, dungeon: string) =>
@@ -546,17 +557,31 @@ function trainingStep(
   const spells = spellCatalogFor(character.class, character.race)?.spells ?? [];
   const plan = trainingPrioritiesFor(character, goal, spells, playstyle);
   const known = new Map(reported.map(({ key, rank }) => [key, rank]));
-  const checks = plan.spells
+  const t = text[language];
+  const isCapped = isMaxLevel(character.level);
+  const from = isCapped ? LAST_RANKS_FROM : 1;
+  const unconfirmed = plan.spells
     .flatMap(({ key, priority, suggestedRank }) => {
       const spell = spells.find((entry) => entry.key === key);
-      const rank = spell?.ranks.find((entry) => entry.rank === suggestedRank);
-      return spell && rank && priority === 'core' && (known.get(key) ?? 0) < rank.rank
-        ? [{ key, icon: spell.icon, name: spell.name, rank: rank.rank, level: rank.level }]
-        : [];
+      if (!spell || priority !== 'core' || suggestedRank === null) return [];
+      const { icon, name, ranks } = spell;
+      const upTo = ranks.filter(({ rank }) => rank <= suggestedRank);
+      return [upTo.findLast(({ book }) => !book), upTo.findLast(({ book }) => book)].flatMap(
+        (entry) =>
+          entry && entry.level >= from && (known.get(key) ?? 0) < entry.rank
+            ? [{
+                key, icon, ...entry, name,
+                ...(ranks.length > 1
+                  ? { label: t.rank(name, entry.rank), rankText: t.rankOnly(entry.rank) }
+                  : { label: name, rankText: undefined }),
+              }]
+            : [],
+      );
     })
     .sort((a, b) => b.level - a.level || a.name.localeCompare(b.name));
+  const checks = unconfirmed.filter(({ book }) => !book);
+  const books = unconfirmed.filter(({ book }) => book);
   if (!checks.length || !plan.build) return [];
-  const t = text[language];
   const locked = upcomingCoreRanks(plan, spells, character.level).slice(0, UPCOMING_RANKS);
   const upcoming = locked
     .map(({ name, rank, unlocksAtLevel }) => t.upcomingRank(name, rank, unlocksAtLevel))
@@ -572,12 +597,15 @@ function trainingStep(
       !professions.some((name) => title.toLowerCase().includes(name)),
     settles: null,
     action: action({
-      title: t.trainingTitle(character.level),
+      title: isCapped ? t.lastRanksTitle : t.trainingTitle(character.level),
       category: 'training',
-      priority: 'high',
-      reason: t.trainingReason(plan.build),
+      priority: isCapped ? 'medium' : 'high',
+      reason: isCapped
+        ? t.lastRanksReason(plan.build, from, character.level)
+        : t.trainingReason(plan.build),
       nextStep: [
-        t.training(checks.map(({ name, rank }) => t.rank(name, rank)).join(', ')),
+        t.training(checks.map(({ label }) => label).join(', ')),
+        books.length && t.fromBooks(books.map(({ label, book }) => `${label} (${book})`).join(', ')),
         ...plan.talentSpells.map(t.talentSpell),
         upcoming && t.upcoming(upcoming),
       ]
@@ -592,10 +620,16 @@ function trainingStep(
           title: t.spellsGroup,
           entries: [
             ...plan.talentSpells.map(({ name }) => ({ name, detail: t.fromTalents })),
-            ...checks.map(({ key, icon, name, rank }) => ({
-              name, icon, detail: t.rankOnly(rank), spell: { key, rank },
+            ...checks.map(({ key, icon, name, rank, rankText }) => ({
+              name, icon, detail: rankText, spell: { key, rank },
             })),
           ],
+        },
+        {
+          title: t.booksGroup,
+          entries: books.map(({ key, icon, name, rank, rankText, book }) => ({
+            name, icon, detail: [rankText, book].filter(Boolean).join(' · '), spell: { key, rank },
+          })),
         },
         {
           title: t.upcomingGroup,
@@ -1591,6 +1625,7 @@ export function computedSteps(
     ...gearSteps(dressed, language, plannedSlots, style),
     ...loot,
     ...rewards,
+    ...trainingStep(character, goal, language, reported, playstyle),
     ...(goal === 'raids'
       ? [
           ...attunementStep(character.endgame?.attunement, language),

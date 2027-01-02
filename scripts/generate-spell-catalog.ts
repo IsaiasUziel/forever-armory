@@ -1,14 +1,8 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { CatalogSpellRank } from '../shared/types';
-
-/**
- * Generates the static spell reference for every Forever class from WCLBox's
- * Forever spellbook. Run with `bun run catalog:spells` when Forever updates.
- *
- * WCLBox is a community database, not an official API. The generated file is
- * committed so the app and tests never depend on the network at runtime.
- */
+import { readTable } from './client-tables';
+import { spellBooks } from './spell-books';
 
 const SITE = 'https://wowforever.wclbox.com';
 const CLASSES = [
@@ -57,11 +51,6 @@ const TAB_LABELS: Record<string, string> = {
   utility: 'Utility',
 };
 
-/**
- * WCLBox's English spell names are machine-translated for some entries
- * ("Torn" for Rend, "Prowl" for Stealth). These overrides come from Wowhead
- * Classic tooltips or Blizzard's Forever static spell data.
- */
 const NAME_OVERRIDES: Record<string, string> = {
   'paladin-judgement': 'Judgement',
   'druid-innervate': 'Innervate',
@@ -86,20 +75,13 @@ const NAME_OVERRIDES: Record<string, string> = {
   'warrior-shield-block': 'Shield Block',
 };
 
-/**
- * A couple of racial spells are flagged as `race` by WCLBox but omit the
- * `races` array. These are the classic Priest racials, so pin them explicitly
- * rather than showing them to every Priest.
- */
 const RACE_OVERRIDES: Record<string, string[]> = {
   'priest-fear-ward': ['Dwarf'],
   'priest-devouring-plague': ['Undead'],
 };
 
-/** Mounts are not spell ranks, and their race data is incomplete. */
 const EXCLUDED_TABS = new Set(['mounts']);
 
-/** Talent abilities are gated by talent points, not trainer level. */
 const EXCLUDED_STATUSES = new Set(['talent']);
 
 type RawRank = {
@@ -159,7 +141,11 @@ async function fetchJson<T>(url: string): Promise<T> {
   return (await response.json()) as T;
 }
 
-function transformClass(key: ClassKey, raw: RawSpellbook): GeneratedClass {
+function transformClass(
+  key: ClassKey,
+  raw: RawSpellbook,
+  books: ReadonlyMap<number, string>,
+): GeneratedClass {
   const tabs: GeneratedTab[] = [];
   const spells: GeneratedSpell[] = [];
   const seen = new Set<string>();
@@ -186,7 +172,10 @@ function transformClass(key: ClassKey, raw: RawSpellbook): GeneratedClass {
           (rank): rank is Omit<CatalogSpellRank, 'rank'> =>
             typeof rank.level === 'number' && typeof rank.spellId === 'number',
         )
-        .map((rank, index) => ({ rank: index + 1, ...rank }));
+        .map((rank, index) => {
+          const book = books.get(rank.spellId);
+          return { rank: index + 1, ...rank, ...(book ? { book } : {}) };
+        });
 
       if (!ranks.length) continue;
 
@@ -243,19 +232,30 @@ const meta = await fetchJson<{ foreverBuild?: string }>(
   `${SITE}/_shuju/${version.release}/en/meta.json`,
 );
 
+if (!meta.foreverBuild) throw new Error('WCLBox did not return a build');
+const build = meta.foreverBuild;
+const books = spellBooks(
+  ...(await Promise.all([
+    readTable('ItemSparse', build),
+    readTable('ItemEffect', build),
+    readTable('ItemXItemEffect', build),
+    readTable('SpellEffect', build),
+  ])),
+);
+
 const classes: Record<string, GeneratedClass> = {};
 for (const key of CLASSES) {
   const raw = await fetchJson<RawSpellbook>(
     `${SITE}/_shuju/${version.release}/en/spellbook/${key}.json`,
   );
-  classes[key] = transformClass(key, raw);
+  classes[key] = transformClass(key, raw, books);
 }
 addPaladinManualSpells(classes);
 
 const output = {
   source: 'WCLBox WoW Forever Database',
   sourceUrl: SITE,
-  build: meta.foreverBuild ?? 'unknown',
+  build,
   generatedAt: new Date().toISOString(),
   classes,
 };

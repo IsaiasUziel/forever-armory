@@ -180,6 +180,15 @@ export function teachesListedSpell(
     .some(({ name }) => mentions(title, name));
 }
 
+export const sendsToClassTrainer = (
+  { title, nextStep, category, trainer }: Pick<GuideAction, 'title' | 'nextStep' | 'category' | 'trainer'>,
+  steps: ComputedStep[],
+  trainers: string[],
+) =>
+  category !== 'talents' &&
+  steps.some(({ id }) => id === 'training') &&
+  trainers.some((name) => mentions(`${title}. ${nextStep}. ${trainer ?? ''}`, name));
+
 const laterOf = (a: GuideAction['priority'], b: GuideAction['priority']) =>
   PRIORITIES[Math.max(PRIORITIES.indexOf(a), PRIORITIES.indexOf(b))];
 
