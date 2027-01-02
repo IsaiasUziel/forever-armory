@@ -1,3 +1,4 @@
+import { CLASS_NAMES_ES, FEMALE_CLASS_NAMES_ES } from '../../shared/class-names';
 import { slotNames } from '../../shared/slot-names';
 import type { Messages } from './en';
 
@@ -912,14 +913,12 @@ export const es: Messages = {
     Alliance: 'Alianza', Horde: 'Horda',
     Dwarf: 'Enano', Gnome: 'Gnomo', Human: 'Humano', 'Night Elf': 'Elfo de la noche',
     Orc: 'Orco', Troll: 'Trol', Tauren: 'Tauren', Undead: 'No-muerto',
-    Warrior: 'Guerrero', Paladin: 'Paladín', Hunter: 'Cazador', Rogue: 'Pícaro',
-    Priest: 'Sacerdote', Shaman: 'Chamán', Mage: 'Mago', Warlock: 'Brujo', Druid: 'Druida',
+    ...CLASS_NAMES_ES,
     'No talents spent': 'Sin talentos',
   },
   gameFemale: {
     Dwarf: 'Enana', Gnome: 'Gnoma', Human: 'Humana', 'Night Elf': 'Elfa de la noche',
-    Undead: 'No-muerta', Warrior: 'Guerrera', Hunter: 'Cazadora', Rogue: 'Pícara',
-    Priest: 'Sacerdotisa', Mage: 'Maga', Warlock: 'Bruja',
+    Undead: 'No-muerta', ...FEMALE_CLASS_NAMES_ES,
   },
   errors: {
     RATE_LIMITED: 'Demasiadas solicitudes.',
