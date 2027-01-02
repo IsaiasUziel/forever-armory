@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { computedSteps } from '../shared/computed-steps';
 import type { Character, GuideAction } from '../shared/types';
+import { withoutExperience } from './capped-experience';
 import { reviewGuide } from './guide';
 import { withoutInternals } from './internal-text';
 import { repeatsStep } from './plan-review';
@@ -215,6 +216,59 @@ test('a quest of the log keeps the zone Blizzard gives for it', () => {
     'Haz The Broken Hammer en Desolace.', 'Viaja a Duskwood.',
   ])
     assert.equal(zoned(text), text);
+});
+
+test('a place without a name becomes the zone of the quest', () => {
+  const zoned = withQuestZones([
+    { id: 1, name: "Mother's Milk", area: 'Blackrock Spire' },
+    { id: 2, name: 'A Lost Errand' },
+  ]);
+  for (const [text, expected] of [
+    ["Completa Mother's Milk en su área actual.", "Completa Mother's Milk en Blackrock Spire."],
+    ["Finish Mother's Milk with a group in its current area.",
+      "Finish Mother's Milk with a group in Blackrock Spire."],
+    ['Completa A Lost Errand en su zona actual y descansa.', 'Completa A Lost Errand y descansa.'],
+    ["Haz Mother's Milk y A Lost Errand en su área actual.", "Haz Mother's Milk y A Lost Errand."],
+    ['Quédate en la zona actual.', 'Quédate en la zona actual.'],
+  ])
+    assert.equal(zoned(text), expected);
+});
+
+test('at the level cap no text promises experience', () => {
+  for (const text of [
+    'Dan experiencia.', 'Así ganas mucha más experiencia y oro.', 'Son una buena fuente de XP.',
+    'They give experience and gold.', 'Ganarás experiencia en Blackrock Depths.',
+  ])
+    assert.equal(withoutExperience(`Ve con un grupo. ${text}`), 'Ve con un grupo.', text);
+  for (const text of [
+    'Busca un grupo con más experiencia.', 'Ya no ganas experiencia.', 'They no longer give experience.',
+    "You don't gain experience.", 'Tu experiencia en grupo cuenta.', 'Ganas oro y reputación.',
+  ])
+    assert.equal(withoutExperience(text), text);
+
+  const capped = {
+    ...hero, level: 60,
+    specialization: { ...hero.specialization!, totalPoints: 51, unspentPoints: 35 },
+  } as Character;
+  const own = computedSteps(capped, 'dungeons', 'es');
+  const plan = (subject: Character, ownSteps: typeof own, answersQuestion = false) =>
+    reviewGuide(
+      {
+        summary: 'Mejora tu equipo. Después gana experiencia.', missingInformation: [],
+        actions: [tip({}), tip({ title: 'Compra agua', reason: 'Bebes entre peleas.' })],
+        computedSteps: Object.fromEntries(
+          ownSteps.map(({ id }) => [id, { priority: 'medium', reason: 'Te da experiencia.' }]),
+        ),
+      },
+      'model', subject, '', 'es', ownSteps, false, [], [], answersQuestion,
+    ).guide;
+  const { summary, actions } = plan(capped, own);
+  assert.ok(own.length);
+  assert.equal(summary, 'Mejora tu equipo.');
+  assert.deepEqual(actions.filter(({ computed }) => !computed).map(({ title }) => title), ['Compra agua']);
+  assert.ok(actions.every(({ reason }) => reason && !reason.includes('experiencia')));
+  assert.match(plan(capped, own, true).summary, /experiencia/);
+  assert.match(plan(hero, steps).summary, /experiencia/);
 });
 
 test('internal names never reach the plan', () => {
