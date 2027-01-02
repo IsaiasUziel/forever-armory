@@ -10,7 +10,7 @@ const latestCommit = read<{ sha: string }>(
   `https://api.github.com/repos/${SIM_REPOSITORY}/commits/HEAD`,
 );
 
-export async function readSimDatabase<T>(name: 'db' | 'leftover_db'): Promise<T> {
+export async function readSimDatabase<T>(name: 'db' | 'leftover_db' | 'tooltips'): Promise<T> {
   const { sha } = await latestCommit;
   return read<T>(
     `https://raw.githubusercontent.com/${SIM_REPOSITORY}/${sha}/assets/database/${name}.json`,

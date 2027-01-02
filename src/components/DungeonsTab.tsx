@@ -44,6 +44,7 @@ import { useI18n } from '../i18n';
 import { dataDate } from '../lib/dates';
 import { useDungeonData, type DungeonData } from '../lib/use-dungeon-data';
 import { DungeonSheet } from './DungeonSheet';
+import { EffectNote } from './EffectNote';
 import { ItemIcon, mainGains, merged, useStatText } from './GearStats';
 import { SetLossDetail, SetLossMark } from './SetLoss';
 import { GoalToggle, type GoalMarks } from './GoalToggle';
@@ -186,6 +187,13 @@ function Changes({ drop }: { drop: RatedDrop }) {
           ))}
         </ul>
       )}
+      {drop.verdict !== 'worn' && (
+        <EffectNote
+          className="loot-capped"
+          effect={drop.effect}
+          wornEffects={drop.wornEffects}
+        />
+      )}
       {drop.averageHit && drop.verdict !== 'worn' && (
         <p className="loot-capped">
           {t.dungeons.averageHit(drop.averageHit.next, drop.averageHit.current)}
@@ -296,7 +304,9 @@ function LootRow({ drop }: { drop: RatedDrop }) {
           <span className={`loot-gain is-${drop.advice ?? verdict}`}>
             {gains.length
               ? gains.map(({ key, value }) => <span key={key}>{statText(key, value)}</span>)
-              : advice(drop)}
+              : improves && drop.effect
+                ? t.dungeons.byEffect
+                : advice(drop)}
           </span>
           <ChevronDown size={18} aria-hidden="true" />
         </summary>
