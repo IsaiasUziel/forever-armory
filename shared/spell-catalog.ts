@@ -1,6 +1,6 @@
+import { iconUrl } from './game-art';
 import catalogData from './spell-catalog.json';
 import type { CatalogSpell, SpellTab } from './types';
-
 
 type RawSpell = CatalogSpell & { races?: string[] };
 type RawClass = {
@@ -67,7 +67,9 @@ export function spellCatalogFor(
         (allowed) => normalizeRace(allowed) === normalizedRace,
       );
     })
-    .map(({ races: _races, ...spell }) => spell);
+    .map(({ races: _races, ...spell }) =>
+      spell.icon ? { ...spell, icon: iconUrl(spell.icon) } : spell,
+    );
 
   const usedTabs = new Set(spells.map((spell) => spell.category));
   return {

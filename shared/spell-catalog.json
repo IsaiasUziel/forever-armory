@@ -25,7 +25,7 @@
           "key": "druid-wrath",
           "name": "Wrath",
           "category": "balance",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_abolishmagic.jpg",
+          "icon": "spell_nature_abolishmagic.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -105,7 +105,7 @@
           "key": "druid-moonfire",
           "name": "Moonfire",
           "category": "balance",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_starfall.jpg",
+          "icon": "spell_nature_starfall.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -203,7 +203,7 @@
           "key": "druid-thorns",
           "name": "Thorns",
           "category": "balance",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_thorns.jpg",
+          "icon": "spell_nature_thorns.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -265,7 +265,7 @@
           "key": "druid-entangling-roots",
           "name": "Entangling Roots",
           "category": "balance",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_stranglevines.jpg",
+          "icon": "spell_nature_stranglevines.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -327,7 +327,7 @@
           "key": "druid-nature-s-grasp",
           "name": "Nature's Grasp",
           "category": "balance",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_natureswrath.jpg",
+          "icon": "spell_nature_natureswrath.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -389,7 +389,7 @@
           "key": "druid-teleport-moonglade",
           "name": "Teleport: Moonglade",
           "category": "balance",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_arcane_teleportmoonglade.jpg",
+          "icon": "spell_arcane_teleportmoonglade.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -405,7 +405,7 @@
           "key": "druid-faerie-fire",
           "name": "Faerie Fire",
           "category": "balance",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_faeriefire.jpg",
+          "icon": "spell_nature_faeriefire.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -449,7 +449,7 @@
           "key": "druid-hibernate",
           "name": "Hibernate",
           "category": "balance",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_sleep.jpg",
+          "icon": "spell_nature_sleep.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -484,7 +484,7 @@
           "key": "druid-omen-of-clarity",
           "name": "Omen of Clarity",
           "category": "balance",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_crystalball.jpg",
+          "icon": "spell_nature_crystalball.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -500,7 +500,7 @@
           "key": "druid-starfire",
           "name": "Starfire",
           "category": "balance",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_arcane_starfire.jpg",
+          "icon": "spell_arcane_starfire.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -572,7 +572,7 @@
           "key": "druid-soothe-animal",
           "name": "Soothe Animal",
           "category": "balance",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_hunter_beastsoothe.jpg",
+          "icon": "ability_hunter_beastsoothe.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -607,7 +607,7 @@
           "key": "druid-hurricane",
           "name": "Hurricane",
           "category": "balance",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_cyclone.jpg",
+          "icon": "spell_nature_cyclone.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -642,7 +642,7 @@
           "key": "druid-barkskin",
           "name": "Barkskin",
           "category": "balance",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_stoneclawtotem.jpg",
+          "icon": "spell_nature_stoneclawtotem.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -659,7 +659,7 @@
           "key": "druid-bear-form",
           "name": "Bear Form",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_racial_bearform.jpg",
+          "icon": "ability_racial_bearform.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -675,7 +675,7 @@
           "key": "druid-demoralizing-roar",
           "name": "Demoralizing Roar",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_druid_demoralizingroar.jpg",
+          "icon": "ability_druid_demoralizingroar.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -723,7 +723,7 @@
           "key": "druid-growl",
           "name": "Growl",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_physical_taunt.jpg",
+          "icon": "ability_physical_taunt.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -740,7 +740,7 @@
           "key": "druid-maul",
           "name": "Maul",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_druid_maul.jpg",
+          "icon": "ability_druid_maul.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -811,7 +811,7 @@
           "key": "druid-enrage",
           "name": "Enrage",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_druid_enrage.jpg",
+          "icon": "ability_druid_enrage.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -827,7 +827,7 @@
           "key": "druid-bash",
           "name": "Bash",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_druid_bash.jpg",
+          "icon": "ability_druid_bash.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -865,7 +865,7 @@
           "key": "druid-aquatic-form",
           "name": "Aquatic Form",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_druid_aquaticform.jpg",
+          "icon": "ability_druid_aquaticform.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -881,7 +881,7 @@
           "key": "druid-swipe",
           "name": "Swipe",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_misc_monsterclaw_03.jpg",
+          "icon": "inv_misc_monsterclaw_03.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -934,7 +934,7 @@
           "key": "druid-cat-form",
           "name": "Cat Form",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_druid_catform.jpg",
+          "icon": "ability_druid_catform.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -950,7 +950,7 @@
           "key": "druid-claw",
           "name": "Claw",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_druid_rake.jpg",
+          "icon": "ability_druid_rake.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -1003,7 +1003,7 @@
           "key": "druid-prowl",
           "name": "Prowl",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_ambush.jpg",
+          "icon": "ability_ambush.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -1035,7 +1035,7 @@
           "key": "druid-rip",
           "name": "Rip",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_ghoulfrenzy.jpg",
+          "icon": "ability_ghoulfrenzy.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -1097,7 +1097,7 @@
           "key": "druid-shred",
           "name": "Shred",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_vampiricaura.jpg",
+          "icon": "spell_shadow_vampiricaura.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -1150,7 +1150,7 @@
           "key": "druid-ferocious-bite",
           "name": "Ferocious Bite",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_druid_ferociousbite.jpg",
+          "icon": "ability_druid_ferociousbite.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -1213,7 +1213,7 @@
           "key": "druid-rake",
           "name": "Rake",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_druid_disembowel.jpg",
+          "icon": "ability_druid_disembowel.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -1257,7 +1257,7 @@
           "key": "druid-dash",
           "name": "Dash",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_druid_dash.jpg",
+          "icon": "ability_druid_dash.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -1281,7 +1281,7 @@
           "key": "druid-challenging-roar",
           "name": "Challenging Roar",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_druid_challangingroar.jpg",
+          "icon": "ability_druid_challangingroar.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -1298,7 +1298,7 @@
           "key": "druid-cower",
           "name": "Cower",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_druid_cower.jpg",
+          "icon": "ability_druid_cower.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -1336,7 +1336,7 @@
           "key": "druid-travel-form",
           "name": "Travel Form",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_druid_travelform.jpg",
+          "icon": "ability_druid_travelform.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -1352,7 +1352,7 @@
           "key": "druid-poised",
           "name": "Poised",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_racial_darkflight.jpg",
+          "icon": "ability_racial_darkflight.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -1367,7 +1367,7 @@
           "key": "druid-ravage",
           "name": "Ravage",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_druid_ravage.jpg",
+          "icon": "ability_druid_ravage.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -1411,7 +1411,7 @@
           "key": "druid-track-humanoids",
           "name": "Track Humanoids",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_tracking.jpg",
+          "icon": "ability_tracking.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -1426,7 +1426,7 @@
           "key": "druid-frenzied-regeneration",
           "name": "Frenzied Regeneration",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_bullrush.jpg",
+          "icon": "ability_bullrush.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -1442,7 +1442,7 @@
           "key": "druid-pounce",
           "name": "Pounce",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_druid_supriseattack.jpg",
+          "icon": "ability_druid_supriseattack.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -1477,7 +1477,7 @@
           "key": "druid-dire-bear-form",
           "name": "Dire Bear Form",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_racial_bearform.jpg",
+          "icon": "ability_racial_bearform.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -1493,7 +1493,7 @@
           "key": "druid-feline-grace",
           "name": "Feline Grace",
           "category": "feral-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_feather_01.jpg",
+          "icon": "inv_feather_01.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -1508,7 +1508,7 @@
           "key": "druid-healing-touch",
           "name": "Healing Touch",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_healingtouch.jpg",
+          "icon": "spell_nature_healingtouch.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -1616,7 +1616,7 @@
           "key": "druid-mark-of-the-wild",
           "name": "Mark of the Wild",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_regeneration.jpg",
+          "icon": "spell_nature_regeneration.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -1687,7 +1687,7 @@
           "key": "druid-rejuvenation",
           "name": "Rejuvenation",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_rejuvenation.jpg",
+          "icon": "spell_nature_rejuvenation.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -1795,7 +1795,7 @@
           "key": "druid-regrowth",
           "name": "Regrowth",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_resistnature.jpg",
+          "icon": "spell_nature_resistnature.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -1884,7 +1884,7 @@
           "key": "druid-revive",
           "name": "Revive",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_druid_lunarguidance.jpg",
+          "icon": "ability_druid_lunarguidance.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -1937,7 +1937,7 @@
           "key": "druid-cure-poison",
           "name": "Cure Poison",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_nullifypoison.jpg",
+          "icon": "spell_nature_nullifypoison.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -1954,7 +1954,7 @@
           "key": "druid-rebirth",
           "name": "Rebirth",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_reincarnation.jpg",
+          "icon": "spell_nature_reincarnation.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2012,7 +2012,7 @@
           "key": "druid-remove-curse",
           "name": "Remove Curse",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_removecurse.jpg",
+          "icon": "spell_holy_removecurse.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2029,7 +2029,7 @@
           "key": "druid-abolish-poison",
           "name": "Abolish Poison",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_nullifypoison_02.jpg",
+          "icon": "spell_nature_nullifypoison_02.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2046,7 +2046,7 @@
           "key": "druid-tranquility",
           "name": "Tranquility",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_tranquility.jpg",
+          "icon": "spell_nature_tranquility.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2090,7 +2090,7 @@
           "key": "druid-innervate",
           "name": "Innervate",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_lightning.jpg",
+          "icon": "spell_nature_lightning.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2108,7 +2108,7 @@
           "key": "druid-gift-of-the-wild",
           "name": "Gift of the Wild",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_regeneration.jpg",
+          "icon": "spell_nature_regeneration.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2159,7 +2159,7 @@
           "key": "hunter-aspect-of-the-monkey",
           "name": "Aspect of the Monkey",
           "category": "beast-mastery",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_hunter_aspectofthemonkey.jpg",
+          "icon": "ability_hunter_aspectofthemonkey.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2176,7 +2176,7 @@
           "key": "hunter-aspect-of-the-hawk",
           "name": "Aspect of the Hawk",
           "category": "beast-mastery",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_ravenform.jpg",
+          "icon": "spell_nature_ravenform.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2241,7 +2241,7 @@
           "key": "hunter-call-pet",
           "name": "Call Pet",
           "category": "beast-mastery",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_hunter_beastcall.jpg",
+          "icon": "ability_hunter_beastcall.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2256,7 +2256,7 @@
           "key": "hunter-dismiss-pet",
           "name": "Dismiss Pet",
           "category": "beast-mastery",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_spiritwolf.jpg",
+          "icon": "spell_nature_spiritwolf.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2272,7 +2272,7 @@
           "key": "hunter-feed-pet",
           "name": "Feed Pet",
           "category": "beast-mastery",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_hunter_beasttraining.jpg",
+          "icon": "ability_hunter_beasttraining.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2288,7 +2288,7 @@
           "key": "hunter-revive-pet",
           "name": "Revive Pet",
           "category": "beast-mastery",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_hunter_beastsoothe.jpg",
+          "icon": "ability_hunter_beastsoothe.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2304,7 +2304,7 @@
           "key": "hunter-tame-beast",
           "name": "Tame Beast",
           "category": "beast-mastery",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_hunter_beasttaming.jpg",
+          "icon": "ability_hunter_beasttaming.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2329,7 +2329,7 @@
           "key": "hunter-mend-pet",
           "name": "Mend Pet",
           "category": "beast-mastery",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_hunter_mendpet.jpg",
+          "icon": "ability_hunter_mendpet.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2400,7 +2400,7 @@
           "key": "hunter-eagle-eye",
           "name": "Eagle Eye",
           "category": "beast-mastery",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_hunter_eagleeye.jpg",
+          "icon": "ability_hunter_eagleeye.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2417,7 +2417,7 @@
           "key": "hunter-eyes-of-the-beast",
           "name": "Eyes of the Beast",
           "category": "beast-mastery",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_eyeoftheowl.jpg",
+          "icon": "ability_eyeoftheowl.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2434,7 +2434,7 @@
           "key": "hunter-scare-beast",
           "name": "Scare Beast",
           "category": "beast-mastery",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_druid_cower.jpg",
+          "icon": "ability_druid_cower.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2472,7 +2472,7 @@
           "key": "hunter-aspect-of-the-cheetah",
           "name": "Aspect of the Cheetah",
           "category": "beast-mastery",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_mount_jungletiger.jpg",
+          "icon": "ability_mount_jungletiger.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2488,7 +2488,7 @@
           "key": "hunter-beast-lore",
           "name": "Beast Lore",
           "category": "beast-mastery",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_physical_taunt.jpg",
+          "icon": "ability_physical_taunt.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2505,7 +2505,7 @@
           "key": "hunter-aspect-of-the-beast",
           "name": "Aspect of the Beast",
           "category": "beast-mastery",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_mount_pinktiger.jpg",
+          "icon": "ability_mount_pinktiger.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2545,7 +2545,7 @@
           "key": "hunter-aspect-of-the-pack",
           "name": "Aspect of the Pack",
           "category": "beast-mastery",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_mount_whitetiger.jpg",
+          "icon": "ability_mount_whitetiger.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2561,7 +2561,7 @@
           "key": "hunter-aspect-of-the-wild",
           "name": "Aspect of the Wild",
           "category": "beast-mastery",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_protectionformnature.jpg",
+          "icon": "spell_nature_protectionformnature.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2585,7 +2585,7 @@
           "key": "hunter-tranquilizing-shot",
           "name": "Tranquilizing Shot",
           "category": "beast-mastery",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_drowsy.jpg",
+          "icon": "spell_nature_drowsy.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2604,7 +2604,7 @@
           "key": "hunter-auto-shot",
           "name": "Auto Shot",
           "category": "marksmanship",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_whirlwind.jpg",
+          "icon": "ability_whirlwind.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2620,7 +2620,7 @@
           "key": "hunter-serpent-sting",
           "name": "Serpent Sting",
           "category": "marksmanship",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_hunter_quickshot.jpg",
+          "icon": "ability_hunter_quickshot.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2710,7 +2710,7 @@
           "key": "hunter-arcane-shot",
           "name": "Arcane Shot",
           "category": "marksmanship",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_impalingbolt.jpg",
+          "icon": "ability_impalingbolt.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2798,7 +2798,7 @@
           "key": "hunter-hunter-s-mark",
           "name": "Hunter's Mark",
           "category": "marksmanship",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_hunter_snipershot.jpg",
+          "icon": "ability_hunter_snipershot.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2842,7 +2842,7 @@
           "key": "hunter-concussive-shot",
           "name": "Concussive Shot",
           "category": "marksmanship",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_frost_stun.jpg",
+          "icon": "spell_frost_stun.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2860,7 +2860,7 @@
           "key": "hunter-distracting-shot",
           "name": "Distracting Shot",
           "category": "marksmanship",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_arcane_blink.jpg",
+          "icon": "spell_arcane_blink.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2928,7 +2928,7 @@
           "key": "hunter-multi-shot",
           "name": "Multi-Shot",
           "category": "marksmanship",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_upgrademoonglaive.jpg",
+          "icon": "ability_upgrademoonglaive.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -2946,7 +2946,7 @@
           "key": "hunter-aimed-shot",
           "name": "Aimed Shot",
           "category": "marksmanship",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_spear_07.jpg",
+          "icon": "inv_spear_07.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3014,7 +3014,7 @@
           "key": "hunter-scorpid-sting",
           "name": "Scorpid Sting",
           "category": "marksmanship",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_hunter_criticalshot.jpg",
+          "icon": "ability_hunter_criticalshot.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3031,7 +3031,7 @@
           "key": "hunter-rapid-fire",
           "name": "Rapid Fire",
           "category": "marksmanship",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_hunter_runningshot.jpg",
+          "icon": "ability_hunter_runningshot.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3048,7 +3048,7 @@
           "key": "hunter-flare",
           "name": "Flare",
           "category": "marksmanship",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_fire_flare.jpg",
+          "icon": "spell_fire_flare.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3066,7 +3066,7 @@
           "key": "hunter-viper-sting",
           "name": "Viper Sting",
           "category": "marksmanship",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_hunter_aimedshot.jpg",
+          "icon": "ability_hunter_aimedshot.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3104,7 +3104,7 @@
           "key": "hunter-volley",
           "name": "Volley",
           "category": "marksmanship",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_marksmanship.jpg",
+          "icon": "ability_marksmanship.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3142,7 +3142,7 @@
           "key": "hunter-black-arrow",
           "name": "Black Arrow",
           "category": "marksmanship",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_theblackarrow.jpg",
+          "icon": "ability_theblackarrow.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3166,7 +3166,7 @@
           "key": "hunter-raptor-strike",
           "name": "Raptor Strike",
           "category": "survival",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_meleedamage.jpg",
+          "icon": "ability_meleedamage.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3254,7 +3254,7 @@
           "key": "hunter-track-beasts",
           "name": "Track Beasts",
           "category": "survival",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_tracking.jpg",
+          "icon": "ability_tracking.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3269,7 +3269,7 @@
           "key": "hunter-track-humanoids",
           "name": "Track Humanoids",
           "category": "survival",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_prayerofhealing.jpg",
+          "icon": "spell_holy_prayerofhealing.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3284,7 +3284,7 @@
           "key": "hunter-wing-clip",
           "name": "Wing Clip",
           "category": "survival",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_rogue_trip.jpg",
+          "icon": "ability_rogue_trip.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3319,7 +3319,7 @@
           "key": "hunter-immolation-trap",
           "name": "Immolation Trap",
           "category": "survival",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_fire_flameshock.jpg",
+          "icon": "spell_fire_flameshock.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3368,7 +3368,7 @@
           "key": "hunter-mongoose-bite",
           "name": "Mongoose Bite",
           "category": "survival",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_hunter_swiftstrike.jpg",
+          "icon": "ability_hunter_swiftstrike.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3416,7 +3416,7 @@
           "key": "hunter-track-undead",
           "name": "Track Undead",
           "category": "survival",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_darksummoning.jpg",
+          "icon": "spell_shadow_darksummoning.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3431,7 +3431,7 @@
           "key": "hunter-disengage",
           "name": "Disengage",
           "category": "survival",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_rogue_feint.jpg",
+          "icon": "ability_rogue_feint.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3469,7 +3469,7 @@
           "key": "hunter-freezing-trap",
           "name": "Freezing Trap",
           "category": "survival",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_frost_chainsofice.jpg",
+          "icon": "spell_frost_chainsofice.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3504,7 +3504,7 @@
           "key": "hunter-track-hidden",
           "name": "Track Hidden",
           "category": "survival",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_stealth.jpg",
+          "icon": "ability_stealth.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3519,7 +3519,7 @@
           "key": "hunter-track-elementals",
           "name": "Track Elementals",
           "category": "survival",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_frost_summonwaterelemental.jpg",
+          "icon": "spell_frost_summonwaterelemental.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3534,7 +3534,7 @@
           "key": "hunter-frost-trap",
           "name": "Frost Trap",
           "category": "survival",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_frost_freezingbreath.jpg",
+          "icon": "spell_frost_freezingbreath.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3551,7 +3551,7 @@
           "key": "hunter-feign-death",
           "name": "Feign Death",
           "category": "survival",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_rogue_feigndeath.jpg",
+          "icon": "ability_rogue_feigndeath.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3568,7 +3568,7 @@
           "key": "hunter-lacerate",
           "name": "Lacerate",
           "category": "survival",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_gouge.jpg",
+          "icon": "ability_gouge.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3612,7 +3612,7 @@
           "key": "hunter-track-demons",
           "name": "Track Demons",
           "category": "survival",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_summonfelhunter.jpg",
+          "icon": "spell_shadow_summonfelhunter.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3627,7 +3627,7 @@
           "key": "hunter-explosive-trap",
           "name": "Explosive Trap",
           "category": "survival",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_fire_selfdestruct.jpg",
+          "icon": "spell_fire_selfdestruct.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3662,7 +3662,7 @@
           "key": "hunter-track-giants",
           "name": "Track Giants",
           "category": "survival",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_racial_avatar.jpg",
+          "icon": "ability_racial_avatar.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3677,7 +3677,7 @@
           "key": "hunter-track-dragonkin",
           "name": "Track Dragonkin",
           "category": "survival",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_misc_head_dragon_01.jpg",
+          "icon": "inv_misc_head_dragon_01.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3692,7 +3692,7 @@
           "key": "hunter-beast-training",
           "name": "Beast Training",
           "category": "beast-training",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_hunter_beastcall02.jpg",
+          "icon": "ability_hunter_beastcall02.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3730,7 +3730,7 @@
           "key": "mage-arcane-intellect",
           "name": "Arcane Intellect",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_magicalsentry.jpg",
+          "icon": "spell_holy_magicalsentry.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3783,7 +3783,7 @@
           "key": "mage-conjure-water",
           "name": "Conjure Water",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_drink_06.jpg",
+          "icon": "inv_drink_06.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3847,7 +3847,7 @@
           "key": "mage-conjure-food",
           "name": "Conjure Food",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_misc_food_10.jpg",
+          "icon": "inv_misc_food_10.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3912,7 +3912,7 @@
           "key": "mage-arcane-missiles",
           "name": "Arcane Missiles",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_starfall.jpg",
+          "icon": "spell_nature_starfall.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -3993,7 +3993,7 @@
           "key": "mage-polymorph",
           "name": "Polymorph",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_polymorph.jpg",
+          "icon": "spell_nature_polymorph.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -4037,7 +4037,7 @@
           "key": "mage-dampen-magic",
           "name": "Dampen Magic",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_abolishmagic.jpg",
+          "icon": "spell_nature_abolishmagic.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -4090,7 +4090,7 @@
           "key": "mage-slow-fall",
           "name": "Slow Fall",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_magic_featherfall.jpg",
+          "icon": "spell_magic_featherfall.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -4106,7 +4106,7 @@
           "key": "mage-arcane-explosion",
           "name": "Arcane Explosion",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_wispsplode.jpg",
+          "icon": "spell_nature_wispsplode.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -4162,7 +4162,7 @@
           "key": "mage-amplify-magic",
           "name": "Amplify Magic",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_flashheal.jpg",
+          "icon": "spell_holy_flashheal.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -4206,7 +4206,7 @@
           "key": "mage-remove-lesser-curse",
           "name": "Remove Lesser Curse",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_removecurse.jpg",
+          "icon": "spell_nature_removecurse.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -4223,7 +4223,7 @@
           "key": "mage-blink",
           "name": "Blink",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_arcane_blink.jpg",
+          "icon": "spell_arcane_blink.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -4240,7 +4240,7 @@
           "key": "mage-evocation",
           "name": "Evocation",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_purge.jpg",
+          "icon": "spell_nature_purge.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -4256,7 +4256,7 @@
           "key": "mage-mana-shield",
           "name": "Mana Shield",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_detectlesserinvisibility.jpg",
+          "icon": "spell_shadow_detectlesserinvisibility.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -4312,7 +4312,7 @@
           "key": "mage-teleport-ironforge",
           "name": "Teleport: Ironforge",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_arcane_teleportironforge.jpg",
+          "icon": "spell_arcane_teleportironforge.jpg",
           "races": [
             "Gnomes",
             "High Order Skyborne",
@@ -4333,7 +4333,7 @@
           "key": "mage-teleport-orgrimmar",
           "name": "Teleport: Orgrimmar",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_arcane_teleportorgrimmar.jpg",
+          "icon": "spell_arcane_teleportorgrimmar.jpg",
           "races": [
             "Orc",
             "Troll",
@@ -4354,7 +4354,7 @@
           "key": "mage-teleport-stormwind",
           "name": "Teleport: Stormwind",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_arcane_teleportstormwind.jpg",
+          "icon": "spell_arcane_teleportstormwind.jpg",
           "races": [
             "Gnomes",
             "High Order Skyborne",
@@ -4375,7 +4375,7 @@
           "key": "mage-teleport-undercity",
           "name": "Teleport: Undercity",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_arcane_teleportundercity.jpg",
+          "icon": "spell_arcane_teleportundercity.jpg",
           "races": [
             "Orc",
             "Troll",
@@ -4396,7 +4396,7 @@
           "key": "mage-counterspell",
           "name": "Counterspell",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_frost_iceshock.jpg",
+          "icon": "spell_frost_iceshock.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -4414,7 +4414,7 @@
           "key": "mage-conjure-mana-agate",
           "name": "Conjure Mana Agate",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_misc_gem_emerald_01.jpg",
+          "icon": "inv_misc_gem_emerald_01.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -4430,7 +4430,7 @@
           "key": "mage-teleport-darnassus",
           "name": "Teleport: Darnassus",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_arcane_teleportdarnassus.jpg",
+          "icon": "spell_arcane_teleportdarnassus.jpg",
           "races": [
             "Gnomes",
             "High Order Skyborne",
@@ -4451,7 +4451,7 @@
           "key": "mage-teleport-thunder-bluff",
           "name": "Teleport: Thunder Bluff",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_arcane_teleportthunderbluff.jpg",
+          "icon": "spell_arcane_teleportthunderbluff.jpg",
           "races": [
             "Orc",
             "Troll",
@@ -4472,7 +4472,7 @@
           "key": "mage-mage-armor",
           "name": "Mage Armor",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_magearmor.jpg",
+          "icon": "spell_magearmor.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -4504,7 +4504,7 @@
           "key": "mage-conjure-mana-jade",
           "name": "Conjure Mana Jade",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_misc_gem_emerald_02.jpg",
+          "icon": "inv_misc_gem_emerald_02.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -4520,7 +4520,7 @@
           "key": "mage-portal-ironforge",
           "name": "Portal: Ironforge",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_arcane_portalironforge.jpg",
+          "icon": "spell_arcane_portalironforge.jpg",
           "races": [
             "Gnomes",
             "High Order Skyborne",
@@ -4543,7 +4543,7 @@
           "key": "mage-portal-orgrimmar",
           "name": "Portal: Orgrimmar",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_arcane_portalorgrimmar.jpg",
+          "icon": "spell_arcane_portalorgrimmar.jpg",
           "races": [
             "Orc",
             "Troll",
@@ -4566,7 +4566,7 @@
           "key": "mage-portal-stormwind",
           "name": "Portal: Stormwind",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_arcane_portalstormwind.jpg",
+          "icon": "spell_arcane_portalstormwind.jpg",
           "races": [
             "Gnomes",
             "High Order Skyborne",
@@ -4589,7 +4589,7 @@
           "key": "mage-portal-undercity",
           "name": "Portal: Undercity",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_arcane_portalundercity.jpg",
+          "icon": "spell_arcane_portalundercity.jpg",
           "races": [
             "Orc",
             "Troll",
@@ -4612,7 +4612,7 @@
           "key": "mage-conjure-mana-citrine",
           "name": "Conjure Mana Citrine",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_misc_gem_opal_01.jpg",
+          "icon": "inv_misc_gem_opal_01.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -4628,7 +4628,7 @@
           "key": "mage-portal-darnassus",
           "name": "Portal: Darnassus",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_arcane_portaldarnassus.jpg",
+          "icon": "spell_arcane_portaldarnassus.jpg",
           "races": [
             "Gnomes",
             "High Order Skyborne",
@@ -4651,7 +4651,7 @@
           "key": "mage-portal-thunder-bluff",
           "name": "Portal: Thunder Bluff",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_arcane_portalthunderbluff.jpg",
+          "icon": "spell_arcane_portalthunderbluff.jpg",
           "races": [
             "Orc",
             "Troll",
@@ -4674,7 +4674,7 @@
           "key": "mage-teleport-dalaran",
           "name": "Teleport: Dalaran",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_arcane_teleporthalloftheguardian.jpg",
+          "icon": "spell_arcane_teleporthalloftheguardian.jpg",
           "races": [
             "Gnomes",
             "High Order Skyborne",
@@ -4695,7 +4695,7 @@
           "key": "mage-arcane-brilliance",
           "name": "Arcane Brilliance",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_arcaneintellect.jpg",
+          "icon": "spell_holy_arcaneintellect.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -4713,7 +4713,7 @@
           "key": "mage-conjure-mana-ruby",
           "name": "Conjure Mana Ruby",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_misc_gem_ruby_01.jpg",
+          "icon": "inv_misc_gem_ruby_01.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -4729,7 +4729,7 @@
           "key": "mage-polymorph-cow",
           "name": "Polymorph: Cow",
           "category": "arcane",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_polymorph_cow.jpg",
+          "icon": "spell_nature_polymorph_cow.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -4747,7 +4747,7 @@
           "key": "mage-fireball",
           "name": "Fireball",
           "category": "fire",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_fire_flamebolt.jpg",
+          "icon": "spell_fire_flamebolt.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -4864,7 +4864,7 @@
           "key": "mage-fire-blast",
           "name": "Fire Blast",
           "category": "fire",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_fire_fireball.jpg",
+          "icon": "spell_fire_fireball.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -4942,7 +4942,7 @@
           "key": "mage-flamestrike",
           "name": "Flamestrike",
           "category": "fire",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_fire_selfdestruct.jpg",
+          "icon": "spell_fire_selfdestruct.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -5004,7 +5004,7 @@
           "key": "mage-fire-ward",
           "name": "Fire Ward",
           "category": "fire",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_fire_firearmor.jpg",
+          "icon": "spell_fire_firearmor.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -5057,7 +5057,7 @@
           "key": "mage-scorch",
           "name": "Scorch",
           "category": "fire",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_fire_soulburn.jpg",
+          "icon": "spell_fire_soulburn.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -5128,7 +5128,7 @@
           "key": "mage-frostfire-bolt",
           "name": "Frostfire Bolt",
           "category": "fire",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_mage_frostfirebolt.jpg",
+          "icon": "ability_mage_frostfirebolt.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -5163,7 +5163,7 @@
           "key": "mage-felfire",
           "name": "Fel Fire",
           "category": "fire",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_fire_fireball.jpg",
+          "icon": "spell_fire_fireball.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -5180,7 +5180,7 @@
           "key": "mage-frost-armor",
           "name": "Frost Armor",
           "category": "frost",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_frost_frostarmor02.jpg",
+          "icon": "spell_frost_frostarmor02.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -5212,7 +5212,7 @@
           "key": "mage-frostbolt",
           "name": "Frostbolt",
           "category": "frost",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_frost_frostbolt02.jpg",
+          "icon": "spell_frost_frostbolt02.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -5320,7 +5320,7 @@
           "key": "mage-frost-nova",
           "name": "Frost Nova",
           "category": "frost",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_frost_frostnova.jpg",
+          "icon": "spell_frost_frostnova.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -5364,7 +5364,7 @@
           "key": "mage-blizzard",
           "name": "Blizzard",
           "category": "frost",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_frost_icestorm.jpg",
+          "icon": "spell_frost_icestorm.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -5426,7 +5426,7 @@
           "key": "mage-frost-ward",
           "name": "Frost Ward",
           "category": "frost",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_frost_frostward.jpg",
+          "icon": "spell_frost_frostward.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -5480,7 +5480,7 @@
           "key": "mage-cone-of-cold",
           "name": "Cone of Cold",
           "category": "frost",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_frost_glacier.jpg",
+          "icon": "spell_frost_glacier.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -5533,7 +5533,7 @@
           "key": "mage-ice-armor",
           "name": "Ice Armor",
           "category": "frost",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_frost_frostarmor02.jpg",
+          "icon": "spell_frost_frostarmor02.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -5612,7 +5612,7 @@
           "key": "mage-study",
           "name": "Study",
           "category": "comprehension",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_misc_book_08.jpg",
+          "icon": "inv_misc_book_08.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -5651,7 +5651,7 @@
           "key": "paladin-holy-light",
           "name": "Holy Light",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_holybolt.jpg",
+          "icon": "spell_holy_holybolt.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -5741,7 +5741,7 @@
           "key": "paladin-seal-of-righteousness",
           "name": "Seal of Righteousness",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_thunderbolt.jpg",
+          "icon": "ability_thunderbolt.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -5813,7 +5813,7 @@
           "key": "paladin-purify",
           "name": "Purify",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_purify.jpg",
+          "icon": "spell_holy_purify.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -5830,7 +5830,7 @@
           "key": "paladin-lay-on-hands",
           "name": "Lay on Hands",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_layonhands.jpg",
+          "icon": "spell_holy_layonhands.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -5865,7 +5865,7 @@
           "key": "paladin-redemption",
           "name": "Redemption",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_resurrection.jpg",
+          "icon": "spell_holy_resurrection.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -5918,7 +5918,7 @@
           "key": "paladin-blessing-of-wisdom",
           "name": "Blessing of Wisdom",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_sealofwisdom.jpg",
+          "icon": "spell_holy_sealofwisdom.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -5981,7 +5981,7 @@
           "key": "paladin-consecration",
           "name": "Consecration",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_innerfire.jpg",
+          "icon": "spell_holy_innerfire.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6034,7 +6034,7 @@
           "key": "paladin-exorcism",
           "name": "Exorcism",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_excorcism_02.jpg",
+          "icon": "spell_holy_excorcism_02.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6102,7 +6102,7 @@
           "key": "paladin-flash-of-light",
           "name": "Flash of Light",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_flashheal.jpg",
+          "icon": "spell_holy_flashheal.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6164,7 +6164,7 @@
           "key": "paladin-turn-undead",
           "name": "Turn Undead",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_turnundead.jpg",
+          "icon": "spell_holy_turnundead.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6202,7 +6202,7 @@
           "key": "paladin-seal-of-light",
           "name": "Seal of Light",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_healingaura.jpg",
+          "icon": "spell_holy_healingaura.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6242,7 +6242,7 @@
           "key": "paladin-seal-of-wisdom",
           "name": "Seal of Wisdom",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_righteousnessaura.jpg",
+          "icon": "spell_holy_righteousnessaura.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6274,7 +6274,7 @@
           "key": "paladin-cleanse",
           "name": "Cleanse",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_renew.jpg",
+          "icon": "spell_holy_renew.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6291,7 +6291,7 @@
           "key": "paladin-hammer-of-wrath",
           "name": "Hammer of Wrath",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_thunderclap.jpg",
+          "icon": "ability_thunderclap.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6329,7 +6329,7 @@
           "key": "paladin-holy-wrath",
           "name": "Holy Wrath",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_excorcism.jpg",
+          "icon": "spell_holy_excorcism.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6355,7 +6355,7 @@
           "key": "paladin-greater-blessing-of-wisdom",
           "name": "Greater Blessing of Wisdom",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_greaterblessingofwisdom.jpg",
+          "icon": "spell_holy_greaterblessingofwisdom.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6381,7 +6381,7 @@
           "key": "paladin-devotion-aura",
           "name": "Devotion Aura",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_devotionaura.jpg",
+          "icon": "spell_holy_devotionaura.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6438,7 +6438,7 @@
           "key": "paladin-divine-protection",
           "name": "Divine Protection",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_restoration.jpg",
+          "icon": "spell_holy_restoration.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6464,7 +6464,7 @@
           "key": "paladin-hammer-of-justice",
           "name": "Hammer of Justice",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_sealofmight.jpg",
+          "icon": "spell_holy_sealofmight.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6512,7 +6512,7 @@
           "key": "paladin-blessing-of-protection",
           "name": "Blessing of Protection",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_sealofprotection.jpg",
+          "icon": "spell_holy_sealofprotection.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6550,7 +6550,7 @@
           "key": "paladin-righteous-fury",
           "name": "Righteous Fury",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_sealoffury.jpg",
+          "icon": "spell_holy_sealoffury.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6566,7 +6566,7 @@
           "key": "paladin-seal-of-fury",
           "name": "Seal of Fury",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_retributionaura.jpg",
+          "icon": "spell_holy_retributionaura.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6630,7 +6630,7 @@
           "key": "paladin-blessing-of-freedom",
           "name": "Blessing of Freedom",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_sealofvalor.jpg",
+          "icon": "spell_holy_sealofvalor.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6648,7 +6648,7 @@
           "key": "paladin-blessing-of-kings",
           "name": "Blessing of Kings",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_magic_magearmor.jpg",
+          "icon": "spell_magic_magearmor.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6665,7 +6665,7 @@
           "key": "paladin-concentration-aura",
           "name": "Concentration Aura",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_mindsooth.jpg",
+          "icon": "spell_holy_mindsooth.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6680,7 +6680,7 @@
           "key": "paladin-seal-of-justice",
           "name": "Seal of Justice",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_sealofwrath.jpg",
+          "icon": "spell_holy_sealofwrath.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6696,7 +6696,7 @@
           "key": "paladin-shadow-resistance-aura",
           "name": "Shadow Resistance Aura",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_sealofkings.jpg",
+          "icon": "spell_shadow_sealofkings.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6725,7 +6725,7 @@
           "key": "paladin-divine-intervention",
           "name": "Divine Intervention",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_timestop.jpg",
+          "icon": "spell_nature_timestop.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6742,7 +6742,7 @@
           "key": "paladin-frost-resistance-aura",
           "name": "Frost Resistance Aura",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_frost_wizardmark.jpg",
+          "icon": "spell_frost_wizardmark.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6771,7 +6771,7 @@
           "key": "paladin-divine-shield",
           "name": "Divine Shield",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_divineintervention.jpg",
+          "icon": "spell_holy_divineintervention.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6797,7 +6797,7 @@
           "key": "paladin-fire-resistance-aura",
           "name": "Fire Resistance Aura",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_fire_sealoffire.jpg",
+          "icon": "spell_fire_sealoffire.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6826,7 +6826,7 @@
           "key": "paladin-hammer-of-the-righteous",
           "name": "Hammer of the Righteous",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_paladin_hammeroftherighteous.jpg",
+          "icon": "ability_paladin_hammeroftherighteous.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6844,7 +6844,7 @@
           "key": "paladin-blessing-of-sacrifice",
           "name": "Blessing of Sacrifice",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_sealofsacrifice.jpg",
+          "icon": "spell_holy_sealofsacrifice.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6870,7 +6870,7 @@
           "key": "paladin-greater-blessing-of-kings",
           "name": "Greater Blessing of Kings",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_magic_greaterblessingofkings.jpg",
+          "icon": "spell_magic_greaterblessingofkings.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6887,7 +6887,7 @@
           "key": "paladin-blessing-of-might",
           "name": "Blessing of Might",
           "category": "retribution",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_fistofjustice.jpg",
+          "icon": "spell_holy_fistofjustice.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6959,7 +6959,7 @@
           "key": "paladin-judgement",
           "name": "Judgement",
           "category": "retribution",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_righteousfury.jpg",
+          "icon": "spell_holy_righteousfury.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -6977,7 +6977,7 @@
           "key": "paladin-holy-strike",
           "name": "Holy Strike",
           "category": "retribution",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/classicon_paladin.jpg",
+          "icon": "classicon_paladin.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -7065,7 +7065,7 @@
           "key": "paladin-seal-of-the-crusader",
           "name": "Seal of the Crusader",
           "category": "retribution",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_holysmite.jpg",
+          "icon": "spell_holy_holysmite.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -7121,7 +7121,7 @@
           "key": "paladin-retribution-aura",
           "name": "Retribution Aura",
           "category": "retribution",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_auraoflight.jpg",
+          "icon": "spell_holy_auraoflight.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -7164,7 +7164,7 @@
           "key": "paladin-greater-blessing-of-might",
           "name": "Greater Blessing of Might",
           "category": "retribution",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_greaterblessingofkings.jpg",
+          "icon": "spell_holy_greaterblessingofkings.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -7190,7 +7190,7 @@
           "key": "voice-of-truth",
           "name": "Voice of Truth",
           "category": "utility",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/134229.jpg",
+          "icon": "134229.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -7222,7 +7222,7 @@
           "key": "priest-power-word-fortitude",
           "name": "Power Word: Fortitude",
           "category": "discipline",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_wordfortitude.jpg",
+          "icon": "spell_holy_wordfortitude.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -7284,7 +7284,7 @@
           "key": "priest-power-word-shield",
           "name": "Power Word: Shield",
           "category": "discipline",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_powerwordshield.jpg",
+          "icon": "spell_holy_powerwordshield.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -7392,7 +7392,7 @@
           "key": "priest-confounding-flash",
           "name": "Confounding Flash",
           "category": "discipline",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_paladin_blindinglight2.jpg",
+          "icon": "ability_paladin_blindinglight2.jpg",
           "races": [
             "Gnomes"
           ],
@@ -7412,7 +7412,7 @@
           "key": "priest-starshards",
           "name": "Starshards",
           "category": "discipline",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_arcane_starfire.jpg",
+          "icon": "spell_arcane_starfire.jpg",
           "races": [
             "Night elves"
           ],
@@ -7493,7 +7493,7 @@
           "key": "priest-inner-fire",
           "name": "Inner Fire",
           "category": "discipline",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_innerfire.jpg",
+          "icon": "spell_holy_innerfire.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -7549,7 +7549,7 @@
           "key": "priest-dispel-magic",
           "name": "Dispel Magic",
           "category": "discipline",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_dispelmagic.jpg",
+          "icon": "spell_holy_dispelmagic.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -7575,7 +7575,7 @@
           "key": "priest-contingency-plan",
           "name": "Contingency Plan",
           "category": "discipline",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_priest_soulwarding.jpg",
+          "icon": "ability_priest_soulwarding.jpg",
           "races": [
             "Gnomes"
           ],
@@ -7631,7 +7631,7 @@
           "key": "priest-elune-s-grace",
           "name": "Elune's Grace",
           "category": "discipline",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_elunesgrace.jpg",
+          "icon": "spell_holy_elunesgrace.jpg",
           "races": [
             "Night elves"
           ],
@@ -7651,7 +7651,7 @@
           "key": "priest-feedback",
           "name": "Feedback",
           "category": "discipline",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_ritualofsacrifice.jpg",
+          "icon": "spell_shadow_ritualofsacrifice.jpg",
           "races": [
             "Human"
           ],
@@ -7707,7 +7707,7 @@
           "key": "priest-shackle-undead",
           "name": "Shackle Undead",
           "category": "discipline",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_slow.jpg",
+          "icon": "spell_nature_slow.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -7742,7 +7742,7 @@
           "key": "priest-mana-burn",
           "name": "Mana Burn",
           "category": "discipline",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_manaburn.jpg",
+          "icon": "spell_shadow_manaburn.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -7795,7 +7795,7 @@
           "key": "priest-divine-spirit",
           "name": "Divine Spirit",
           "category": "discipline",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_divinespirit.jpg",
+          "icon": "spell_holy_divinespirit.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -7839,7 +7839,7 @@
           "key": "priest-levitate",
           "name": "Levitate",
           "category": "discipline",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_layonhands.jpg",
+          "icon": "spell_holy_layonhands.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -7855,7 +7855,7 @@
           "key": "priest-prayer-of-fortitude",
           "name": "Prayer of Fortitude",
           "category": "discipline",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_prayeroffortitude.jpg",
+          "icon": "spell_holy_prayeroffortitude.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -7883,7 +7883,7 @@
           "key": "priest-prayer-of-spirit",
           "name": "Prayer of Spirit",
           "category": "discipline",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_prayerofspirit.jpg",
+          "icon": "spell_holy_prayerofspirit.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -7900,7 +7900,7 @@
           "key": "priest-lesser-heal",
           "name": "Lesser Heal",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_lesserheal.jpg",
+          "icon": "spell_holy_lesserheal.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -7935,7 +7935,7 @@
           "key": "priest-smite",
           "name": "Smite",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_holysmite.jpg",
+          "icon": "spell_holy_holysmite.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -8015,7 +8015,7 @@
           "key": "priest-renew",
           "name": "Renew",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_renew.jpg",
+          "icon": "spell_holy_renew.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -8114,7 +8114,7 @@
           "key": "priest-desperate-prayer",
           "name": "Desperate Prayer",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_restoration.jpg",
+          "icon": "spell_holy_restoration.jpg",
           "races": [
             "Dwarf"
           ],
@@ -8181,7 +8181,7 @@
           "key": "priest-divine-grace",
           "name": "Divine Grace",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_priest_savinggrace.jpg",
+          "icon": "ability_priest_savinggrace.jpg",
           "races": [
             "Human"
           ],
@@ -8255,7 +8255,7 @@
           "key": "priest-resurrection",
           "name": "Resurrection",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_resurrection.jpg",
+          "icon": "spell_holy_resurrection.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -8308,7 +8308,7 @@
           "key": "priest-cure-disease",
           "name": "Cure Disease",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_nullifydisease.jpg",
+          "icon": "spell_holy_nullifydisease.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -8325,7 +8325,7 @@
           "key": "priest-heal",
           "name": "Heal",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_heal.jpg",
+          "icon": "spell_holy_heal.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -8369,7 +8369,7 @@
           "key": "priest-chastise",
           "name": "Chastise",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_chastise.jpg",
+          "icon": "spell_holy_chastise.jpg",
           "races": [
             "Dwarf"
           ],
@@ -8430,7 +8430,7 @@
           "key": "priest-fear-ward",
           "name": "Fear Ward",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_excorcism.jpg",
+          "icon": "spell_holy_excorcism.jpg",
           "races": [
             "Dwarf"
           ],
@@ -8451,7 +8451,7 @@
           "key": "priest-flash-heal",
           "name": "Flash Heal",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_flashheal.jpg",
+          "icon": "spell_holy_flashheal.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -8522,7 +8522,7 @@
           "key": "priest-holy-fire",
           "name": "Holy Fire",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_searinglight.jpg",
+          "icon": "spell_holy_searinglight.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -8602,7 +8602,7 @@
           "key": "priest-prayer-of-healing",
           "name": "Prayer of Healing",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_prayerofhealing02.jpg",
+          "icon": "spell_holy_prayerofhealing02.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -8656,7 +8656,7 @@
           "key": "priest-abolish-disease",
           "name": "Abolish Disease",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_nullifydisease.jpg",
+          "icon": "spell_nature_nullifydisease.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -8673,7 +8673,7 @@
           "key": "priest-greater-heal",
           "name": "Greater Heal",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_greaterheal.jpg",
+          "icon": "spell_holy_greaterheal.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -8727,7 +8727,7 @@
           "key": "priest-lightwell",
           "name": "Lightwell",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_summonlightwell.jpg",
+          "icon": "spell_holy_summonlightwell.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -8762,7 +8762,7 @@
           "key": "priest-lightwell-renew",
           "name": "Lightwell Renew",
           "category": "holy",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_summonlightwell.jpg",
+          "icon": "spell_holy_summonlightwell.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -8778,7 +8778,7 @@
           "key": "priest-shadow-word-pain",
           "name": "Shadow Word: Pain",
           "category": "shadow-magic",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_shadowwordpain.jpg",
+          "icon": "spell_shadow_shadowwordpain.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -8858,7 +8858,7 @@
           "key": "priest-fade",
           "name": "Fade",
           "category": "shadow-magic",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_magic_lesserinvisibilty.jpg",
+          "icon": "spell_magic_lesserinvisibilty.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -8920,7 +8920,7 @@
           "key": "priest-hex-of-weakness",
           "name": "Hex of Weakness",
           "category": "shadow-magic",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_fingerofdeath.jpg",
+          "icon": "spell_shadow_fingerofdeath.jpg",
           "races": [
             "Troll"
           ],
@@ -8985,7 +8985,7 @@
           "key": "priest-mind-blast",
           "name": "Mind Blast",
           "category": "shadow-magic",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_unholyfrenzy.jpg",
+          "icon": "spell_shadow_unholyfrenzy.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -9083,7 +9083,7 @@
           "key": "priest-touch-of-weakness",
           "name": "Touch of Weakness",
           "category": "shadow-magic",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_deadofnight.jpg",
+          "icon": "spell_shadow_deadofnight.jpg",
           "races": [
             "Undead"
           ],
@@ -9142,7 +9142,7 @@
           "key": "priest-psychic-scream",
           "name": "Psychic Scream",
           "category": "shadow-magic",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_psychicscream.jpg",
+          "icon": "spell_shadow_psychicscream.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -9186,7 +9186,7 @@
           "key": "priest-dark-sacrifice",
           "name": "Dark Sacrifice",
           "category": "shadow-magic",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_powerinfusion_shadow.jpg",
+          "icon": "spell_holy_powerinfusion_shadow.jpg",
           "races": [
             "Undead"
           ],
@@ -9237,7 +9237,7 @@
           "key": "priest-devouring-plague",
           "name": "Devouring Plague",
           "category": "shadow-magic",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_devouringplague.jpg",
+          "icon": "spell_shadow_devouringplague.jpg",
           "races": [
             "Undead"
           ],
@@ -9308,7 +9308,7 @@
           "key": "priest-mind-soothe",
           "name": "Mind Soothe",
           "category": "shadow-magic",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_mindsooth.jpg",
+          "icon": "spell_holy_mindsooth.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -9343,7 +9343,7 @@
           "key": "priest-shadowguard",
           "name": "Shadowguard",
           "category": "shadow-magic",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_lightningshield.jpg",
+          "icon": "spell_nature_lightningshield.jpg",
           "races": [
             "Troll"
           ],
@@ -9402,7 +9402,7 @@
           "key": "priest-mind-vision",
           "name": "Mind Vision",
           "category": "shadow-magic",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_mindvision.jpg",
+          "icon": "spell_holy_mindvision.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -9428,7 +9428,7 @@
           "key": "priest-mind-control",
           "name": "Mind Control",
           "category": "shadow-magic",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_shadowworddominate.jpg",
+          "icon": "spell_shadow_shadowworddominate.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -9463,7 +9463,7 @@
           "key": "priest-shadow-protection",
           "name": "Shadow Protection",
           "category": "shadow-magic",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_antishadow.jpg",
+          "icon": "spell_shadow_antishadow.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -9498,7 +9498,7 @@
           "key": "priest-shadow-word-death",
           "name": "Shadow Word: Death",
           "category": "shadow-magic",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_demonicfortitude.jpg",
+          "icon": "spell_shadow_demonicfortitude.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -9546,7 +9546,7 @@
           "key": "priest-prayer-of-shadow-protection",
           "name": "Prayer of Shadow Protection",
           "category": "shadow-magic",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_holy_prayerofshadowprotection.jpg",
+          "icon": "spell_holy_prayerofshadowprotection.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -9591,7 +9591,7 @@
           "key": "rogue-eviscerate",
           "name": "Eviscerate",
           "category": "assassination",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_rogue_eviscerate.jpg",
+          "icon": "ability_rogue_eviscerate.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -9681,7 +9681,7 @@
           "key": "rogue-slice-and-dice",
           "name": "Slice and Dice",
           "category": "assassination",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_rogue_slicedice.jpg",
+          "icon": "ability_rogue_slicedice.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -9707,7 +9707,7 @@
           "key": "rogue-expose-armor",
           "name": "Expose Armor",
           "category": "assassination",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_warrior_riposte.jpg",
+          "icon": "ability_warrior_riposte.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -9760,7 +9760,7 @@
           "key": "rogue-garrote",
           "name": "Garrote",
           "category": "assassination",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_rogue_garrote.jpg",
+          "icon": "ability_rogue_garrote.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -9822,7 +9822,7 @@
           "key": "rogue-ambush",
           "name": "Ambush",
           "category": "assassination",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_rogue_ambush.jpg",
+          "icon": "ability_rogue_ambush.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -9884,7 +9884,7 @@
           "key": "rogue-rupture",
           "name": "Rupture",
           "category": "assassination",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_rogue_rupture.jpg",
+          "icon": "ability_rogue_rupture.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -9946,7 +9946,7 @@
           "key": "rogue-cheap-shot",
           "name": "Cheap Shot",
           "category": "assassination",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_cheapshot.jpg",
+          "icon": "ability_cheapshot.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -9963,7 +9963,7 @@
           "key": "rogue-kidney-shot",
           "name": "Kidney Shot",
           "category": "assassination",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_rogue_kidneyshot.jpg",
+          "icon": "ability_rogue_kidneyshot.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -9991,7 +9991,7 @@
           "key": "rogue-sinister-strike",
           "name": "Sinister Strike",
           "category": "combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_ritualofsacrifice.jpg",
+          "icon": "spell_shadow_ritualofsacrifice.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10071,7 +10071,7 @@
           "key": "rogue-backstab",
           "name": "Backstab",
           "category": "combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_backstab.jpg",
+          "icon": "ability_backstab.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10161,7 +10161,7 @@
           "key": "rogue-gouge",
           "name": "Gouge",
           "category": "combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_gouge.jpg",
+          "icon": "ability_gouge.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10219,7 +10219,7 @@
           "key": "rogue-evasion",
           "name": "Evasion",
           "category": "combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_shadowward.jpg",
+          "icon": "spell_shadow_shadowward.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10235,7 +10235,7 @@
           "key": "rogue-sprint",
           "name": "Sprint",
           "category": "combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_rogue_sprint.jpg",
+          "icon": "ability_rogue_sprint.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10267,7 +10267,7 @@
           "key": "rogue-kick",
           "name": "Kick",
           "category": "combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_kick.jpg",
+          "icon": "ability_kick.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10315,7 +10315,7 @@
           "key": "rogue-feint",
           "name": "Feint",
           "category": "combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_rogue_feint.jpg",
+          "icon": "ability_rogue_feint.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10374,7 +10374,7 @@
           "key": "rogue-shank",
           "name": "Shank",
           "category": "combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_theblackarrow.jpg",
+          "icon": "ability_theblackarrow.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10402,7 +10402,7 @@
           "key": "rogue-stealth",
           "name": "Stealth",
           "category": "subtlety",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_stealth.jpg",
+          "icon": "ability_stealth.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10442,7 +10442,7 @@
           "key": "rogue-pick-pocket",
           "name": "Pick Pocket",
           "category": "subtlety",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_misc_bag_11.jpg",
+          "icon": "inv_misc_bag_11.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10458,7 +10458,7 @@
           "key": "rogue-sap",
           "name": "Sap",
           "category": "subtlety",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_sap.jpg",
+          "icon": "ability_sap.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10493,7 +10493,7 @@
           "key": "rogue-poised",
           "name": "Poised",
           "category": "subtlety",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_rogue_fleetfooted.jpg",
+          "icon": "ability_rogue_fleetfooted.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10508,7 +10508,7 @@
           "key": "rogue-distract",
           "name": "Distract",
           "category": "subtlety",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_rogue_distract.jpg",
+          "icon": "ability_rogue_distract.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10526,7 +10526,7 @@
           "key": "rogue-vanish",
           "name": "Vanish",
           "category": "subtlety",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_vanish.jpg",
+          "icon": "ability_vanish.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10550,7 +10550,7 @@
           "key": "rogue-detect-traps",
           "name": "Detect Traps",
           "category": "subtlety",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_spy.jpg",
+          "icon": "ability_spy.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10565,7 +10565,7 @@
           "key": "rogue-disarm-trap",
           "name": "Disarm Trap",
           "category": "subtlety",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_grimward.jpg",
+          "icon": "spell_shadow_grimward.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10581,7 +10581,7 @@
           "key": "rogue-blind",
           "name": "Blind",
           "category": "subtlety",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_mindsteal.jpg",
+          "icon": "spell_shadow_mindsteal.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10599,7 +10599,7 @@
           "key": "rogue-safe-fall",
           "name": "Safe Fall",
           "category": "subtlety",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_feather_01.jpg",
+          "icon": "inv_feather_01.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10614,7 +10614,7 @@
           "key": "rogue-pick-lock",
           "name": "Pick Lock",
           "category": "lockpicking",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_moonkey.jpg",
+          "icon": "spell_nature_moonkey.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10630,7 +10630,7 @@
           "key": "rogue-crippling-poison",
           "name": "Crippling Poison",
           "category": "poisons",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_poisonsting.jpg",
+          "icon": "ability_poisonsting.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10645,7 +10645,7 @@
           "key": "rogue-instant-poison",
           "name": "Instant Poison",
           "category": "poisons",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_poisons.jpg",
+          "icon": "ability_poisons.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10660,7 +10660,7 @@
           "key": "rogue-poisons",
           "name": "Poisons",
           "category": "poisons",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/trade_brewpoison.jpg",
+          "icon": "trade_brewpoison.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10675,7 +10675,7 @@
           "key": "rogue-mind-numbing-poison",
           "name": "Mind-numbing Poison",
           "category": "poisons",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_nullifydisease.jpg",
+          "icon": "spell_nature_nullifydisease.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10690,7 +10690,7 @@
           "key": "rogue-instant-poison-ii",
           "name": "Instant Poison II",
           "category": "poisons",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_poisons.jpg",
+          "icon": "ability_poisons.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10705,7 +10705,7 @@
           "key": "rogue-deadly-poison",
           "name": "Deadly Poison",
           "category": "poisons",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_rogue_dualweild.jpg",
+          "icon": "ability_rogue_dualweild.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10720,7 +10720,7 @@
           "key": "rogue-wound-poison",
           "name": "Wound Poison",
           "category": "poisons",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_misc_herb_16.jpg",
+          "icon": "inv_misc_herb_16.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10735,7 +10735,7 @@
           "key": "rogue-blinding-powder",
           "name": "Blinding Powder",
           "category": "poisons",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_misc_ammo_gunpowder_02.jpg",
+          "icon": "inv_misc_ammo_gunpowder_02.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10750,7 +10750,7 @@
           "key": "rogue-instant-poison-iii",
           "name": "Instant Poison III",
           "category": "poisons",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_poisons.jpg",
+          "icon": "ability_poisons.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10765,7 +10765,7 @@
           "key": "rogue-deadly-poison-ii",
           "name": "Deadly Poison II",
           "category": "poisons",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_rogue_dualweild.jpg",
+          "icon": "ability_rogue_dualweild.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10780,7 +10780,7 @@
           "key": "rogue-mind-numbing-poison-ii",
           "name": "Mind-numbing Poison II",
           "category": "poisons",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_nullifydisease.jpg",
+          "icon": "spell_nature_nullifydisease.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10795,7 +10795,7 @@
           "key": "rogue-wound-poison-ii",
           "name": "Wound Poison II",
           "category": "poisons",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_misc_herb_16.jpg",
+          "icon": "inv_misc_herb_16.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10810,7 +10810,7 @@
           "key": "rogue-instant-poison-iv",
           "name": "Instant Poison IV",
           "category": "poisons",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_poisons.jpg",
+          "icon": "ability_poisons.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10825,7 +10825,7 @@
           "key": "rogue-deadly-poison-iii",
           "name": "Deadly Poison III",
           "category": "poisons",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_rogue_dualweild.jpg",
+          "icon": "ability_rogue_dualweild.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10840,7 +10840,7 @@
           "key": "rogue-wound-poison-iii",
           "name": "Wound Poison III",
           "category": "poisons",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_misc_herb_16.jpg",
+          "icon": "inv_misc_herb_16.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10855,7 +10855,7 @@
           "key": "rogue-crippling-poison-ii",
           "name": "Crippling Poison II",
           "category": "poisons",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_poisonsting.jpg",
+          "icon": "ability_poisonsting.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10870,7 +10870,7 @@
           "key": "rogue-instant-poison-v",
           "name": "Instant Poison V",
           "category": "poisons",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_poisons.jpg",
+          "icon": "ability_poisons.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10885,7 +10885,7 @@
           "key": "rogue-mind-numbing-poison-iii",
           "name": "Mind-numbing Poison III",
           "category": "poisons",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_nullifydisease.jpg",
+          "icon": "spell_nature_nullifydisease.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10900,7 +10900,7 @@
           "key": "rogue-deadly-poison-iv",
           "name": "Deadly Poison IV",
           "category": "poisons",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_rogue_dualweild.jpg",
+          "icon": "ability_rogue_dualweild.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10915,7 +10915,7 @@
           "key": "rogue-wound-poison-iv",
           "name": "Wound Poison IV",
           "category": "poisons",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_misc_herb_16.jpg",
+          "icon": "inv_misc_herb_16.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10930,7 +10930,7 @@
           "key": "rogue-deadly-poison-v",
           "name": "Deadly Poison V",
           "category": "poisons",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_rogue_dualweild.jpg",
+          "icon": "ability_rogue_dualweild.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10946,7 +10946,7 @@
           "key": "rogue-instant-poison-vi",
           "name": "Instant Poison VI",
           "category": "poisons",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_poisons.jpg",
+          "icon": "ability_poisons.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -10980,7 +10980,7 @@
           "key": "shaman-lightning-bolt",
           "name": "Lightning Bolt",
           "category": "elemental-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_lightning.jpg",
+          "icon": "spell_nature_lightning.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -11078,7 +11078,7 @@
           "key": "shaman-earth-shock",
           "name": "Earth Shock",
           "category": "elemental-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_earthshock.jpg",
+          "icon": "spell_nature_earthshock.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -11156,7 +11156,7 @@
           "key": "shaman-earthbind-totem",
           "name": "Earthbind Totem",
           "category": "elemental-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_strengthofearthtotem02.jpg",
+          "icon": "spell_nature_strengthofearthtotem02.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -11173,7 +11173,7 @@
           "key": "shaman-stoneclaw-totem",
           "name": "Stoneclaw Totem",
           "category": "elemental-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_stoneclawtotem.jpg",
+          "icon": "spell_nature_stoneclawtotem.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -11235,7 +11235,7 @@
           "key": "shaman-flame-shock",
           "name": "Flame Shock",
           "category": "elemental-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_fire_flameshock.jpg",
+          "icon": "spell_fire_flameshock.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -11304,7 +11304,7 @@
           "key": "shaman-searing-totem",
           "name": "Searing Totem",
           "category": "elemental-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_fire_searingtotem.jpg",
+          "icon": "spell_fire_searingtotem.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -11360,7 +11360,7 @@
           "key": "shaman-fire-nova",
           "name": "Fire Nova",
           "category": "elemental-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_fire_sealoffire.jpg",
+          "icon": "spell_fire_sealoffire.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -11418,7 +11418,7 @@
           "key": "shaman-purge",
           "name": "Purge",
           "category": "elemental-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_purge.jpg",
+          "icon": "spell_nature_purge.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -11444,7 +11444,7 @@
           "key": "shaman-call-of-the-elements",
           "name": "Call of the Elements",
           "category": "elemental-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shaman_dropall_01.jpg",
+          "icon": "spell_shaman_dropall_01.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -11459,7 +11459,7 @@
           "key": "shaman-frost-shock",
           "name": "Frost Shock",
           "category": "elemental-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_frost_frostshock.jpg",
+          "icon": "spell_frost_frostshock.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -11507,7 +11507,7 @@
           "key": "shaman-totemic-recall",
           "name": "Totemic Recall",
           "category": "elemental-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shaman_totemrecall.jpg",
+          "icon": "spell_shaman_totemrecall.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -11522,7 +11522,7 @@
           "key": "shaman-magma-totem",
           "name": "Magma Totem",
           "category": "elemental-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_fire_selfdestruct.jpg",
+          "icon": "spell_fire_selfdestruct.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -11562,7 +11562,7 @@
           "key": "shaman-call-of-the-ancestors",
           "name": "Call of the Ancestors",
           "category": "elemental-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shaman_dropall_02.jpg",
+          "icon": "spell_shaman_dropall_02.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -11577,7 +11577,7 @@
           "key": "shaman-chain-lightning",
           "name": "Chain Lightning",
           "category": "elemental-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_chainlightning.jpg",
+          "icon": "spell_nature_chainlightning.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -11625,7 +11625,7 @@
           "key": "shaman-call-of-the-spirits",
           "name": "Call of the Spirits",
           "category": "elemental-combat",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shaman_dropall_03.jpg",
+          "icon": "spell_shaman_dropall_03.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -11640,7 +11640,7 @@
           "key": "shaman-rockbiter-weapon",
           "name": "Rockbiter Weapon",
           "category": "enhancement",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_rockbiter.jpg",
+          "icon": "spell_nature_rockbiter.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -11704,7 +11704,7 @@
           "key": "shaman-stoneskin-totem",
           "name": "Stoneskin Totem",
           "category": "enhancement",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_stoneskintotem.jpg",
+          "icon": "spell_nature_stoneskintotem.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -11760,7 +11760,7 @@
           "key": "shaman-lightning-shield",
           "name": "Lightning Shield",
           "category": "enhancement",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_lightningshield.jpg",
+          "icon": "spell_nature_lightningshield.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -11824,7 +11824,7 @@
           "key": "shaman-flametongue-weapon",
           "name": "Flametongue Weapon",
           "category": "enhancement",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_fire_flametounge.jpg",
+          "icon": "spell_fire_flametounge.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -11880,7 +11880,7 @@
           "key": "shaman-strength-of-earth-totem",
           "name": "Strength of Earth Totem",
           "category": "enhancement",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_earthbindtotem.jpg",
+          "icon": "spell_nature_earthbindtotem.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -11929,7 +11929,7 @@
           "key": "shaman-frostbrand-weapon",
           "name": "Frostbrand Weapon",
           "category": "enhancement",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_frost_frostbrand.jpg",
+          "icon": "spell_frost_frostbrand.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -11977,7 +11977,7 @@
           "key": "shaman-ghost-wolf",
           "name": "Ghost Wolf",
           "category": "enhancement",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_spiritwolf.jpg",
+          "icon": "spell_nature_spiritwolf.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -11993,7 +11993,7 @@
           "key": "shaman-totemic-call",
           "name": "Totemic Call",
           "category": "enhancement",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_shaman_totemrelocation.jpg",
+          "icon": "ability_shaman_totemrelocation.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12011,7 +12011,7 @@
           "key": "shaman-water-breathing",
           "name": "Water Breathing",
           "category": "enhancement",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_demonbreath.jpg",
+          "icon": "spell_shadow_demonbreath.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12028,7 +12028,7 @@
           "key": "shaman-frost-resistance-totem",
           "name": "Frost Resistance Totem",
           "category": "enhancement",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_frostresistancetotem_01.jpg",
+          "icon": "spell_frostresistancetotem_01.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12060,7 +12060,7 @@
           "key": "shaman-far-sight",
           "name": "Far Sight",
           "category": "enhancement",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_farsight.jpg",
+          "icon": "spell_nature_farsight.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12077,7 +12077,7 @@
           "key": "shaman-fire-resistance-totem",
           "name": "Fire Resistance Totem",
           "category": "enhancement",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_fireresistancetotem_01.jpg",
+          "icon": "spell_fireresistancetotem_01.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12109,7 +12109,7 @@
           "key": "shaman-flametongue-totem",
           "name": "Flametongue Totem",
           "category": "enhancement",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_guardianward.jpg",
+          "icon": "spell_nature_guardianward.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12149,7 +12149,7 @@
           "key": "shaman-water-walking",
           "name": "Water Walking",
           "category": "enhancement",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_frost_windwalkon.jpg",
+          "icon": "spell_frost_windwalkon.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12166,7 +12166,7 @@
           "key": "shaman-astral-recall",
           "name": "Astral Recall",
           "category": "enhancement",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_astralrecal.jpg",
+          "icon": "spell_nature_astralrecal.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12183,7 +12183,7 @@
           "key": "shaman-grounding-totem",
           "name": "Grounding Totem",
           "category": "enhancement",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_groundingtotem.jpg",
+          "icon": "spell_nature_groundingtotem.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12200,7 +12200,7 @@
           "key": "shaman-nature-resistance-totem",
           "name": "Nature Resistance Totem",
           "category": "enhancement",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_natureresistancetotem.jpg",
+          "icon": "spell_nature_natureresistancetotem.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12232,7 +12232,7 @@
           "key": "shaman-windfury-weapon",
           "name": "Windfury Weapon",
           "category": "enhancement",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_cyclone.jpg",
+          "icon": "spell_nature_cyclone.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12272,7 +12272,7 @@
           "key": "shaman-windfury-totem",
           "name": "Windfury Totem",
           "category": "enhancement",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_windfury.jpg",
+          "icon": "spell_nature_windfury.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12304,7 +12304,7 @@
           "key": "shaman-sentry-totem",
           "name": "Sentry Totem",
           "category": "enhancement",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_removecurse.jpg",
+          "icon": "spell_nature_removecurse.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12320,7 +12320,7 @@
           "key": "shaman-windwall-totem",
           "name": "Windwall Totem",
           "category": "enhancement",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_earthbind.jpg",
+          "icon": "spell_nature_earthbind.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12352,7 +12352,7 @@
           "key": "shaman-grace-of-air-totem",
           "name": "Grace of Air Totem",
           "category": "enhancement",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_invisibilitytotem.jpg",
+          "icon": "spell_nature_invisibilitytotem.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12385,7 +12385,7 @@
           "key": "shaman-healing-wave",
           "name": "Healing Wave",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_magicimmunity.jpg",
+          "icon": "spell_nature_magicimmunity.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12484,7 +12484,7 @@
           "key": "shaman-ancestral-spirit",
           "name": "Ancestral Spirit",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_regenerate.jpg",
+          "icon": "spell_nature_regenerate.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12537,7 +12537,7 @@
           "key": "shaman-cure-poison",
           "name": "Cure Poison",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_nullifypoison.jpg",
+          "icon": "spell_nature_nullifypoison.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12554,7 +12554,7 @@
           "key": "shaman-tremor-totem",
           "name": "Tremor Totem",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_tremortotem.jpg",
+          "icon": "spell_nature_tremortotem.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12570,7 +12570,7 @@
           "key": "shaman-healing-stream-totem",
           "name": "Healing Stream Totem",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_spear_04.jpg",
+          "icon": "inv_spear_04.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12618,7 +12618,7 @@
           "key": "shaman-lesser-healing-wave",
           "name": "Lesser Healing Wave",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_healingwavelesser.jpg",
+          "icon": "spell_nature_healingwavelesser.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12680,7 +12680,7 @@
           "key": "shaman-cure-disease",
           "name": "Cure Disease",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_removedisease.jpg",
+          "icon": "spell_nature_removedisease.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12697,7 +12697,7 @@
           "key": "shaman-poison-cleansing-totem",
           "name": "Poison Cleansing Totem",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_poisoncleansingtotem.jpg",
+          "icon": "spell_nature_poisoncleansingtotem.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12713,7 +12713,7 @@
           "key": "shaman-mana-spring-totem",
           "name": "Mana Spring Totem",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_manaregentotem.jpg",
+          "icon": "spell_nature_manaregentotem.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12753,7 +12753,7 @@
           "key": "shaman-reincarnation",
           "name": "Reincarnation",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_reincarnation.jpg",
+          "icon": "spell_nature_reincarnation.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12769,7 +12769,7 @@
           "key": "shaman-disease-cleansing-totem",
           "name": "Disease Cleansing Totem",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_diseasecleansingtotem.jpg",
+          "icon": "spell_nature_diseasecleansingtotem.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12785,7 +12785,7 @@
           "key": "shaman-chain-heal",
           "name": "Chain Heal",
           "category": "restoration",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_healingwavegreater.jpg",
+          "icon": "spell_nature_healingwavegreater.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12839,7 +12839,7 @@
           "key": "warlock-corruption",
           "name": "Corruption",
           "category": "affliction",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_abominationexplosion.jpg",
+          "icon": "spell_shadow_abominationexplosion.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12911,7 +12911,7 @@
           "key": "warlock-curse-of-weakness",
           "name": "Curse of Weakness",
           "category": "affliction",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_curseofmannoroth.jpg",
+          "icon": "spell_shadow_curseofmannoroth.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -12973,7 +12973,7 @@
           "key": "warlock-life-tap",
           "name": "Life Tap",
           "category": "affliction",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_burningspirit.jpg",
+          "icon": "spell_shadow_burningspirit.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13023,7 +13023,7 @@
           "key": "warlock-bane-of-agony",
           "name": "Bane of Agony",
           "category": "affliction",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_curseofsargeras.jpg",
+          "icon": "spell_shadow_curseofsargeras.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13085,7 +13085,7 @@
           "key": "warlock-fear",
           "name": "Fear",
           "category": "affliction",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_possession.jpg",
+          "icon": "spell_shadow_possession.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13120,7 +13120,7 @@
           "key": "warlock-drain-soul",
           "name": "Drain Soul",
           "category": "affliction",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_haunting.jpg",
+          "icon": "spell_shadow_haunting.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13164,7 +13164,7 @@
           "key": "warlock-curse-of-recklessness",
           "name": "Curse of Recklessness",
           "category": "affliction",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_unholystrength.jpg",
+          "icon": "spell_shadow_unholystrength.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13208,7 +13208,7 @@
           "key": "warlock-drain-life",
           "name": "Drain Life",
           "category": "affliction",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_lifedrain02.jpg",
+          "icon": "spell_shadow_lifedrain02.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13270,7 +13270,7 @@
           "key": "warlock-curse-of-the-elements",
           "name": "Curse of the Elements",
           "category": "affliction",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/warlock_curse_shadow.jpg",
+          "icon": "warlock_curse_shadow.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13314,7 +13314,7 @@
           "key": "warlock-drain-mana",
           "name": "Drain Mana",
           "category": "affliction",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_siphonmana.jpg",
+          "icon": "spell_shadow_siphonmana.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13358,7 +13358,7 @@
           "key": "warlock-curse-of-tongues",
           "name": "Curse of Tongues",
           "category": "affliction",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_curseoftounges.jpg",
+          "icon": "spell_shadow_curseoftounges.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13384,7 +13384,7 @@
           "key": "warlock-howl-of-terror",
           "name": "Howl of Terror",
           "category": "affliction",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_deathscream.jpg",
+          "icon": "spell_shadow_deathscream.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13410,7 +13410,7 @@
           "key": "warlock-death-coil",
           "name": "Death Coil",
           "category": "affliction",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_deathcoil.jpg",
+          "icon": "spell_shadow_deathcoil.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13448,7 +13448,7 @@
           "key": "warlock-bane-of-doom",
           "name": "Bane of Doom",
           "category": "affliction",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_auraofdarkness.jpg",
+          "icon": "spell_shadow_auraofdarkness.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13466,7 +13466,7 @@
           "key": "warlock-demon-skin",
           "name": "Demon Skin",
           "category": "demonology",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_ragingscream.jpg",
+          "icon": "spell_shadow_ragingscream.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13490,7 +13490,7 @@
           "key": "warlock-summon-imp",
           "name": "Summon Imp",
           "category": "demonology",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_summonimp.jpg",
+          "icon": "spell_shadow_summonimp.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13506,7 +13506,7 @@
           "key": "warlock-create-healthstone",
           "name": "Create Healthstone",
           "category": "demonology",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_stone_04.jpg",
+          "icon": "inv_stone_04.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13554,7 +13554,7 @@
           "key": "warlock-summon-voidwalker",
           "name": "Summon Voidwalker",
           "category": "demonology",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_summonvoidwalker.jpg",
+          "icon": "spell_shadow_summonvoidwalker.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13570,7 +13570,7 @@
           "key": "warlock-health-funnel",
           "name": "Health Funnel",
           "category": "demonology",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_lifedrain.jpg",
+          "icon": "spell_shadow_lifedrain.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13641,7 +13641,7 @@
           "key": "warlock-unending-breath",
           "name": "Unending Breath",
           "category": "demonology",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_demonbreath.jpg",
+          "icon": "spell_shadow_demonbreath.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13658,7 +13658,7 @@
           "key": "warlock-create-soulstone",
           "name": "Create Soulstone",
           "category": "demonology",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_soulgem.jpg",
+          "icon": "spell_shadow_soulgem.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13706,7 +13706,7 @@
           "key": "warlock-demon-armor",
           "name": "Demon Armor",
           "category": "demonology",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_ragingscream.jpg",
+          "icon": "spell_shadow_ragingscream.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13754,7 +13754,7 @@
           "key": "warlock-ritual-of-summoning",
           "name": "Ritual of Summoning",
           "category": "demonology",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_twilight.jpg",
+          "icon": "spell_shadow_twilight.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13771,7 +13771,7 @@
           "key": "warlock-summon-incubus",
           "name": "Summon Incubus",
           "category": "demonology",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_warlock_incubus.jpg",
+          "icon": "ability_warlock_incubus.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13787,7 +13787,7 @@
           "key": "warlock-summon-succubus",
           "name": "Summon Succubus",
           "category": "demonology",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_summonsuccubus.jpg",
+          "icon": "spell_shadow_summonsuccubus.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13803,7 +13803,7 @@
           "key": "warlock-eye-of-kilrogg",
           "name": "Eye of Kilrogg",
           "category": "demonology",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_evileye.jpg",
+          "icon": "spell_shadow_evileye.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13820,7 +13820,7 @@
           "key": "warlock-sense-demons",
           "name": "Sense Demons",
           "category": "demonology",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_metamorphosis.jpg",
+          "icon": "spell_shadow_metamorphosis.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13835,7 +13835,7 @@
           "key": "warlock-detect-invisibility",
           "name": "Detect Invisibility",
           "category": "demonology",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_detectinvisibility.jpg",
+          "icon": "spell_shadow_detectinvisibility.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13870,7 +13870,7 @@
           "key": "warlock-banish",
           "name": "Banish",
           "category": "demonology",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_cripple.jpg",
+          "icon": "spell_shadow_cripple.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13896,7 +13896,7 @@
           "key": "warlock-create-firestone",
           "name": "Create Firestone",
           "category": "demonology",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_misc_gem_bloodstone_02.jpg",
+          "icon": "inv_misc_gem_bloodstone_02.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13936,7 +13936,7 @@
           "key": "warlock-subjugate-demon",
           "name": "Subjugate Demon",
           "category": "demonology",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_enslavedemon.jpg",
+          "icon": "spell_shadow_enslavedemon.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13971,7 +13971,7 @@
           "key": "warlock-summon-felhunter",
           "name": "Summon Felhunter",
           "category": "demonology",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_summonfelhunter.jpg",
+          "icon": "spell_shadow_summonfelhunter.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -13987,7 +13987,7 @@
           "key": "warlock-shadow-ward",
           "name": "Shadow Ward",
           "category": "demonology",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_antishadow.jpg",
+          "icon": "spell_shadow_antishadow.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -14032,7 +14032,7 @@
           "key": "warlock-create-spellstone",
           "name": "Create Spellstone",
           "category": "demonology",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_misc_gem_sapphire_01.jpg",
+          "icon": "inv_misc_gem_sapphire_01.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -14064,7 +14064,7 @@
           "key": "warlock-inferno",
           "name": "Inferno",
           "category": "demonology",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_summoninfernal.jpg",
+          "icon": "spell_shadow_summoninfernal.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -14083,7 +14083,7 @@
           "key": "warlock-portal-of-summoning",
           "name": "Portal of Summoning",
           "category": "demonology",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_misc_rune_10.jpg",
+          "icon": "inv_misc_rune_10.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -14102,7 +14102,7 @@
           "key": "warlock-ritual-of-doom",
           "name": "Ritual of Doom",
           "category": "demonology",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_antimagicshell.jpg",
+          "icon": "spell_shadow_antimagicshell.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -14121,7 +14121,7 @@
           "key": "warlock-immolate",
           "name": "Immolate",
           "category": "destruction",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_fire_immolation.jpg",
+          "icon": "spell_fire_immolation.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -14202,7 +14202,7 @@
           "key": "warlock-shadow-bolt",
           "name": "Shadow Bolt",
           "category": "destruction",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_shadowbolt.jpg",
+          "icon": "spell_shadow_shadowbolt.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -14301,7 +14301,7 @@
           "key": "warlock-searing-pain",
           "name": "Searing Pain",
           "category": "destruction",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_fire_soulburn.jpg",
+          "icon": "spell_fire_soulburn.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -14363,7 +14363,7 @@
           "key": "warlock-rain-of-fire",
           "name": "Rain of Fire",
           "category": "destruction",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_shadow_rainoffire.jpg",
+          "icon": "spell_shadow_rainoffire.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -14407,7 +14407,7 @@
           "key": "warlock-hellfire",
           "name": "Hellfire",
           "category": "destruction",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_fire_incinerate.jpg",
+          "icon": "spell_fire_incinerate.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -14439,7 +14439,7 @@
           "key": "warlock-soul-fire",
           "name": "Soul Fire",
           "category": "destruction",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_fire_fireball02.jpg",
+          "icon": "spell_fire_fireball02.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -14486,7 +14486,7 @@
           "key": "warrior-battle-stance",
           "name": "Battle Stance",
           "category": "arms",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_warrior_offensivestance.jpg",
+          "icon": "ability_warrior_offensivestance.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -14502,7 +14502,7 @@
           "key": "warrior-heroic-strike",
           "name": "Heroic Strike",
           "category": "arms",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_rogue_ambush.jpg",
+          "icon": "ability_rogue_ambush.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -14592,7 +14592,7 @@
           "key": "warrior-charge",
           "name": "Charge",
           "category": "arms",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_warrior_charge.jpg",
+          "icon": "ability_warrior_charge.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -14627,7 +14627,7 @@
           "key": "warrior-rend",
           "name": "Rend",
           "category": "arms",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_gouge.jpg",
+          "icon": "ability_gouge.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -14698,7 +14698,7 @@
           "key": "warrior-thunder-clap",
           "name": "Thunder Clap",
           "category": "arms",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_thunderclap.jpg",
+          "icon": "spell_nature_thunderclap.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -14760,7 +14760,7 @@
           "key": "warrior-hamstring",
           "name": "Hamstring",
           "category": "arms",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_shockwave.jpg",
+          "icon": "ability_shockwave.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -14795,7 +14795,7 @@
           "key": "warrior-overpower",
           "name": "Overpower",
           "category": "arms",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_meleedamage.jpg",
+          "icon": "ability_meleedamage.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -14843,7 +14843,7 @@
           "key": "warrior-tactical-mastery",
           "name": "Tactical Mastery",
           "category": "arms",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_enchantarmor.jpg",
+          "icon": "spell_nature_enchantarmor.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -14858,7 +14858,7 @@
           "key": "warrior-mocking-blow",
           "name": "Mocking Blow",
           "category": "arms",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_warrior_punishingblow.jpg",
+          "icon": "ability_warrior_punishingblow.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -14916,7 +14916,7 @@
           "key": "warrior-retaliation",
           "name": "Retaliation",
           "category": "arms",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_warrior_challange.jpg",
+          "icon": "ability_warrior_challange.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -14932,7 +14932,7 @@
           "key": "warrior-victory-rush",
           "name": "Victory Rush",
           "category": "arms",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_warrior_devastate.jpg",
+          "icon": "ability_warrior_devastate.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -14949,7 +14949,7 @@
           "key": "warrior-battle-shout",
           "name": "Battle Shout",
           "category": "fury",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_warrior_battleshout.jpg",
+          "icon": "ability_warrior_battleshout.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -15014,7 +15014,7 @@
           "key": "warrior-demoralizing-shout",
           "name": "Demoralizing Shout",
           "category": "fury",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_warrior_warcry.jpg",
+          "icon": "ability_warrior_warcry.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -15062,7 +15062,7 @@
           "key": "warrior-cleave",
           "name": "Cleave",
           "category": "fury",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_warrior_cleave.jpg",
+          "icon": "ability_warrior_cleave.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -15115,7 +15115,7 @@
           "key": "warrior-slam",
           "name": "Slam",
           "category": "fury",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_warrior_decisivestrike.jpg",
+          "icon": "ability_warrior_decisivestrike.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -15173,7 +15173,7 @@
           "key": "warrior-intimidating-shout",
           "name": "Intimidating Shout",
           "category": "fury",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_golemthunderclap.jpg",
+          "icon": "ability_golemthunderclap.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -15191,7 +15191,7 @@
           "key": "warrior-execute",
           "name": "Execute",
           "category": "fury",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_sword_48.jpg",
+          "icon": "inv_sword_48.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -15244,7 +15244,7 @@
           "key": "warrior-challenging-shout",
           "name": "Challenging Shout",
           "category": "fury",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_bullrush.jpg",
+          "icon": "ability_bullrush.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -15261,7 +15261,7 @@
           "key": "warrior-berserker-rage",
           "name": "Berserker Rage",
           "category": "fury",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_ancestralguardian.jpg",
+          "icon": "spell_nature_ancestralguardian.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -15277,7 +15277,7 @@
           "key": "warrior-berserker-stance",
           "name": "Berserker Stance",
           "category": "fury",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_racial_avatar.jpg",
+          "icon": "ability_racial_avatar.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -15293,7 +15293,7 @@
           "key": "warrior-intercept",
           "name": "Intercept",
           "category": "fury",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_rogue_sprint.jpg",
+          "icon": "ability_rogue_sprint.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -15331,7 +15331,7 @@
           "key": "warrior-whirlwind",
           "name": "Whirlwind",
           "category": "fury",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_whirlwind.jpg",
+          "icon": "ability_whirlwind.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -15348,7 +15348,7 @@
           "key": "warrior-pummel",
           "name": "Pummel",
           "category": "fury",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/inv_gauntlets_04.jpg",
+          "icon": "inv_gauntlets_04.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -15376,7 +15376,7 @@
           "key": "warrior-recklessness",
           "name": "Recklessness",
           "category": "fury",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_criticalstrike.jpg",
+          "icon": "ability_criticalstrike.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -15392,7 +15392,7 @@
           "key": "warrior-bloodrage",
           "name": "Bloodrage",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_racial_bloodrage.jpg",
+          "icon": "ability_racial_bloodrage.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -15409,7 +15409,7 @@
           "key": "warrior-defensive-stance",
           "name": "Defensive Stance",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_warrior_defensivestance.jpg",
+          "icon": "ability_warrior_defensivestance.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -15425,7 +15425,7 @@
           "key": "warrior-sunder-armor",
           "name": "Sunder Armor",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_warrior_sunder.jpg",
+          "icon": "ability_warrior_sunder.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -15478,7 +15478,7 @@
           "key": "warrior-taunt",
           "name": "Taunt",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/spell_nature_reincarnation.jpg",
+          "icon": "spell_nature_reincarnation.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -15495,7 +15495,7 @@
           "key": "warrior-shield-bash",
           "name": "Shield Bash",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_warrior_shieldbash.jpg",
+          "icon": "ability_warrior_shieldbash.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -15533,7 +15533,7 @@
           "key": "warrior-revenge",
           "name": "Revenge",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_warrior_revenge.jpg",
+          "icon": "ability_warrior_revenge.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -15602,7 +15602,7 @@
           "key": "warrior-shield-block",
           "name": "Shield Block",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_defend.jpg",
+          "icon": "ability_defend.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -15619,7 +15619,7 @@
           "key": "warrior-disarm",
           "name": "Disarm",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_warrior_disarm.jpg",
+          "icon": "ability_warrior_disarm.jpg",
           "ranks": [
             {
               "rank": 1,
@@ -15637,7 +15637,7 @@
           "key": "warrior-shield-wall",
           "name": "Shield Wall",
           "category": "protection",
-          "icon": "https://render.worldofwarcraft.com/us/icons/56/ability_warrior_shieldwall.jpg",
+          "icon": "ability_warrior_shieldwall.jpg",
           "ranks": [
             {
               "rank": 1,

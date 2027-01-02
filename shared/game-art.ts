@@ -1,5 +1,12 @@
-// Classic talent-tab ids, which name the in-game tree backgrounds. Keyed by
-// the English class and tree names that Blizzard returns.
+import spareIcons from './spare-icons.json';
+
+export const BLIZZARD_ICONS = 'https://render.worldofwarcraft.com/classic-us/icons/56';
+export const WOWHEAD_ICONS = 'https://wow.zamimg.com/images/wow/icons/large';
+export const SPARE_ICONS: ReadonlySet<string> = new Set(spareIcons);
+
+export const iconUrl = (file: string): string =>
+  SPARE_ICONS.has(file) ? `/api/game-art/icons/${file}` : `${BLIZZARD_ICONS}/${file}`;
+
 const TREE_ART: Record<string, Record<string, number>> = {
   Druid: { Balance: 283, 'Feral Combat': 281, Restoration: 282 },
   Hunter: { 'Beast Mastery': 361, Marksmanship: 363, Survival: 362 },
@@ -16,14 +23,11 @@ export const TREE_ART_IDS = new Set(
   Object.values(TREE_ART).flatMap((trees) => Object.values(trees)),
 );
 
-/** Same-origin URL of a tree's background, or undefined for unknown trees. */
 export function treeArt(className: string, treeName: string): string | undefined {
   const id = TREE_ART[className]?.[treeName];
   return id ? `/api/game-art/talents/${id}.jpg` : undefined;
 }
 
-// Equipment slots map to the game's empty-slot icons. The back slot reuses
-// the chest icon, as the game does.
 const SLOT_ART: Record<string, string> = {
   HEAD: 'head',
   NECK: 'neck',

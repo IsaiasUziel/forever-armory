@@ -624,10 +624,11 @@ test('spell catalog covers every class, filters races, and excludes talents', as
         (spell) =>
           !spell.icon ||
           spell.icon.startsWith(
-            'https://render.worldofwarcraft.com/us/icons/56/',
-          ),
+            'https://render.worldofwarcraft.com/classic-us/icons/56/',
+          ) ||
+          spell.icon.startsWith('/api/game-art/icons/'),
       ),
-      `${characterClass} icons must use Blizzard's CDN`,
+      `${characterClass} icons must use Blizzard's CDN or the game art route`,
     );
   }
 
@@ -637,7 +638,11 @@ test('spell catalog covers every class, filters races, and excludes talents', as
   );
   assert.equal(
     holyLight?.icon,
-    'https://render.worldofwarcraft.com/us/icons/56/spell_holy_holybolt.jpg',
+    'https://render.worldofwarcraft.com/classic-us/icons/56/spell_holy_holybolt.jpg',
+  );
+  const hunter = await client.spellCatalog('us', 'Hunter');
+  assert.ok(
+    hunter.spells.some(({ icon }) => icon === '/api/game-art/icons/ability_hunter_aimedshot.jpg'),
   );
   assert.equal(holyLight?.ranks[0].level, 1);
   assert.equal(holyLight?.ranks[0].spellId, 635);

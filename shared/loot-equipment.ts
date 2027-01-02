@@ -1,9 +1,8 @@
 import type { LootSet, RatedDrop } from './dungeon-loot';
+import { iconUrl } from './game-art';
 import { GAME_NAMES, SCHOOLS, STAT_KEYS, type ItemStats, type StatKey } from './item-stats';
 import { piecesNeeded } from './set-bonuses';
 import type { Character, EquipmentItem, ItemSetInfo, ItemStatLine } from './types';
-
-const ICONS = 'https://render.worldofwarcraft.com/classic-us/icons/56';
 
 const BASE_STATS = new Set<StatKey>([
   'strength', 'agility', 'stamina', 'intellect',
@@ -59,7 +58,7 @@ export function lootEquipment(
     name: piece.name,
     quality: piece.quality,
     itemLevel: piece.itemLevel,
-    ...(piece.icon ? { icon: `${ICONS}/${piece.icon}` } : {}),
+    ...(piece.icon ? { icon: iconUrl(piece.icon) } : {}),
     stats: [],
     enchantments: [],
     details: {

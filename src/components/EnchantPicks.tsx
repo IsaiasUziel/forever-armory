@@ -7,6 +7,7 @@ import {
   type EnchantCatalog,
   type EnchantChoice,
 } from '../../shared/enchants';
+import { iconUrl } from '../../shared/game-art';
 import { playstyleAt, type Playstyle } from '../../shared/playstyles';
 import type { Character, EquipmentItem } from '../../shared/types';
 import { useI18n } from '../i18n';
@@ -14,7 +15,6 @@ import { useWayText } from '../lib/use-way-text';
 import { ItemIcon, mainStats, useStatText } from './GearStats';
 import { LootNote } from './LootNote';
 
-const ICONS = 'https://render.worldofwarcraft.com/classic-us/icons/56';
 const ROWS = 3;
 
 const rowKey = ({ enchant: { id, name } }: EnchantChoice) => `${id}-${name}`;
@@ -63,7 +63,7 @@ function EnchantRow({
       <details className="loot-piece">
         <summary>
           <span className="loot-peek">
-            <ItemIcon src={`${ICONS}/${enchant.icon}.jpg`} />
+            <ItemIcon src={iconUrl(`${enchant.icon}.jpg`)} />
             <span className="loot-copy">
               <span className="item-name" lang="en">
                 {enchant.name}
