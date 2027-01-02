@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ChevronDown, Compass, Crown, Flame, LoaderCircle, Shield, Sparkles, Swords } from 'lucide-react';
+import { buildName } from '../../shared/build-names';
 import { openGoals } from '../../shared/gear-goals';
 import { normalizeSpellSelections } from '../../shared/spell-selections';
 import { chosenPlaystyle, plannedPlaystyle, playstylesFor } from '../../shared/playstyles';
@@ -46,7 +47,7 @@ function NextUnlocks({
   catalog: SpellCatalogResponse | null;
   training: SpellTrainingPlan;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const unlocks = upcomingCoreRanks(
     training,
     catalog?.spells ?? [],
@@ -60,7 +61,7 @@ function NextUnlocks({
         <h2>{t.unlocks.title}</h2>
       </header>
       <p className="muted">
-        {t.unlocks.intro(`${training.build} ${character.class}`)}
+        {t.unlocks.intro(`${buildName(training.build ?? '', lang)} ${character.class}`)}
       </p>
       <ol className="unlock-list">
         {levels.map((level) => (

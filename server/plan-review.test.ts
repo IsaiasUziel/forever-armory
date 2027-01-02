@@ -3,11 +3,13 @@ import test from 'node:test';
 import { computedSteps } from '../shared/computed-steps';
 import type { Character, GuideAction } from '../shared/types';
 import { withoutExperience } from './capped-experience';
+import { withOwnClass } from './class-words';
 import { reviewGuide } from './guide';
 import { withoutInternals } from './internal-text';
 import { repeatsStep } from './plan-review';
 import { withQuestZones } from './quest-zones';
 import { spanishWords } from './spanish-words';
+import { withoutUnknownRanks } from './unknown-ranks';
 
 const hero = {
   region: 'us', name: 'Test', surname: 'Hero', slug: 'test-hero', level: 25,
@@ -281,6 +283,75 @@ test('at the level cap no text promises experience', () => {
   assert.ok(actions.every(({ reason }) => reason && !reason.includes('experiencia')));
   assert.match(plan(capped, own, true).summary, /experiencia/);
   assert.match(plan(hero, steps).summary, /experiencia/);
+});
+
+test('no text claims to know which ranks the player has not learned', () => {
+  for (const [text, expected] of [
+    ['Visita a Gest para los rangos de hechizos que faltan.',
+      'Visita a Gest para los rangos de hechizos que te falten.'],
+    ['Aprende los rangos que aún no tienes y descansa.', 'Aprende los rangos que te falten y descansa.'],
+    ['Revisa el rango que te falta.', 'Revisa el rango que te falte.'],
+    ['Entrena tus hechizos pendientes.', 'Entrena tus hechizos que te falten.'],
+    ['Learn the missing spell ranks from Gest.', 'Learn any missing spell ranks from Gest.'],
+    ["Ask Gest for the ranks you're missing.", 'Ask Gest for the ranks you may be missing.'],
+    ['Encanta tu arma. Te faltan 11 rangos de hechizos.', 'Encanta tu arma.'],
+    ['Aún no has aprendido varios hechizos. Descansa.', 'Descansa.'],
+    ['You are missing several spell ranks. Rest.', 'Rest.'],
+  ])
+    assert.equal(withoutUnknownRanks(text), expected);
+  for (const text of [
+    'Consulta a Gest si te faltan rangos.', 'Si falta alguno, habla con Gest.',
+    'Te falta poder con hechizos.', 'Encanta las piezas que faltan.', 'Te faltan 2 misiones.',
+    'Ask Gest if you are missing any ranks.', 'If one is missing, ask Gest.',
+    'Revisa los rangos que te falten.', 'Learn any missing ranks.',
+  ])
+    assert.equal(withoutUnknownRanks(text), text);
+});
+
+test('the plan calls the character by its own class', () => {
+  const priest = withOwnClass('Priest');
+  for (const [text, expected] of [
+    ['Tu hechicero de sombras gana poder.', 'Tu sacerdote de sombras gana poder.'],
+    ['Como Hechicera, usa Mind Blast.', 'Como Sacerdotisa, usa Mind Blast.'],
+    ['Como mago, te conviene el intelecto.', 'Como sacerdote, te conviene el intelecto.'],
+    ['Ayuda a un grupo. Sirve para un hechicero.', 'Ayuda a un grupo. Sirve para un sacerdote.'],
+  ])
+    assert.equal(priest(text), expected);
+  for (const text of [
+    'Tu sacerdote gana poder.', 'Pide agua a un mago.', 'Evita a los hechiceros.',
+    'Interrumpe al hechicero.', 'Protege a tu guerrero del grupo.', 'Cuídate de un hechicero enemigo.',
+  ])
+    assert.equal(priest(text), text);
+  assert.equal(withOwnClass('Mage')('Tu mago y tu bruja.'), 'Tu mago y tu maga.');
+});
+
+test('the corrections for ranks, class and branch reach every text of the plan', () => {
+  const shadow = {
+    ...hero, level: 60, class: 'Priest', race: 'Troll', faction: 'Horde', questsInProgress: [],
+    specialization: {
+      name: 'Shadow Magic', spentPoints: 51, totalPoints: 51, unspentPoints: 0, talents: [],
+      branches: [{ name: 'Shadow Magic', spentPoints: 51, talents: [] }],
+    },
+  } as unknown as Character;
+  const own = computedSteps(shadow, 'dungeons', 'es');
+  const text = 'Tu hechicero de Shadow Magic revisa los rangos que faltan.';
+  const plan = (answersQuestion: boolean) =>
+    reviewGuide(
+      {
+        summary: text, missingInformation: ['No sabemos los rangos que faltan.'], actions: [],
+        computedSteps: Object.fromEntries(own.map(({ id }) => [id, { priority: 'high', reason: text }])),
+      },
+      'model', shadow, '', 'es', own, false, [], [], answersQuestion,
+    ).guide;
+  const { summary, actions, missingInformation } = plan(false);
+  const training = actions.find(({ stepId }) => stepId === 'training')!;
+  const corrected = 'Tu sacerdote de Shadow revisa los rangos que te falten.';
+  assert.equal(summary, corrected);
+  assert.equal(training.reason, corrected);
+  assert.equal(training.priority, 'medium');
+  assert.deepEqual(missingInformation, ['No sabemos los rangos que faltan.']);
+  assert.match(plan(true).summary, /que faltan/);
+  assert.match(own.find(({ id }) => id === 'training')!.action.reason, /principales de Shadow que/);
 });
 
 test('internal names never reach the plan', () => {

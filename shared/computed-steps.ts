@@ -15,6 +15,7 @@ import {
   type Dungeon,
   type DungeonReview,
 } from './dungeon-loot';
+import { buildName } from './build-names';
 import { questRewards, rewardItem, type RewardLead } from './dungeon-rewards';
 import { isPartOf, placeKey } from './dungeon-sheet';
 import { reviewLevelingGear, type RatedPiece } from './gear-catalog';
@@ -137,8 +138,6 @@ const COLLECTED_TOPIC =
 const RANK_TOPIC = /\brank|\brango|train|learn|aprend|entren|instructor|expert|artisan|artesan/i;
 const QUEST_LOG_TOPIC =
   /(active|current|pending) quests|quest log|misiones (activas|actuales|pendientes|en curso)|registro de misiones/i;
-
-const BUILD_NAMES_ES: Record<string, string> = { Hybrid: 'Híbrido' };
 
 const text = {
   en: {
@@ -327,9 +326,9 @@ const text = {
       `${name} rango ${rank} (nivel ${level})`,
     upcoming: (ranks: string) => `Todavía no disponibles: ${ranks}.`,
     trainingReason: (build: string) =>
-      `Son los rangos principales de ${BUILD_NAMES_ES[build] ?? build} para tu nivel, según la referencia de hechizos de Forever.`,
+      `Son los rangos principales de ${build} para tu nivel, según la referencia de hechizos de Forever.`,
     lastRanksReason: (build: string, from: number, to: number) =>
-      `Son los rangos principales de ${BUILD_NAMES_ES[build] ?? build} que se abren del nivel ${from} al ${to}, según la referencia de hechizos de Forever.`,
+      `Son los rangos principales de ${build} que se abren del nivel ${from} al ${to}, según la referencia de hechizos de Forever.`,
     fromBooks: (ranks: string) => `Estos no los enseña el instructor, se aprenden con un libro: ${ranks}.`,
     booksGroup: 'Se aprenden con un libro',
     questsTitle: (count: number, zone: string) =>
@@ -582,6 +581,7 @@ function trainingStep(
   const checks = unconfirmed.filter(({ book }) => !book);
   const books = unconfirmed.filter(({ book }) => book);
   if (!checks.length || !plan.build) return [];
+  const build = buildName(plan.build, language);
   const locked = upcomingCoreRanks(plan, spells, character.level).slice(0, UPCOMING_RANKS);
   const upcoming = locked
     .map(({ name, rank, unlocksAtLevel }) => t.upcomingRank(name, rank, unlocksAtLevel))
@@ -590,6 +590,7 @@ function trainingStep(
   const professions = character.professions.map(({ name }) => name.toLowerCase());
   return [{
     id: 'training',
+    ...(isCapped ? { keepsPriority: true as const } : {}),
     covers: ({ title, category }) =>
       (category === 'training'
         ? SPELL_TOPIC.test(title)
@@ -601,8 +602,8 @@ function trainingStep(
       category: 'training',
       priority: isCapped ? 'medium' : 'high',
       reason: isCapped
-        ? t.lastRanksReason(plan.build, from, character.level)
-        : t.trainingReason(plan.build),
+        ? t.lastRanksReason(build, from, character.level)
+        : t.trainingReason(build),
       nextStep: [
         t.training(checks.map(({ label }) => label).join(', ')),
         books.length && t.fromBooks(books.map(({ label, book }) => `${label} (${book})`).join(', ')),
