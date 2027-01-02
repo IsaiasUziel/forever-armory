@@ -27,7 +27,7 @@ import { EnchantPicks } from './EnchantPicks';
 import { EffectNote } from './EffectNote';
 import { ItemIcon, mainGains, merged, useStatText } from './GearStats';
 import { GoalToggle, type GoalMarks } from './GoalToggle';
-import { ItemTooltipBody } from './ItemTooltip';
+import { ItemTooltipBody, useItemTooltip } from './ItemTooltip';
 import { LootNote } from './LootNote';
 import { SetLossDetail, SetLossMark } from './SetLoss';
 
@@ -196,6 +196,63 @@ export function UpgradeGroup({
   );
 }
 
+function PieceTile({
+  upgrade,
+  catalog,
+  character,
+  isPicked,
+  onPick,
+}: Pick<ListProps, 'catalog' | 'character'> & {
+  upgrade: Upgrade;
+  isPicked: boolean;
+  onPick: () => void;
+}) {
+  const { rating } = upgrade;
+  const item = useMemo(
+    () => lootEquipment(rating, catalog.sets, character),
+    [rating, catalog, character],
+  );
+  const { anchor, triggerProps, tooltip } = useItemTooltip(item, 'right', onPick);
+  return (
+    <li className={`quality-${rating.piece.quality.toLowerCase()}`}>
+      <button
+        {...triggerProps}
+        className="piece-tile"
+        aria-pressed={isPicked}
+        aria-label={rating.piece.name}
+        onClick={onPick}
+      >
+        <ItemIcon src={item.icon} anchor={anchor} />
+      </button>
+      {tooltip}
+    </li>
+  );
+}
+
+function PieceTiles({ upgrades, ...props }: ListProps & GoalMarks & { upgrades: Upgrade[] }) {
+  const { catalog, character } = props;
+  const [picked, setPicked] = useState<number | null>(null);
+  const shown = upgrades.filter(({ rating }) => rating.item === picked);
+  return (
+    <>
+      <ul className="piece-tiles">
+        {upgrades.map((upgrade) => {
+          const { item } = upgrade.rating;
+          const isPicked = item === picked;
+          return (
+            <PieceTile
+              key={item}
+              {...{ upgrade, catalog, character, isPicked }}
+              onPick={() => setPicked(isPicked ? null : item)}
+            />
+          );
+        })}
+      </ul>
+      {shown.length > 0 && <Rows upgrades={shown} {...props} />}
+    </>
+  );
+}
+
 function FilterRow({
   filters,
   filter,
@@ -355,10 +412,7 @@ export function SlotUpgradeList({
           <summary>
             {t.upgrades.unrated(uncertain.length)} <ChevronDown size={15} aria-hidden="true" />
           </summary>
-          <Rows upgrades={uncertain.slice(0, MOST_ROWS)} knownLoss={knownLoss} {...props} />
-          {uncertain.length > MOST_ROWS && (
-            <p className="muted">{t.upgrades.highest(MOST_ROWS)}</p>
-          )}
+          <PieceTiles upgrades={uncertain} knownLoss={knownLoss} {...props} />
         </details>
       )}
       <details className="loot-about">

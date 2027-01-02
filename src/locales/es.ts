@@ -491,7 +491,6 @@ export const es: Messages = {
       count === 1
         ? '1 pieza con un efecto que no podemos comparar'
         : `${count} piezas con efectos que no podemos comparar`,
-    highest: (count) => `Estas son las ${count} de mayor nivel de objeto.`,
     nothing: 'No conocemos nada claramente mejor para esta casilla con tu nivel y tu estilo.',
     nothingIn: (zone) => `No conocemos nada claramente mejor para esta casilla en ${zone}.`,
     gets: 'Cómo se consigue',

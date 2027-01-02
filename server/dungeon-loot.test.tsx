@@ -115,7 +115,7 @@ test('a worn piece with an effect is compared unless that effect may help', () =
     });
   const stealth = wearing('Equip: Increases your effective stealth level by 1.');
   assert.equal(review(helm, stealth, 'elemental').verdict, 'worse');
-  const stun = wearing('Use: Stuns the target for 5 sec.');
+  const stun = wearing('Use: Summons a wolf to fight for you.');
   assert.equal(review(helm, stun, 'elemental').verdict, 'worse');
   const sturdy = piece({ stats: { intellect: 20, stamina: 20 } });
   assert.equal(review(sturdy, stealth, 'elemental').verdict, 'sturdier');
