@@ -88,7 +88,7 @@ test('viewer relay describes a piece from the game client only when the CDN does
   }
 });
 
-test('game art relay serves only known tree backgrounds and slot icons', async () => {
+test('game art relay serves only known tree backgrounds, slot icons and icons missing from Blizzard', async () => {
   assert.equal(
     gameArtUrl('talents', '382.jpg'),
     'https://wow.zamimg.com/images/wow/talents/backgrounds/classic/382.jpg',
@@ -97,6 +97,10 @@ test('game art relay serves only known tree backgrounds and slot icons', async (
     gameArtUrl('slots', 'head.jpg'),
     'https://wow.zamimg.com/images/wow/icons/large/inventoryslot_head.jpg',
   );
+  assert.equal(
+    gameArtUrl('icons', 'inv_engineering_90_lightningbox.jpg'),
+    'https://wow.zamimg.com/images/wow/icons/large/inv_engineering_90_lightningbox.jpg',
+  );
   for (const [kind, file] of [
     ['talents', '999.jpg'],
     ['talents', '382.png'],
@@ -104,6 +108,8 @@ test('game art relay serves only known tree backgrounds and slot icons', async (
     ['slots', 'inventoryslot_head.jpg'],
     ['slots', '../head.jpg'],
     ['icons', 'head.jpg'],
+    ['icons', 'inv_misc_orb_01.jpg'],
+    ['icons', '../inventoryslot_head.jpg'],
   ])
     assert.throws(() => gameArtUrl(kind, file));
   const requested: string[] = [];

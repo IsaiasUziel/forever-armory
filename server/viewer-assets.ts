@@ -1,6 +1,6 @@
 import { once } from 'node:events';
 import type { RequestHandler } from 'express';
-import { SLOT_ART_NAMES, TREE_ART_IDS } from '../shared/game-art';
+import { SLOT_ART_NAMES, SPARE_ICONS, TREE_ART_IDS, WOWHEAD_ICONS } from '../shared/game-art';
 import { AppError } from './errors';
 import { viewerRecord } from './model-catalog';
 
@@ -116,12 +116,13 @@ const ART_CACHE =
   'public, max-age=604800, s-maxage=2592000, stale-while-revalidate=604800';
 
 export function gameArtUrl(kind: string, file: string): string {
+  if (kind === 'icons' && SPARE_ICONS.has(file)) return `${WOWHEAD_ICONS}/${file}`;
   const match = /^([a-z0-9]{1,12})\.jpg$/.exec(file);
   const name = match?.[1];
   if (kind === 'talents' && name && TREE_ART_IDS.has(Number(name)))
     return `https://wow.zamimg.com/images/wow/talents/backgrounds/classic/${Number(name)}.jpg`;
   if (kind === 'slots' && name && SLOT_ART_NAMES.has(name))
-    return `https://wow.zamimg.com/images/wow/icons/large/inventoryslot_${name}.jpg`;
+    return `${WOWHEAD_ICONS}/inventoryslot_${name}.jpg`;
   throw new AppError(400, 'INVALID_ASSET_PATH', 'Invalid viewer asset path.');
 }
 

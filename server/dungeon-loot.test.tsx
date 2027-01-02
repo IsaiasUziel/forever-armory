@@ -21,6 +21,7 @@ import {
 } from '../shared/dungeon-loot';
 import { STAT_KEYS, weaponSpeed, wornStats, type StatKey } from '../shared/item-stats';
 import data from '../shared/loot-catalog.json';
+import { BLIZZARD_ICONS, SPARE_ICONS } from '../shared/game-art';
 import { lootEquipment } from '../shared/loot-equipment';
 import { nextUpgrade } from '../shared/loot-outlook';
 import type { ItemStats } from '../shared/item-stats';
@@ -709,6 +710,17 @@ test('a drop has the same tooltip as a worn piece', () => {
     '\\+8 Stamina', '\\+8 Spell Power', 'Requires Level 16',
   ])
     assert.match(html, new RegExp(line), html);
+});
+
+test('an icon that Blizzard does not publish comes through the game art route', () => {
+  const iconOf = (icon: string) =>
+    lootEquipment(
+      { item: 1, piece: { ...Object.values(catalog.items)[0], icon }, slot: 'HEAD' },
+      catalog.sets, { equipment: [] },
+    ).icon;
+  const [missing] = SPARE_ICONS;
+  assert.equal(iconOf(missing), `/api/game-art/icons/${missing}`);
+  assert.equal(iconOf('inv_misc_orb_01.jpg'), `${BLIZZARD_ICONS}/inv_misc_orb_01.jpg`);
 });
 
 test('the card names the weapon or armor type as the game does', () => {

@@ -179,9 +179,7 @@ function transformClass(
 
       if (!ranks.length) continue;
 
-      const icon = spell.icon
-        ? `https://render.worldofwarcraft.com/us/icons/56/${spell.icon}.jpg`
-        : undefined;
+      const icon = spell.icon ? `${spell.icon}.jpg` : undefined;
       const races = RACE_OVERRIDES[spell.id] ?? spell.races;
 
       tabSpells.push({
@@ -219,7 +217,7 @@ function addPaladinManualSpells(classes: Record<string, GeneratedClass>) {
     key: 'voice-of-truth',
     name: 'Voice of Truth',
     category: 'utility',
-    icon: 'https://render.worldofwarcraft.com/us/icons/56/134229.jpg',
+    icon: '134229.jpg',
     ranks: [{ rank: 1, level: 20, spellId: 1310897 }],
   });
 }
