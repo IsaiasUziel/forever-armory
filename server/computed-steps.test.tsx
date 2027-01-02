@@ -3,7 +3,7 @@ import test from 'node:test';
 import lootCatalog from '../shared/loot-catalog.json';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { computedSteps, talentsComplete } from '../shared/computed-steps';
-import { reviewLevelingQuests } from '../shared/quest-catalog';
+import { reviewLevelingQuests, withQuestReference } from '../shared/quest-catalog';
 import { attunementProgress } from '../shared/endgame';
 import type { Character, EquipmentItem, GuideAction, GuideRequest, Specialization } from '../shared/types';
 import { PlanView } from '../src/components/PlanView';
@@ -802,4 +802,15 @@ test('the reward step replaces other advice about its quests', () => {
   assert.ok(covered('Haz las misiones de Blackfathom Deeps'));
   assert.ok(covered('Consigue Heartwood Girdle'));
   assert.ok(!covered('Sube Cooking con lo que recoges'));
+});
+
+test('a quest without a zone takes the one of the reference, named as Blizzard does', () => {
+  const areaOf = (id: number, area?: string) =>
+    withQuestReference({ id, name: 'Quest', area }).area;
+  assert.equal(areaOf(7), 'Elwynn Forest');
+  assert.equal(areaOf(7, 'Dun Morogh'), 'Dun Morogh');
+  assert.equal(areaOf(72), 'Stormwind City');
+  assert.equal(areaOf(232), 'Undercity');
+  assert.equal(areaOf(30), undefined);
+  assert.equal(areaOf(9_000_001), undefined);
 });

@@ -1,4 +1,5 @@
 import catalog from './quest-catalog.json';
+import { blizzardPlaceName } from './place-names';
 import { questExperience } from './quest-experience';
 import type { Character, QuestSummary } from './types';
 
@@ -56,9 +57,14 @@ const highestTrivialLevel = (level: number) =>
 
 export const withQuestReference = (quest: QuestSummary): QuestSummary => {
   const known = quests[quest.id];
-  return known
-    ? { ...quest, level: known.level, experience: quest.experience ?? known.experience }
-    : quest;
+  if (!known) return quest;
+  const area = quest.area ?? (known.place && blizzardPlaceName(known.place));
+  return {
+    ...quest,
+    ...(area ? { area } : {}),
+    level: known.level,
+    experience: quest.experience ?? known.experience,
+  };
 };
 
 function placed(quest: QuestSummary, level: number): PlacedQuest[] {

@@ -794,7 +794,7 @@ test('an outage marks the profile incomplete, a missing resource does not', asyn
     const [first, second] = await Promise.all([load(), load()]);
     assert.equal(first.incomplete, true, String(status));
     assert.equal(second.incomplete, true, String(status));
-    assert.equal(first.questsInProgress[0].area, undefined);
+    assert.equal(first.questsInProgress[0].area, 'Elwynn Forest');
   }
   questStatus = 200;
   const healed = await load();

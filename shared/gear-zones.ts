@@ -1,6 +1,7 @@
 import { isPartOf, placeKey } from './dungeon-sheet';
 import { RAIDS } from './endgame';
 import type { GearCatalog, Upgrade, Way } from './gear-upgrades';
+import { catalogPlaceName } from './place-names';
 import { nextStep, type ChainPlayer, type QuestChains } from './quest-chains';
 import { CITY_FACTION } from './trainers';
 
@@ -32,10 +33,6 @@ const ENTRANCES: Record<string, string[]> = {
   "Zul'Farrak": ['Tanaris'],
   ...Object.fromEntries(RAIDS.map(({ name, location }) => [name, [location]])),
 };
-const OTHER_NAMES: Record<string, string> = {
-  'Stormwind City': 'Stormwind',
-  Undercity: 'The Undercity',
-};
 
 export const entranceZones = (place: string): string[] =>
   Object.entries(ENTRANCES).find(([name]) => isPartOf(place, name))?.[1] ?? [];
@@ -43,7 +40,7 @@ export const entranceZones = (place: string): string[] =>
 function zonesAt(place: string | undefined): string[] {
   if (!place) return [];
   const inside = entranceZones(place);
-  return inside.length ? inside : [OTHER_NAMES[place] ?? place];
+  return inside.length ? inside : [catalogPlaceName(place)];
 }
 
 const OPPOSING: Record<string, string> = { Alliance: 'Horde', Horde: 'Alliance' };
